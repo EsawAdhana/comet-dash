@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Comet dash</title>
 <meta name="claude:search" content="An arcade game where you drag a smiling comet through a starry night sky, dodging tumbling asteroids, rock walls and meteors. Grabbing golden stars and skimming past rocks fills a combo meter that multiplies your points, and a power-up drops every level. Long star streaks earn bonuses. Beating score milestones unlocks comet skins (such as a dumpling and a pixel comet) and worlds (a donut snack world, a deep sea, a synthwave grid and a sushi bar). After each run it shows a rank, summary statistics and three rotating missions, and a Copy score button for sharing. It has soft synth sound, short skippable death animations, a pause button and haptics. Similar to endless dodge-em-up and avoider games.">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>@font-face{font-family:Fredoka;font-weight:500;font-display:swap;src:url(fonts/fredoka-500.woff2) format('woff2')}@font-face{font-family:Fredoka;font-weight:600;font-display:swap;src:url(fonts/fredoka-600.woff2) format('woff2')}@font-face{font-family:Fredoka;font-weight:700;font-display:swap;src:url(fonts/fredoka-700.woff2) format('woff2')}</style>
 <style>
 :root{color-scheme:dark;--bg:#120a2e;--ink:#fff;--acc:#ffd23f;--hot:#ff4f8b;--cy:#4fe3ff}
 *{box-sizing:border-box;margin:0;min-width:0}
@@ -332,7 +332,7 @@ var spec=false,specEnd=null,dieW=0,RACE=null;let mq=null,mqOk=false,bI=0,roomC=n
 const myId=Math.random().toString(36).slice(2,10),num=(v,a,b,d)=>typeof v==='number'&&isFinite(v)?cl(v,a,b):d,esc4=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
 try{myName=localStorage.getItem('cd-name')||''}catch(e){}
 const base=()=>NS+'/'+roomC,rSt=t=>{$('rst2').textContent=t};
-function lib(){return new Promise((ok,no)=>{if(window.mqtt)return ok();const sc=document.createElement('script');sc.src='https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc)})}
+function lib(){return new Promise((ok,no)=>{if(window.mqtt)return ok();const add=(u,f)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=f;document.head.append(sc)};add('mqtt.min.js',()=>add('https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js',no))})}
 async function joinRoom(code){roomC=code;peers={};bI=0;$('room').classList.add('inroom');$('rcd').textContent=code;$('rout').textContent='';
  try{history.replaceState(null,'','?r='+code)}catch(e){}roomRender();rSt('Connecting…');
  try{await lib()}catch(e){rSt('Couldn\u2019t load multiplayer. Check your connection.');return}if(roomC===code)tryBroker()}
@@ -344,25 +344,46 @@ function tryBroker(){const code=roomC,url=BROKERS[bI%BROKERS.length];let up=fals
  const tm=setTimeout(fail,8000);
  c.on('connect',()=>{clearTimeout(tm);up=true;mqOk=true;c.subscribe(NS+'/'+code+'/#');rSt('Connected. Share the invite link, then start a race.');send(true);roomRender()});
  c.on('error',()=>{if(!up)fail()});c.on('close',fail);c.on('message',onMsg)}
-function leaveRoom(){const c=mq;roomC=null;mq=null;mqOk=false;peers={};if(c){try{c.end(true)}catch(e){}}$('room').classList.remove('inroom');try{history.replaceState(null,'',location.pathname)}catch(e){}rSt('Race your friends on the same course. Stars are shared, top score wins.');roomRender()}
+function leaveRoom(){for(const id in pcs)dropPC(id);const c=mq;roomC=null;mq=null;mqOk=false;peers={};if(c){try{c.end(true)}catch(e){}}$('room').classList.remove('inroom');try{history.replaceState(null,'',location.pathname)}catch(e){}rSt('Race your friends on the same course. Stars are shared, top score wins.');roomRender()}
 function myState(){return state==='play'||state==='paused'?'play':state==='count'?'count':state==='dead'&&RACE?'dead':'lobby'}
-function send(force){if(!mq||!mqOk)return;const st=myState(),o={n:myName||'Player',k:SK.id,st,x:p?Math.round(p.x):195,y:p?Math.round(p.y):500,t:+(st==='dead'?myT:tt/60).toFixed(1),w:st==='dead'?dieW:tt,sc:score,race:RACE&&st!=='lobby'?RACE.id:null};
- try{mq.publish(base()+'/s/'+myId,JSON.stringify(o))}catch(e){}}
-function onMsg(t,m){let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||typeof d!=='object')return;const parts=t.split('/'),kind=parts[2],id=parts[3];
- if(kind==='s'&&id&&id!==myId){if(d.gone){delete peers[id];roomRender();return}
-  const o=peers[id]||(peers[id]={});o.n=String(d.n||'Player').replace(/[\u0000-\u001f]/g,'').slice(0,16)||'Player';o.k=typeof d.k==='string'?d.k:'classic';o.st=['lobby','count','play','dead'].includes(d.st)?d.st:'lobby';
+let seqN=0,lastMq=0;
+function send(force){if(!mq||!mqOk)return;const st=myState(),o={q:++seqN,n:myName||'Player',k:SK.id,st,x:p?Math.round(p.x):195,y:p?Math.round(p.y):500,t:+(st==='dead'?myT:tt/60).toFixed(1),w:st==='dead'?dieW:tt,sc:score,race:RACE&&st!=='lobby'?RACE.id:null};
+ const j=JSON.stringify(o),dj='{"k":"s",'+j.slice(1);let relay=force;for(const id in peers){const r=pcs[id];if(r&&r.open&&r.dc.readyState==='open'){try{r.dc.send(dj)}catch(e){relay=true}}else relay=true}
+ const n=Date.now();if(relay||n-lastMq>600){lastMq=n;try{mq.publish(base()+'/s/'+myId,j)}catch(e){}}}
+function onMsg(t,m){let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||typeof d!=='object')return;const parts=t.split('/'),kind=parts[2],id=(parts[3]||'').slice(0,12);
+ if(kind==='x'){if(id===myId)onSig(d);return}handle(kind,id,d)}
+function handle(kind,id,d){
+ if(kind==='s'&&id&&id!==myId){if(d.gone){delete peers[id];dropPC(id);roomRender();return}
+  const o=peers[id]||(peers[id]={q:-1,id});if(typeof d.q==='number'){if(d.q<=o.q)return;o.q=d.q}if(!pcs[id])p2pFor(id);o.n=String(d.n||'Player').replace(/[\u0000-\u001f]/g,'').slice(0,16)||'Player';o.k=typeof d.k==='string'?d.k:'classic';o.st=['lobby','count','play','dead'].includes(d.st)?d.st:'lobby';
   o.x=num(d.x,-60,450,195);o.y=num(d.y,-60,1400,500);o.w=Math.floor(num(d.w,0,1e7,0));o.buf=o.buf||[];if(o.st==='play'){if(!o.buf.length||o.w>o.buf[o.buf.length-1].w){o.buf.push({w:o.w,x:o.x,y:o.y});if(o.buf.length>240)o.buf.shift()}o.dieW=null;o.poof=0}else if(o.st==='dead'&&o.dieW==null&&d.race===(RACE&&RACE.id)){o.dieW=o.w;o.buf.push({w:o.w,x:o.x,y:o.y})}else if(o.st!=='dead'){o.buf=[]}o.t=num(d.t,0,1e5,0);o.sc=Math.floor(num(d.sc,0,1e9,0));o.race=typeof d.race==='string'?d.race.slice(0,12):null;o.seen=Date.now();
   if(o.dx===undefined){o.dx=o.x;o.dy=o.y}roomRender()}
  else if(kind==='go'&&typeof d.rid==='string'&&typeof d.seed==='number')raceGo(d)
  else if(kind==='g'&&id!==myId&&RACE&&d.r===RACE.id&&Number.isInteger(d.i)&&d.i>0&&d.i<1e6){taken.add(d.i);if(state!=='play')return;
   for(const st of stars)if(st.id===d.i&&!st.got){st.got=1;const o=peers[id],S=o&&COMETS.find(c=>c.id===o.k)||COMETS[0];burst(st.x,st.y,trailCol(S,false,0,0),5,2,2.5)}}}
 function raceGo(d){const rid=d.rid.slice(0,12),who=String(d.n||'A friend').slice(0,16);
- if(state==='count'&&RACE){if(rid<RACE.id)RACE={id:rid,seed:d.seed>>>0};return}   // two starts at once: everyone settles on the same one
+ const startIn=typeof d.at==='number'&&d.at-Date.now()>-600&&d.at-Date.now()<9000?d.at-Date.now():3500;
+ if(state==='count'&&RACE){if(rid<RACE.id){RACE={id:rid,seed:d.seed>>>0};cdAt=performance.now()+startIn}return}   // two starts at once: everyone settles on the same one
  if(state==='play'||state==='paused'){if(!RACE||RACE.id!==rid)toast('<b>'+esc(who)+'</b>started a race. Finish this run to join the next.');return}
- spec=false;specEnd=null;specBar();RACE={id:rid,seed:d.seed>>>0};cdAt=performance.now()+3500;cdLast=0;state='count';rocks=[];stars=[];pups=[];audio();buzz(12);ov.classList.remove('skins','roomv','race-on');hideOv();hud(0);$('mb').classList.remove('on');send(true)}
+ spec=false;specEnd=null;specBar();RACE={id:rid,seed:d.seed>>>0};cdAt=performance.now()+Math.max(300,startIn);cdLast=0;state='count';rocks=[];stars=[];pups=[];audio();buzz(12);ov.classList.remove('skins','roomv','race-on');hideOv();hud(0);$('mb').classList.remove('on');send(true)}
 const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function sendGrab(id){taken.add(id);if(!mqOk)return;try{mq.publish(base()+'/g/'+myId,JSON.stringify({r:RACE.id,i:id}))}catch(e){}}
-function startRace(){if(!mqOk)return;const d={rid:Date.now().toString(36)+Math.random().toString(36).slice(2,5),seed:Math.random()*2**32>>>0,n:myName||'Player'};try{mq.publish(base()+'/go',JSON.stringify(d))}catch(e){}}
+function sendGrab(id){taken.add(id);if(!mqOk)return;const j=JSON.stringify({r:RACE.id,i:id});for(const k in pcs){const r=pcs[k];if(r.open&&r.dc.readyState==='open')try{r.dc.send('{"k":"g",'+j.slice(1))}catch(e){}}try{mq.publish(base()+'/g/'+myId,j)}catch(e){}}
+const RTC=window.RTCPeerConnection,ICE=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.miwifi.com:3478','stun:stun.l.google.com:19302']}],pcs={},tries={};
+function p2pFor(id){if(!RTC||pcs[id]||!(myId<id)||(tries[id]||0)>=4)return;tries[id]=(tries[id]||0)+1;const r=mkPC(id);
+ r.dc=r.pc.createDataChannel('cd',{ordered:false,maxRetransmits:0});wireDC(id,r.dc);
+ r.pc.createOffer().then(o=>r.pc.setLocalDescription(o)).then(()=>gathered(r.pc)).then(()=>sig(id,{t:'o',sdp:r.pc.localDescription.sdp})).catch(()=>dropPC(id))}
+function mkPC(id){const pc=new RTC({iceServers:ICE}),r={pc,dc:null,open:false,t:Date.now()};pcs[id]=r;
+ pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')dropPC(id)};pc.ondatachannel=e=>{r.dc=e.channel;wireDC(id,r.dc)};return r}
+function wireDC(id,dc){dc.onopen=()=>{const r=pcs[id];if(r)r.open=true;roomRender()};dc.onclose=()=>{const r=pcs[id];if(r)r.open=false;roomRender()};
+ dc.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(x){return}if(d&&typeof d.k==='string'&&peers[id])handle(d.k,id,d)}}
+function gathered(pc){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const t=setTimeout(res,1500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);res()}})})}
+function sig(to,d){if(!mqOk)return;d.f=myId;try{mq.publish(base()+'/x/'+to,JSON.stringify(d))}catch(e){}}
+function onSig(d){const f=typeof d.f==='string'?d.f.slice(0,12):'';if(!f||!RTC||typeof d.sdp!=='string'||d.sdp.length>20000)return;
+ if(d.t==='o'){if(pcs[f])dropPC(f);const r=mkPC(f);r.pc.setRemoteDescription({type:'offer',sdp:d.sdp}).then(()=>r.pc.createAnswer()).then(a=>r.pc.setLocalDescription(a)).then(()=>gathered(r.pc)).then(()=>sig(f,{t:'a',sdp:r.pc.localDescription.sdp})).catch(()=>dropPC(f))}
+ else if(d.t==='a'&&pcs[f]&&pcs[f].pc.signalingState==='have-local-offer')pcs[f].pc.setRemoteDescription({type:'answer',sdp:d.sdp}).catch(()=>dropPC(f))}
+function dropPC(id){const r=pcs[id];if(!r)return;delete pcs[id];try{r.pc.close()}catch(e){}}
+const direct=id=>{const r=pcs[id];return !!(r&&r.open)};
+setInterval(()=>{const n=Date.now();for(const id in pcs){const r=pcs[id];if(!r.open&&n-r.t>9000){dropPC(id);if(peers[id])p2pFor(id)}}},3000);
+function startRace(){if(!mqOk)return;const d={at:Date.now()+4000,rid:Date.now().toString(36)+Math.random().toString(36).slice(2,5),seed:Math.random()*2**32>>>0,n:myName||'Player'};try{mq.publish(base()+'/go',JSON.stringify(d))}catch(e){}}
 function inRace(){return RACE?Object.values(peers).filter(o=>o.race===RACE.id):[]}
 function specBar(){const b=$('spb');if(!spec){b.classList.remove('on');return}b.classList.add('on');const al=inRace().filter(o=>o.st==='play').sort((a,c)=>c.sc-a.sc);
  $('spt').textContent='You\u2019re out · '+fmt(score)+(al.length?' · watching '+al[0].n:'');hud(0)}
@@ -371,7 +392,7 @@ function specStep(){wtick();for(const r of rocks){r.y+=r.vy;r.x+=r.vx+(r.wb?Math
  for(const st of stars){st.y+=st.vy;st.a+=.06}for(const u of pups){u.y+=u.vy;u.t+=1;u.x+=Math.sin(u.t*.05)*.8}rocks=rocks.filter(r=>r.y<H+70);stars=stars.filter(q=>!q.got&&q.y<H+30);pups=pups.filter(u=>u.y<H+30)}
 const tfmt=t=>{t=Math.floor(t);return (t/60|0)+':'+String(t%60).padStart(2,'0')};
 function roomRender(){const l=$('rpl');l.textContent='';
- const rows=[{n:(myName||'Player')+' (you)',s:'here',me:1},...Object.values(peers).map(o=>({n:o.n,s:o.st==='play'?'racing · '+fmt(o.sc):o.st==='count'?'getting ready':o.st==='dead'?'out · '+fmt(o.sc):'in the room'}))];
+ const rows=[{n:(myName||'Player')+' (you)',s:'here',me:1},...Object.values(peers).map(o=>({n:o.n,s:(o.st==='play'?'racing · '+fmt(o.sc):o.st==='count'?'getting ready':o.st==='dead'?'out · '+fmt(o.sc):'in the room')+(direct(o.id)?' · direct':' · relay')}))];
  for(const r of rows){const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b');d.className='pl'+(r.me?' me':'');a.textContent=r.n;b.textContent=r.s;d.append(a,b);l.append(d)}
  const busy=Object.values(peers).some(o=>o.st==='play'||o.st==='count');$('rgo').disabled=!mqOk||busy;$('rgo').textContent=busy?'Race in progress…':'Start race';$('rag').disabled=!mqOk||busy;$('rag').style.display='none';
  $('frb').textContent=roomC?'Room '+roomC:'Play with friends';
@@ -388,8 +409,8 @@ function winCheck(){if(!RACE||state!=='play'||won)return;const os=inRace();if(!o
  const hi=os.reduce((m,o)=>o.sc>m.sc?o:m,os[0]);
  if(score>hi.sc){won=true;showBanner({s:'You won!',sub:'Keep flying for score, or end the run'});$('endb').style.display='';[784,988,1175,1568].forEach((f,i)=>tone(f,.16,'triangle',.1,0,i*.07));buzz([20,40,20])}
  else if(!behindSaid){behindSaid=true;showBanner({s:'Everyone else is out',sub:'Beat '+hi.n+'\u2019s '+fmt(hi.sc)+' to win'})}}
-setInterval(()=>{const n=Date.now();let ch=false;for(const k in peers)if(n-peers[k].seen>7000){delete peers[k];ch=true}if(ch||state!=='play')roomRender();if(state!=='play')send()},1500);
-function ghostAt(o,w){const b=o.buf;if(!b||!b.length)return null;if(w<=b[0].w)return b[0];const L=b[b.length-1];if(w>=L.w)return L;
+setInterval(()=>{const n=Date.now();let ch=false;for(const k in peers)if(n-peers[k].seen>7000){delete peers[k];dropPC(k);ch=true}if(ch||state!=='play')roomRender();if(state!=='play')send()},1500);
+function ghostAt(o,w){const b=o.buf;if(!b||!b.length)return null;if(w<=b[0].w)return b[0];const L=b[b.length-1];if(w>=L.w){const P=b[b.length-2];if(!P||L.w===P.w)return L;const k=Math.min(w-L.w,18)/(L.w-P.w);return{x:cl(L.x+(L.x-P.x)*k,8,W-8),y:cl(L.y+(L.y-P.y)*k,60,H-8)}}
  for(let i=b.length-1;i>0;i--)if(b[i-1].w<=w){const a=b[i-1],c=b[i],k=(w-a.w)/Math.max(1,c.w-a.w);return{x:a.x+(c.x-a.x)*k,y:a.y+(c.y-a.y)*k}}return L}
 function drawGhosts(){if(!RACE)return;for(const o of inRace()){const gone=o.dieW!=null&&tt>=o.dieW;
  if(gone){if(!o.poof){o.poof=1;const S=COMETS.find(c=>c.id===o.k)||COMETS[0],q=ghostAt(o,o.dieW);if(q){burst(q.x,q.y,trailCol(S,false,0,0),18,4,3);ring(q.x,q.y,'rgba(255,255,255,.5)')}}continue}
@@ -733,7 +754,7 @@ function loop(now){requestAnimationFrame(loop);hero(now);const rd=Math.min(2.5,(
  if(state==='count'){if(performance.now()>=cdAt){GR=mul32(RACE.seed);startRun()}else{update(rd);draw();drawCount()}return}
  if(hs>0){hs--;draw();return}
  const n=rd>1.25?2:1;for(let i=0;i<n;i++)update(rd/n);   // sub-step slow frames so fast meteors can't skip past you
- music();draw();if(mqOk&&(state==='play'&&++pubT%3===0||spec&&++pubT%30===0)){send();if(pubT%30===0)roomRender()}}
+ music();draw();if(mqOk&&(state==='play'&&++pubT%2===0||spec&&++pubT%30===0)){send();if(pubT%30===0)roomRender()}}
 requestAnimationFrame(loop);
 }
 </script>
