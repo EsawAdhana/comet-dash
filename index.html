@@ -105,6 +105,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #room .pri:disabled{opacity:.45}#room .pri:active{transform:translateY(3px);box-shadow:0 2px 0 #a3134a}
 .or{text-align:center;font-size:14px;opacity:.6;margin:18px 0 8px}.rj{display:flex;gap:8px}.rj input{flex:1}
 #rjb,#rinv,#rag{font:600 16px Fredoka,sans-serif;background:#ffffff0f;color:#fff;border:1.5px solid #ffffff2e;border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer;white-space:nowrap}
+#room.invite #rcreate,#room.invite .or{display:none}#room.invite .rj{margin-top:12px}#room.invite #rjb{background:var(--hot);border:0;box-shadow:0 4px 0 #a3134a;padding:9px 26px}
 #rin{display:none}.inroom #rin{display:block}.inroom #rjoin{display:none}
 .rc{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:17px;margin-bottom:6px}.rc b{color:var(--acc);letter-spacing:.12em}
 #rout{font-size:13px;opacity:.75;word-break:break-all;margin-bottom:10px;user-select:text;-webkit-user-select:text}
@@ -352,7 +353,7 @@ function onMsg(t,m){let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||
 function raceGo(d){const rid=d.rid.slice(0,12),who=String(d.n||'A friend').slice(0,16);
  if(state==='count'&&RACE){if(rid<RACE.id)RACE={id:rid,seed:d.seed>>>0};return}   // two starts at once: everyone settles on the same one
  if(state==='play'||state==='paused'){if(!RACE||RACE.id!==rid)toast('<b>'+esc(who)+'</b>started a race. Finish this run to join the next.');return}
- RACE={id:rid,seed:d.seed>>>0};cdAt=performance.now()+3500;state='count';rocks=[];stars=[];pups=[];audio();buzz(12);ov.classList.remove('skins','roomv','race-on');hideOv();hud(0);$('mb').classList.remove('on');send(true)}
+ RACE={id:rid,seed:d.seed>>>0};cdAt=performance.now()+3500;cdLast=0;state='count';rocks=[];stars=[];pups=[];audio();buzz(12);ov.classList.remove('skins','roomv','race-on');hideOv();hud(0);$('mb').classList.remove('on');send(true)}
 const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function startRace(){if(!mqOk)return;const d={rid:Date.now().toString(36)+Math.random().toString(36).slice(2,5),seed:Math.random()*2**32>>>0,n:myName||'Player'};try{mq.publish(base()+'/go',JSON.stringify(d))}catch(e){}}
 function inRace(){return RACE?Object.values(peers).filter(o=>o.race===RACE.id):[]}
@@ -373,7 +374,8 @@ setInterval(()=>{const n=Date.now();let ch=false;for(const k in peers)if(n-peers
 function drawGhosts(){if(!RACE)return;for(const o of inRace()){if(o.st!=='play')continue;o.dx+=(o.x-o.dx)*.3;o.dy+=(o.y-o.dy)*.3;const S=COMETS.find(c=>c.id===o.k)||COMETS[0];
  x.globalAlpha=.3;x.drawImage(glowOf(S.glow),o.dx-30,o.dy-30,60,60);x.globalAlpha=.5;x.save();x.translate(o.dx,o.dy);drawBody(x,S,13,0,false,false,performance.now());x.restore();
  x.globalAlpha=.65;x.font='500 11px Fredoka,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(o.n,o.dx,o.dy-25);x.globalAlpha=1}}
-function drawCount(){const n=Math.max(1,Math.ceil((cdAt-performance.now())/1000));x.save();x.textAlign='center';x.textBaseline='middle';x.font='700 96px Fredoka,sans-serif';x.lineWidth=10;x.strokeStyle='#120a2e';x.strokeText(n,W/2,H*.42);x.fillStyle='#ffd23f';x.fillText(n,W/2,H*.42);
+let cdLast=0;function drawCount(){const n=Math.max(1,Math.ceil((cdAt-performance.now())/1000));if(n!==cdLast){cdLast=n;tone(660,.12,'triangle',.12);buzz(8)}
+ x.save();x.drawImage(glowOf(SK.glow),W/2-55,H*.75-55,110,110);x.translate(W/2,H*.75);drawBody(x,SK,15,0,false,true,performance.now());x.restore();x.save();x.textAlign='center';x.textBaseline='middle';x.font='700 96px Fredoka,sans-serif';x.lineWidth=10;x.strokeStyle='#120a2e';x.strokeText(n,W/2,H*.42);x.fillStyle='#ffd23f';x.fillText(n,W/2,H*.42);
  x.font='600 17px Fredoka,sans-serif';x.lineWidth=5;const t=(inRace().length+1)+' racing · same course for everyone';x.strokeText(t,W/2,H*.42+70);x.fillStyle='#fff';x.fillText(t,W/2,H*.42+70);x.restore()}
 /* room screen */
 $('frb').onclick=()=>{audio();buzz(8);ov.classList.add('roomv');ov.scrollTop=0;$('rname').value=myName;roomRender();anim($('room'),[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],240)};
@@ -385,7 +387,7 @@ $('rcode').addEventListener('keydown',e=>{if(e.key==='Enter')$('rjb').click()});
 $('rinv').onclick=()=>{const u=location.origin+location.pathname+'?r='+roomC,done=()=>{$('rinv').textContent='Copied!';setTimeout(()=>{$('rinv').textContent='Copy invite link'},1500)},fail=()=>{$('rout').textContent=u};try{navigator.clipboard.writeText(u).then(done,fail)}catch(e){fail()}};
 $('rgo').onclick=()=>{audio();startRace()};$('rag').onclick=()=>{audio();startRace()};
 $('rleave').onclick=()=>{leaveRoom();buzz(6)};
-(()=>{const q=new URLSearchParams(location.search).get('r'),c2=esc4(q);if(c2.length===4){$('rcode').value=c2;ov.classList.add('roomv');if(myName){$('rname').value=myName;joinRoom(c2)}else rSt('Pick a name to join room '+c2+'.')}})();
+(()=>{const q=new URLSearchParams(location.search).get('r'),c2=esc4(q);if(c2.length===4){$('rcode').value=c2;$('room').classList.add('invite');ov.classList.add('roomv');if(myName){$('rname').value=myName;joinRoom(c2)}else rSt('Pick a name to join room '+c2+'.')}})();
 function hud(on){$('hud').classList.toggle('idle',!on)}
 function hideOv(){ov.style.opacity=0;ov.style.pointerEvents='none';setTimeout(()=>{if(state==='play')ov.style.display='none'},250)}
 function showOv(mode,title,big,msg,btn,sub){ov.className=mode;$('ttl').textContent=title;$('big').textContent=big;$('msg').textContent=msg;$('go').textContent=btn;$('sub').textContent=sub;
@@ -399,7 +401,7 @@ $('go').onclick=()=>{audio();buzz(15);
  if(state==='paused'){state='play';drag=null;inv=Math.max(inv,50);hideOv();return}
  if(state==='dead'&&RACE&&mqOk){startRace();return}
  RACE=null;GR=Math.random;startRun()};
-function startRun(){$('go').disabled=false;$('pz').style.visibility=RACE?'hidden':'';fx=null;endFn=null;drag=null;ov.classList.remove('race-on','roomv','skins');reset();state='play';hud(1);hbTxt();tone(523,.1,'triangle',.2);tone(1047,.15,'triangle',.15,0,.08);hideOv();if(!best&&!RACE)showBanner({s:'Drag to fly',sub:'Grab the stars, dodge the rest'});if(RACE)showBanner({s:'Go!'});send(true)}
+function startRun(){$('go').disabled=false;$('pz').style.visibility=RACE?'hidden':'';fx=null;endFn=null;drag=null;ov.classList.remove('race-on','roomv','skins');reset();state='play';hud(1);hbTxt();tone(523,.1,'triangle',.2);tone(1047,.15,'triangle',.15,0,.08);hideOv();if(!best&&!RACE)showBanner({s:'Drag to fly',sub:'Grab the stars, dodge the rest'});if(RACE){showBanner({s:'Go!'});tone(1047,.25,'triangle',.14)}send(true)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(RACE&&state==='play'){die({x:p.x,y:p.y-1});killer='Leaving the app'}else pause()});
 addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='p'||e.key==='P')&&state==='play')pause();else if(e.key==='Escape'&&ov.classList.contains('skins'))$('skd').click()});
 
