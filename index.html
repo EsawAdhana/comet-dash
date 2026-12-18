@@ -308,7 +308,7 @@ addEventListener('keydown',e=>{const k={ArrowLeft:[-45,0],ArrowRight:[45,0],Arro
  if((k||'wasd'.includes(e.key.toLowerCase())&&e.key.length===1)&&state==='play'){keys.add(e.key.toLowerCase());e.preventDefault()}
  else if((e.key===' '||e.key==='Enter')&&state==='dead'&&fx&&endFn){e.preventDefault();skipFx()}
  else if((e.key===' '||e.key==='Enter')&&state!=='play'&&ov.style.display!=='none'&&e.target.tagName!=='BUTTON'&&!ov.classList.contains('skins')){e.preventDefault();$('go').click()}});
-function pause(){if(state!=='play')return;state='paused';$('toast').classList.remove('on');showOv('pause','Paused','','Your run is waiting.','Resume','')}
+function pause(){if(state!=='play'||RACE)return;state='paused';$('toast').classList.remove('on');showOv('pause','Paused','','Your run is waiting.','Resume','')}
 $('pz').onclick=e=>{e.stopPropagation();pause()};
 $('rst').onclick=()=>{state='menu';$('go').onclick()};
 $('qt').onclick=()=>{state='play';hideOv();die({x:p.x,y:p.y-1,met:0})};
@@ -399,8 +399,8 @@ $('go').onclick=()=>{audio();buzz(15);
  if(state==='paused'){state='play';drag=null;inv=Math.max(inv,50);hideOv();return}
  if(state==='dead'&&RACE&&mqOk){startRace();return}
  RACE=null;GR=Math.random;startRun()};
-function startRun(){$('go').disabled=false;fx=null;endFn=null;drag=null;ov.classList.remove('race-on','roomv','skins');reset();state='play';hud(1);hbTxt();tone(523,.1,'triangle',.2);tone(1047,.15,'triangle',.15,0,.08);hideOv();if(!best&&!RACE)showBanner({s:'Drag to fly',sub:'Grab the stars, dodge the rest'});if(RACE)showBanner({s:'Go!'});send(true)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+function startRun(){$('go').disabled=false;$('pz').style.visibility=RACE?'hidden':'';fx=null;endFn=null;drag=null;ov.classList.remove('race-on','roomv','skins');reset();state='play';hud(1);hbTxt();tone(523,.1,'triangle',.2);tone(1047,.15,'triangle',.15,0,.08);hideOv();if(!best&&!RACE)showBanner({s:'Drag to fly',sub:'Grab the stars, dodge the rest'});if(RACE)showBanner({s:'Go!'});send(true)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(RACE&&state==='play'){die({x:p.x,y:p.y-1});killer='Leaving the app'}else pause()});
 addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='p'||e.key==='P')&&state==='play')pause();else if(e.key==='Escape'&&ov.classList.contains('skins'))$('skd').click()});
 
 const BR=['SKILL ISSUE','COOKED','BRUH','NOT THE ROCK','DOWN BAD','OHIO MOMENT','EMOTIONAL DAMAGE','L','TOUCH GRASS'],
