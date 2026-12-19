@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Hexlands">
+<meta name="apple-mobile-web-app-title" content="Catan Dupe">
 <meta name="theme-color" content="#0b2136">
-<title>Hexlands</title>
+<title>Catan Dupe</title>
 <meta name="claude:search" content="A hex-tile settling and trading board game for phones, playable offline. Place settlements, roads and cities, trade resources, and race to 10 victory points against strong computer bots or friends in pass-and-play mode. Illustrated island board with forests, mountains, fields, animated dice and pieces.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -1855,7 +1855,7 @@ function confetti(cv, color) {
 }
 
 // ---------- updates ----------
-const VERSION = 'v16';
+const VERSION = 'v17';
 async function checkUpdate(manual) {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -1871,8 +1871,9 @@ function showUpdate() {
 }
 async function forceUpdate() {
   const b = $('doUpd'); if (b) { b.disabled = true; b.textContent = 'Updating…'; }
-  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((r) => r.unregister())); } catch (e) {}
-  try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) {}
+  // only Hexlands' own service worker and caches: the other games on this site share Cache Storage
+  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.filter((r) => /\/hexlands\/$/.test(r.scope)).map((r) => r.unregister())); } catch (e) {}
+  try { const ks = await caches.keys(); await Promise.all(ks.filter((k) => k.startsWith('hexlands-')).map((k) => caches.delete(k))); } catch (e) {}
   location.replace(location.pathname + '?u=' + Date.now());
 }
 // =============== TITLE ===============
@@ -1889,8 +1890,9 @@ function titleScreen() {
   document.body.appendChild(el);
   const draw = () => {
     $('tw').innerHTML = `
+      <a href="../games/" style="position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:12px;color:#eef4fa;font-weight:600;font-size:14px;text-decoration:none;padding:7px 13px;border-radius:999px;background:rgba(12,24,40,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:2">‹ Games</a>
       <div class="logo"><svg class="mk" viewBox="-30 -30 60 60">${[[0, 0, 3], [17, 0, 4], [8.5, 14.7, 2], [-8.5, 14.7, 1], [-17, 0, 3], [-8.5, -14.7, 0], [8.5, -14.7, 0]].map(([x, y, k]) => `<polygon points="${hexPts(x, y, 9.4)}" fill="${TER[k].a}" stroke="#f3e6c2" stroke-width="1.4"/>`).join('')}</svg>
-        <h1>Hexlands</h1><p>Settle. Trade. Build. Anywhere.</p></div>
+        <h1>Catan Dupe</h1><p>Settle. Trade. Build. Anywhere.</p></div>
       <div id="upd"></div>
       ${saved ? `<button class="btn cta resume" id="res">${icon('play', 20)}Resume game</button>` : ''}
       <div class="panel">
