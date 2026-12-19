@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Comet Dash</title>
+<title>Comet dash</title>
 <meta name="claude:search" content="An arcade game where you drag a smiling comet through a starry night sky, dodging tumbling asteroids, rock walls and meteors. Grabbing golden stars and skimming past rocks fills a combo meter that multiplies your points, and a power-up drops every level. Long star streaks earn bonuses. Beating score milestones unlocks comet skins (such as a dumpling and a pixel comet) and worlds (a donut snack world, a deep sea, a synthwave grid and a sushi bar). After each run it shows a rank, summary statistics and three rotating missions, and a Copy score button for sharing. It has soft synth sound, short skippable death animations, a pause button and haptics. Similar to endless dodge-em-up and avoider games.">
 <style>@font-face{font-family:Fredoka;font-weight:500;font-display:swap;src:url(fonts/fredoka-500.woff2) format('woff2')}@font-face{font-family:Fredoka;font-weight:600;font-display:swap;src:url(fonts/fredoka-600.woff2) format('woff2')}@font-face{font-family:Fredoka;font-weight:700;font-display:swap;src:url(fonts/fredoka-700.woff2) format('woff2')}</style>
 <style>
 :root{color-scheme:dark;--bg:#120a2e;--ink:#fff;--acc:#ffd23f;--hot:#ff4f8b;--cy:#4fe3ff}
 *{box-sizing:border-box;margin:0;min-width:0}
-html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Fredoka,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Fredoka,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-touch-callout:none}
 canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #hud{position:fixed;top:10px;left:0;right:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;padding:0 12px;font-weight:700;pointer-events:none;text-shadow:0 1px 3px #0009}
 #left{display:grid;justify-items:start;gap:3px}
@@ -22,7 +22,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #endb{pointer-events:auto;font:700 13px Fredoka,sans-serif;color:#1a0b2e;background:var(--acc);border:0;border-radius:999px;padding:0 14px;height:32px;margin-top:6px;margin-right:4px;align-self:flex-start}
 #mute,#pz{pointer-events:auto;background:none;border:0;width:44px;height:44px;color:#fff;font:700 15px Fredoka,sans-serif;padding:0;opacity:.75;position:relative}
 #mute::before,#pz::before{content:'';position:absolute;inset:5px;border-radius:50%;background:#ffffff14;border:1px solid #ffffff1f;z-index:-1}
-#ov{position:fixed;inset:0;display:flex;text-align:center;background:#0b061dcc;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:16px 20px;transition:opacity .25s;overflow-y:auto;touch-action:pan-y}
+#ov{position:fixed;inset:0;display:flex;text-align:center;background:#0b061dcc;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:16px 20px;transition:opacity .25s;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
 #box{width:min(360px,100%);margin:auto;display:flex;flex-direction:column}
 .over #over{display:contents}.over #ttl{order:1}.over #big{order:2}.over #msg{order:3}.over #unl{order:4}.over #rank{order:5}.over #rkb{order:6}
 .over #go{order:7;margin-top:2px}.over #sub{order:8;margin-top:10px}.over #row{order:9;margin:2px 0 16px}.over #shout{order:10;margin:-6px 0 14px}.over #stats{order:11}.over #nx{order:12;margin-bottom:14px}.over #mis{order:13}
@@ -145,7 +145,7 @@ body.prac #sc,body.prac #hb,body.prac #mid{visibility:hidden}
 <div id="hud" class="idle"><div id="left"><span id="sc">0</span><span id="hb"></span></div><div id="mid"><span id="combo"></span><i id="cm"><b id="cmf"></b></i><span id="stk"></span><span id="pw"></span></div><div id="rt"><button id="endb" style="display:none" aria-label="End run">End</button><button id="pz" aria-label="Pause">II</button><button id="mute" aria-label="Sound" aria-pressed="true">♪</button></div></div>
 <div id="ov" class="menu"><div id="box">
 <canvas id="hero" aria-hidden="true"></canvas>
-<h1 id="ttl">Comet Dash</h1>
+<h1 id="ttl">Comet dash</h1>
 <div id="big"></div>
 <p id="msg">Drag to fly. Dodge rocks, grab stars,<br>and keep your combo alive.</p>
 <div id="over"><p id="unl"></p><div id="rank"><span id="rk"></span><span id="rkn"></span></div><div id="rkb"><div id="rkf"></div></div><dl id="stats"></dl><p id="nx"></p></div>
@@ -364,7 +364,7 @@ const raceOn=()=>Object.values(peers).some(o=>(o.st==='play'||o.st==='count')&&o
 const stale=()=>Object.values(peers).filter(o=>o.v!==BUILD);
 function canStart(){return role()==='host'&&Object.keys(peers).length>0&&!raceOn()&&!stale().length}
 function toMenu(){prac=false;pracD=0;document.body.classList.remove('prac');state='menu';RACE=null;GR=Math.random;spec=false;specEnd=null;specBar();fx=null;endFn=null;p=null;rocks=[];stars=[];pups=[];hud(0);$('mb').classList.remove('on');
- showOv('menu','Comet Dash','','Drag to fly. Dodge rocks, grab stars, and keep your combo alive.','Play','');const n=ALLU.find(u=>u.at>best);$('sub').textContent=(best?'Your best: '+best.toLocaleString()+(n?' · ':''):'')+(n?'Next unlock at '+n.at.toLocaleString():'');$('go').disabled=false}
+ showOv('menu','Comet dash','','Drag to fly. Dodge rocks, grab stars, and keep your combo alive.','Play','');const n=ALLU.find(u=>u.at>best);$('sub').textContent=(best?'Your best: '+best.toLocaleString()+(n?' · ':''):'')+(n?'Next unlock at '+n.at.toLocaleString():'');$('go').disabled=false}
 function lib(){return new Promise((ok,no)=>{if(window.mqtt)return ok();const add=(u,f)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=f;document.head.append(sc)};add('mqtt.min.js',()=>add('https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js',no))})}
 async function joinRoom(code,make){roomC=code;peers={};bI=0;lastHost='';roomUrl='';let mine='';try{if(make)localStorage.setItem('cd-hostof',code);mine=localStorage.getItem('cd-hostof')}catch(e){}myJ=mine===code?0:Date.now();BROKERS=MQ1?[MQ1]:asiaCode(code)?SRV_A:SRV_W;$('room').classList.add('inroom');$('rcd').textContent=code;$('rout').textContent='';
  try{history.replaceState(null,'','?r='+code)}catch(e){}roomRender();rSt('Connecting…');
@@ -378,27 +378,31 @@ function tryBroker(){const code=roomC,url=roomUrl||BROKERS[bI%BROKERS.length];le
  const tm=setTimeout(fail,8000);
  c.on('connect',()=>{clearTimeout(tm);up=true;mqOk=true;roomUrl=url;rConnT=performance.now();c.subscribe(NS+'/'+code+'/#');rSt('');send(true);roomRender();setTimeout(roomRender,3600)});
  c.on('error',()=>{if(!up)fail()});c.on('close',fail);c.on('message',onMsg)}
+addEventListener('pagehide',()=>{try{if(mq&&mqOk&&roomC)mq.publish(base()+'/s/'+myId,'{"gone":1}')}catch(e){}});   // reloading or closing: tell friends right away
 function leaveRoom(){for(const id in pcs)dropPC(id);const c=mq,wasRace=!!RACE;roomC=null;myJ=0;lastHost='';roomUrl='';if(wasRace&&state!=='play')toMenu();RACE=state==='play'?RACE:null;mq=null;mqOk=false;peers={};if(c){try{c.end(true)}catch(e){}}$('room').classList.remove('inroom','invite');try{history.replaceState(null,'',location.pathname)}catch(e){}rSt('Race your friends on the same course. Same course for everyone, top score wins.');roomRender()}
 function myState(){return prac?'dead':state==='play'||state==='paused'?'play':state==='count'?'count':state==='dead'&&RACE?'dead':'lobby'}
 let seqN=0,lastMq=0,irF=-1,irV=[];
-function send(force){const st=myState(),o={v:BUILD,j:myJ,q:++seqN,n:myName||'Player',k:SK.id,st,x:p?Math.round(p.x):195,y:p?Math.round(p.y):500,t:+(st==='dead'?myT:tt/60).toFixed(1),w:st==='dead'?dieW:tt,sc:prac?finSc:score,race:RACE&&st!=='lobby'?RACE.id:null};
+function send(force){const st=myState(),o={v:BUILD,d:pid,j:myJ,q:++seqN,n:myName||'Player',k:SK.id,st,x:p?Math.round(p.x):195,y:p?Math.round(p.y):500,t:+(st==='dead'?myT:tt/60).toFixed(1),w:st==='dead'?dieW:tt,sc:prac?finSc:score,race:RACE&&st!=='lobby'?RACE.id:null};
  const j=JSON.stringify(o),dj='{"$":"s",'+j.slice(1);let relay=force;for(const id in peers){const r=pcs[id];if(r&&r.open&&r.dc.readyState==='open'){try{r.dc.send(dj)}catch(e){relay=true}}else relay=true}
  const n=Date.now();if(mq&&mqOk&&(force||relay&&n-lastMq>=30||n-lastMq>600)){lastMq=n;try{mq.publish(base()+'/s/'+myId,j)}catch(e){}}}
 function onMsg(t,m){let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||typeof d!=='object')return;const parts=t.split('/'),kind=parts[2],id=(parts[3]||'').slice(0,12);
  if(kind==='x'){if(id===myId)onSig(d);return}handle(kind,id,d)}
-function handle(kind,id,d){
+const replaced=new Map();
+function handle(kind,id,d){if(replaced.has(id)&&Date.now()-replaced.get(id)<60000)return;
+ if(kind==='s'&&id&&id!==myId&&typeof d.d==='string'&&!d.gone){for(const k in peers)if(k!==id&&peers[k].pid===d.d){finish(peers[k]);delete peers[k];dropPC(k);replaced.set(k,Date.now())}}
  if(kind==='s'&&id&&id!==myId){if(d.gone){if(peers[id])finish(peers[id]);delete peers[id];dropPC(id);roomRender();return}
   const o=peers[id]||(peers[id]={q:-1,id});if(typeof d.q==='number'){if(d.q<=o.q)return;o.q=d.q}if(!pcs[id])p2pFor(id);o.n=String(d.n||'Player').replace(/[\u0000-\u001f]/g,'').slice(0,16)||'Player';o.k=typeof d.k==='string'?d.k:'classic';o.st=['lobby','count','play','dead'].includes(d.st)?d.st:'lobby';
   if(RACE&&o.race===RACE.id&&d.race!==RACE.id&&o.st==='dead')finish(o);if(RACE&&d.race===RACE.id&&d.st==='dead'&&RACE.fin[id])delete RACE.fin[id];
-  o.x=num(d.x,-60,450,195);o.y=num(d.y,-60,1400,500);o.w=Math.floor(num(d.w,0,1e7,0));o.buf=o.buf||[];if(o.st==='play'){const an=performance.now();if(o.la&&an-o.la<4000)gapMx=Math.max(gapMx,(an-o.la)/16.667);o.la=an;if(!o.buf.length||o.w>o.buf[o.buf.length-1].w){o.buf.push({w:o.w,x:o.x,y:o.y});if(o.buf.length>240)o.buf.shift()}o.dieW=null;o.poof=0}else if(o.st==='dead'&&o.dieW==null&&d.race===(RACE&&RACE.id)){o.dieW=o.w;o.buf.push({w:o.w,x:o.x,y:o.y})}else if(o.st!=='dead'){o.buf=[]}o.v=typeof d.v==='string'?d.v.slice(0,16):'';o.raw=o.n;o.j=typeof d.j==='number'&&isFinite(d.j)?d.j:Date.now();dedupe();o.t=num(d.t,0,1e5,0);o.sc=Math.floor(num(d.sc,0,1e9,0));o.race=typeof d.race==='string'?d.race.slice(0,12):null;o.seen=Date.now();
+  o.x=num(d.x,-60,450,195);o.y=num(d.y,-60,1400,500);o.w=Math.floor(num(d.w,0,1e7,0));o.buf=o.buf||[];if(o.st==='play'){const an=performance.now();if(o.la&&an-o.la<4000)gapMx=Math.max(gapMx,(an-o.la)/16.667);o.la=an;if(!o.buf.length||o.w>o.buf[o.buf.length-1].w){o.buf.push({w:o.w,x:o.x,y:o.y});if(o.buf.length>240)o.buf.shift()}o.dieW=null;o.poof=0}else if(o.st==='dead'&&o.dieW==null&&d.race===(RACE&&RACE.id)){o.dieW=o.w;o.buf.push({w:o.w,x:o.x,y:o.y})}else if(o.st!=='dead'){o.buf=[]}o.v=typeof d.v==='string'?d.v.slice(0,16):'';if(typeof d.d==='string')o.pid=d.d.slice(0,12);o.raw=o.n;o.j=typeof d.j==='number'&&isFinite(d.j)?d.j:Date.now();dedupe();o.t=num(d.t,0,1e5,0);o.sc=Math.floor(num(d.sc,0,1e9,0));o.race=typeof d.race==='string'?d.race.slice(0,12):null;o.seen=Date.now();
   if(o.dx===undefined){o.dx=o.x;o.dy=o.y}if(state!=='play'&&!spec)roomRender()}
  else if(kind==='go'&&typeof d.rid==='string'&&typeof d.seed==='number'&&d.f===hostId())raceGo(d)   // a start from anyone but the host is ignored
 }
 function raceGo(d){const rid=d.rid.slice(0,12),who=String(d.n||'A friend').slice(0,16);
  const startIn=typeof d.at==='number'&&d.at-Date.now()>-600&&d.at-Date.now()<9000?d.at-Date.now():3500;
+ if(prac){prac=false;pracEnd=null;document.body.classList.remove('prac');state='dead';score=finSc}   // flying for fun never blocks the next race
  if(state==='count'&&RACE){if(rid<RACE.id){RACE={id:rid,seed:d.seed>>>0,fin:{}};cdAt=performance.now()+startIn}return}   // two starts at once: everyone settles on the same one
  if(state==='play'||state==='paused'){if(!RACE||RACE.id!==rid)toast('<b>'+esc(who)+'</b>started a race. Finish this run to join the next.');return}
- spec=false;specEnd=null;specBar();RACE={id:rid,seed:d.seed>>>0,fin:{}};cdAt=performance.now()+Math.max(300,startIn);cdLast=0;state='count';rocks=[];stars=[];pups=[];audio();buzz(12);ov.classList.remove('skins','roomv','race-on','lbv');hideOv();hud(0);$('mb').classList.remove('on');send(true)}
+ spec=false;specEnd=null;fx=null;endFn=null;pracD=0;specBar();RACE={id:rid,seed:d.seed>>>0,fin:{}};cdAt=performance.now()+Math.max(300,startIn);cdLast=0;state='count';rocks=[];stars=[];pups=[];audio();buzz(12);ov.classList.remove('skins','roomv','race-on','lbv');hideOv();hud(0);$('mb').classList.remove('on');send(true)}
 const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const RTC=new URLSearchParams(location.search).get('p2p')==='0'?null:window.RTCPeerConnection,ICE=[{urls:['stun:stun.cloudflare.com:3478','stun:stun.miwifi.com:3478','stun:stun.l.google.com:19302']}],pcs={},tries={};
 function p2pFor(id){if(!RTC||pcs[id]||!(myId<id)||(tries[id]||0)>=4)return;tries[id]=(tries[id]||0)+1;const r=mkPC(id);
@@ -518,7 +522,7 @@ function die(r){if(prac){pracDie(r);return}state='dead';killer=WD.names[r.met?2:
   skLabel();
   mRender();MS.act=MS.act.filter(id=>!fin.includes(id));mFill();sv('cd-mis',MS);
   if(kNew){ue.textContent=(ue.textContent?ue.textContent+' ':'')+'Unlocked: Kitty comet!';ue.style.display='block'}
-  $('shout').style.display='none';$('shr').textContent='Copy score';shareTxt='I scored '+fmt(sc)+' in Comet Dash ('+$('rk').textContent+', '+(t/60|0)+':'+String(t%60).padStart(2,'0')+', top combo x'+Math.max(1,stat.maxCombo)+'). Beat that.';
+  $('shout').style.display='none';$('shr').textContent='Copy score';shareTxt='I scored '+fmt(sc)+' in Comet dash ('+$('rk').textContent+', '+(t/60|0)+':'+String(t%60).padStart(2,'0')+', top combo x'+Math.max(1,stat.maxCombo)+'). Beat that.';
   showStats([['Time survived',(t/60|0)+':'+String(t%60).padStart(2,'0')],['Longest streak',stat.maxStreak],['Stars collected',stat.stars],
    ['Close calls',stat.grazes],['Rocks dodged',stat.rocks],['Meteors dodged',stat.mets],['Power-ups used',stat.pups]]);
   if(nb)for(let i=0;i<3;i++)setTimeout(()=>{if(state!=='dead')return;burst(W*(.25+i*.25),H*.3,['#ffd23f','#ff4f8b','#4fe3ff'][i],18,5,4);tone(PENT[4+i],.2,'triangle',.1)},i*180);
@@ -802,7 +806,7 @@ function hero(now){if(state!=='menu'||ov.classList.contains('skins')||ov.style.d
  hx.globalAlpha=1;hx.drawImage(glowOf(SK.glow),px-34,py-34,68,68);const vx=Math.cos(t)*2;hx.save();hx.translate(px,py);hx.rotate(cl(vx*.06,-.3,.3));drawBody(hx,SK,13,vx,blink>0,true,now);hx.restore()}
 /* leaderboards: one board per game version. Kept as saved messages on every public relay and cached on each phone,
    so whichever copy survives fills the others back in. */
-const GV='2026-12-18',BUILD='20261219f',LBN=50;
+const GV='2026-12-18',BUILD='20261219h',LBN=50;
 const ldj=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}},svj=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const pid=(()=>{try{let v=localStorage.getItem('cd-pid');if(!v){v=Math.random().toString(36).slice(2,12);localStorage.setItem('cd-pid',v)}return v}catch(e){return myId}})();
 let LB=ldj('cd-lb'),LBme=ldj('cd-lbme'),lbV=GV,lbC=[],lbT=0,lbPend=0,lbAnn=false,lbHeard=false;
@@ -850,7 +854,7 @@ let raceT0=0,raceWT=0,specAcc=0,gapMx=6;
 let prac=false,pracEnd=null,pracD=0,finSc=0,kfly=(()=>{try{return localStorage.getItem('cd-kfly')==='1'}catch(e){return false}})();
 $('kfly').checked=kfly;$('kfly').onchange=()=>{kfly=$('kfly').checked;try{localStorage.setItem('cd-kfly',kfly?'1':'0')}catch(e){}buzz(6)};
 function startPrac(e){prac=true;pracEnd=e;spec=false;specEnd=null;finSc=score;if(!pracD)pracD=1;score=0;combo=0;cmeter=0;streak=0;bestSaid=true;
- state='play';ts=1;fx=null;killMsg='';p={x:W/2,y:H*.75,r:15,vx:0,pop:0,trail:[]};tx=p.x;ty=p.y;inv=100;drag=null;raceWT=tt+wacc;
+ state='play';ts=1;fx=null;killMsg='';$('endb').style.display='none';p={x:W/2,y:H*.75,r:15,vx:0,pop:0,trail:[]};tx=p.x;ty=p.y;inv=100;drag=null;raceWT=tt+wacc;
  document.body.classList.add('prac');hud(1);hideOv();specBar();ring(p.x,p.y,'#ffffff')}
 function pracDie(r){pracD++;burst(p.x,p.y,trailCol(SK,false,0,0),16,4,3);shake=6;buzz([30,20,30]);tone(180,.18,'triangle',.12);
  p.x=W/2;p.y=H*.75;tx=p.x;ty=p.y;p.trail=[];inv=100;combo=0;cmeter=0;drag=null;ring(p.x,p.y,'#ffffff');specBar()}
