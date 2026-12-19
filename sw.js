@@ -1,0 +1,32 @@
+// Game Night offline cache for the whole site (scope /comet-dash/).
+// Network-first with a 3s timeout so updates arrive when online; cache fallback when offline.
+// Cache Storage is shared by every page on esawadhana.github.io, so only ever delete caches
+// that start with this file's own prefix ('games-').
+const C = 'games-v1';
+const FILES = [
+  './games/', './games/manifest.json', './games/icon.png', './games/comet.png',
+  './', './mqtt.min.js',
+  './tycoon/', './tycoon/manifest.json', './tycoon/icon.png',
+  './hexlands/', './hexlands/manifest.json', './hexlands/icon.png',
+  './imposter/', './imposter/manifest.json', './imposter/icon.png',
+  './fonts/fredoka-500.woff2', './fonts/fredoka-600.woff2', './fonts/fredoka-700.woff2',
+];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(C).then((c) => Promise.all(FILES.map((f) => c.add(new Request(f, { cache: 'reload' })).catch(() => {})))));
+  self.skipWaiting();
+});
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('games-') && k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('message', (e) => {
+  if (e.data !== 'status' || !e.source) return;
+  caches.open(C).then((c) => Promise.all(FILES.map((f) => c.match(f, { ignoreSearch: true })))).then((rs) => e.source.postMessage({ type: 'status', have: rs.filter(Boolean).length, total: FILES.length }));
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
+  const fromCache = () => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === 'navigate' ? caches.match(new URL('./', url).href) : undefined));
+  const net = fetch(req).then((res) => { if (res && res.ok && res.type === 'basic') { const cp = res.clone(); caches.open(C).then((c) => c.put(req, cp)); } return res; });
+  const timeout = new Promise((res) => setTimeout(res, 3000)).then(fromCache);
+  e.respondWith(Promise.race([net.catch(fromCache), timeout]).then((r) => r || net.catch(fromCache)).then((r) => r || new Response('Offline, and this page has not been saved yet.', { status: 503, headers: { 'Content-Type': 'text/plain' } })));
+});

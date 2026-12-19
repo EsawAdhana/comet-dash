@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Game Night">
+<meta name="theme-color" content="#120d2a">
+<title>Game Night</title>
+<meta name="description" content="A pocket arcade of party, board and card games. Add it to your Home Screen once and play everything offline.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-700.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#f5f2ff;--ink2:#b9b2d8;--ink3:#7d76a0;--line:rgba(255,255,255,.09)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;min-height:100%}
+body{color:var(--ink);font:500 16px/1.35 var(--font);background:radial-gradient(120% 60% at 50% -10%,#3a2370 0%,#1a1240 45%,#0b0a1d 100%) fixed #120d2a;user-select:none;-webkit-user-select:none;overscroll-behavior-y:none}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+header{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+header img{width:52px;height:52px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+h1{margin:0;font-size:32px;font-weight:700;letter-spacing:.3px;line-height:1}
+.sub{color:var(--ink2);font-size:15px;margin:10px 0 0}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink2);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:5px 11px;margin-top:12px}
+.status i{width:8px;height:8px;border-radius:50%;background:#7d76a0}
+.status.ok i{background:#45d6a4}.status.work i{background:#ffc93d;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.install{margin-top:14px;background:linear-gradient(135deg,rgba(141,123,255,.22),rgba(69,214,164,.14));border:1px solid rgba(141,123,255,.4);border-radius:20px;padding:14px;display:none}
+.install b{display:block;font-size:16px;margin-bottom:4px}
+.install p{margin:0;color:var(--ink2);font-size:14.5px}
+.install .share{display:inline-block;width:18px;height:20px;vertical-align:-4px;margin:0 2px}
+.install button{margin-top:10px;background:#8d7bff;color:#fff;font-weight:600;border-radius:12px;padding:10px 16px}
+.grid{display:grid;gap:10px;margin-top:18px}
+.game{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.055);border:1px solid var(--line);border-radius:22px;padding:12px;transition:transform .1s,background .15s;position:relative}
+.game:active{transform:scale(.98);background:rgba(255,255,255,.09)}
+.game img{width:68px;height:68px;border-radius:17px;flex:none;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.game .t{flex:1;min-width:0}
+.game h2{margin:0;font-size:19px;font-weight:600;display:flex;align-items:center;gap:8px}
+.game p{margin:3px 0 6px;color:var(--ink2);font-size:14px;line-height:1.3}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tags span{font-size:11.5px;font-weight:600;color:var(--ink2);background:rgba(255,255,255,.08);border-radius:999px;padding:3px 8px}
+.new{font-size:10.5px;font-weight:700;background:#45d6a4;color:#062418;border-radius:999px;padding:2px 7px;letter-spacing:.3px}
+.chev{color:var(--ink3);font-size:22px;flex:none}
+.sec{font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--ink3);margin:22px 4px 0}
+.foot{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:22px}
+.foot button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:14px;padding:12px 20px;font-weight:600;min-height:48px}
+.foot small{color:var(--ink3);font-size:12.5px;text-align:center;max-width:320px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#2a2252;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-weight:600;font-size:14.5px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><img src="icon.png" alt=""><div><h1>Game Night</h1></div></header>
+  <p class="sub">Party, board and card games for one phone and a few friends. No accounts, no ads.</p>
+  <div class="status" id="status"><i></i><span>Checking offline storage…</span></div>
+  <div class="install" id="install"></div>
+  <div id="list"></div>
+  <div class="foot">
+    <button id="shareBtn">📲 Send to friends</button>
+    <small>Games update by themselves whenever you open them online. Everything is saved on this phone.</small>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+const GAMES = [
+  { sec: 'Board & card games' },
+  { id: 'tycoon', name: 'Tycoon', href: '../tycoon/', icon: '../tycoon/icon.png', blurb: 'Buy streets, build hotels, trade hard and bankrupt your friends.', tags: ['2–6 players', 'Pass & play', 'Bots'], isNew: true },
+  { id: 'hexlands', name: 'Hexlands', href: '../hexlands/', icon: '../hexlands/icon.png', blurb: 'Settle an island, trade resources, race to 10 points.', tags: ['3–4 players', 'Bots', 'Phone-to-phone'] },
+  { sec: 'Party' },
+  { id: 'imposter', name: 'Imposter', href: '../imposter/', icon: '../imposter/icon.png', blurb: 'Everyone gets the secret word except the imposter. Find them.', tags: ['3+ players', 'Pass & play'] },
+  { sec: 'Arcade' },
+  { id: 'comet', name: 'Comet dash', href: '../', icon: 'comet.png', blurb: 'Dodge rocks, chain stars, race your friends online.', tags: ['Solo', 'Online races'] },
+];
+const $ = (s) => document.querySelector(s);
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
+const tile = (g) => `<a class="game" href="${g.href}"><img src="${g.icon}" alt=""><div class="t"><h2>${g.name}${g.isNew ? '<span class="new">NEW</span>' : ''}</h2><p>${g.blurb}</p><div class="tags">${g.tags.map((t) => `<span>${t}</span>`).join('')}</div></div><span class="chev">›</span></a>`;
+let listHTML = '', open = false;
+for (const g of GAMES) { if (g.sec) { if (open) listHTML += '</div>'; listHTML += `<div class="sec">${g.sec}</div><div class="grid">`; open = true; } else listHTML += tile(g); }
+$('#list').innerHTML = listHTML + (open ? '</div>' : '');
+
+// install help (hidden once it's on the Home Screen)
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let deferred = null;
+function showInstall() {
+  const el = $('#install'); if (standalone) { el.style.display = 'none'; return; }
+  const shareSVG = '<svg class="share" viewBox="0 0 18 22"><path d="M9 1v13M4.5 5.5 9 1l4.5 4.5" fill="none" stroke="#c9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9H2.5v11.5h13V9H13" fill="none" stroke="#c9c2ff" stroke-width="2" stroke-linejoin="round"/></svg>';
+  if (ios) el.innerHTML = `<b>Put it on your Home Screen</b><p>Tap ${shareSVG} <b style="display:inline;font-size:inherit">Share</b>, then <b style="display:inline;font-size:inherit">Add to Home Screen</b>. Open it once from there while you have signal, and every game works offline after that.</p>`;
+  else if (deferred) el.innerHTML = `<b>Install Game Night</b><p>One tap puts every game on your home screen, and they work offline.</p><button id="instBtn">Install</button>`;
+  else el.innerHTML = `<b>Put it on your home screen</b><p>Open your browser menu and choose <b style="display:inline;font-size:inherit">Add to Home screen</b> or <b style="display:inline;font-size:inherit">Install app</b>. Every game then works offline.</p>`;
+  el.style.display = 'block';
+  const b = $('#instBtn'); if (b) b.onclick = async () => { deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; showInstall(); };
+}
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; showInstall(); });
+showInstall();
+
+$('#shareBtn').onclick = async () => {
+  const url = new URL('./', location.href).href;
+  try { if (navigator.share) { await navigator.share({ title: 'Game Night', text: 'Games for us to play — add it to your Home Screen:', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { prompt('Copy this link:', url); }
+};
+
+// offline readiness
+function setStatus(cls, text) { const s = $('#status'); s.className = 'status ' + cls; s.querySelector('span').textContent = text; }
+function ask() { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage('status'); }
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const d = e.data || {}; if (d.type !== 'status') return;
+    if (d.have >= d.total) setStatus('ok', navigator.onLine ? 'Ready offline · all games saved' : 'Offline · all games available');
+    else { setStatus('work', `Saving games for offline… ${d.have}/${d.total}`); setTimeout(ask, 900); }
+  });
+  navigator.serviceWorker.register('../sw.js', { scope: '../' }).then(() => navigator.serviceWorker.ready).then(() => { if (navigator.serviceWorker.controller) ask(); else setStatus('work', 'Saving games for offline…'); }).catch(() => setStatus('', 'Offline saving isn\u2019t available in this browser'));
+  navigator.serviceWorker.addEventListener('controllerchange', ask);
+} else setStatus('', 'Offline saving isn\u2019t available in this browser');
+</script>
+</body>
+</html>

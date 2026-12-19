@@ -83,6 +83,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .mi b{font-weight:500;opacity:.6;font-size:14px;font-variant-numeric:tabular-nums}
 .mb{display:none}
 #row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+#row #gmb{font:600 16px Fredoka,sans-serif;background:#ffffff0f;color:#fff;border:1.5px solid #ffffff2e;border-radius:999px;padding:9px 20px;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
 #row button,#pm button{font:600 16px Fredoka,sans-serif;background:#ffffff0f;color:#fff;border:1.5px solid #ffffff2e;border-radius:999px;padding:9px 20px;min-height:44px;cursor:pointer}
 #row button:active,#pm button:active,#skd:active{transform:scale(.96)}
 .tile:active{transform:scale(.96)}.tile{transition:transform .12s,border-color .15s,background .15s}
@@ -149,7 +150,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button id="frb">Play with friends</button>
 <p id="sub"></p>
 <div id="pm"><div id="pr"><button id="rst">Restart</button><button id="qt">End run</button></div><div id="set"><button class="tg" id="tmu" aria-pressed="true"></button><button class="tg" id="tha" aria-pressed="true"></button><button class="tg" id="tct"></button></div></div>
-<div id="row"><button id="skb">Skins</button><button id="lbb">Leaderboard</button><button id="shr">Copy score</button></div><p id="shout"></p><div id="race"><h2 id="rh">Race</h2><div id="rl"></div><button id="rag">Race again</button></div>
+<div id="row"><a id="gmb" href="games/">All games</a><button id="skb">Skins</button><button id="lbb">Leaderboard</button><button id="shr">Copy score</button></div><p id="shout"></p><div id="race"><h2 id="rh">Race</h2><div id="rl"></div><button id="rag">Race again</button></div>
 <div id="room"><h1>Play with friends</h1><p id="rst2">Race your friends on the same course. Same course for everyone, top score wins.</p>
 <div id="rjoin"><input id="rname" maxlength="16" placeholder="Your name" autocomplete="off"><button id="rcreate" class="pri">Create a room</button><p class="or">or join a friend's room</p><div class="rj"><input id="rcode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters"><button id="rjb">Join</button></div></div>
 <div id="rin"><div class="rc"><span>Room <b id="rcd"></b></span><button id="rinv">Copy invite link</button></div><p id="rout"></p><div id="rpl" class="card"></div><button id="rgo" class="pri">Start race</button><button id="rleave" class="lnk">Leave room</button></div>

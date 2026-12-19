@@ -1,0 +1,1 @@
+{"name":"Game Night","short_name":"Game Night","description":"Party, board and card games for one phone. Works offline.","start_url":"./","scope":"../","display":"standalone","orientation":"any","background_color":"#120d2a","theme_color":"#120d2a","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]}

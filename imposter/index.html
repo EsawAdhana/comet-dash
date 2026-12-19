@@ -371,7 +371,7 @@ function homeView(){
   const under=s.mode==='under';
   return `<div class="scroll" id="scr">
   <header class="hero"><div class="logo">${MASK}</div><h1>Imposter</h1><p>One phone. One secret word. One liar.</p>
-    <div class="links"><button class="pill" data-act="rules">📖 How to play</button></div></header>
+    <div class="links"><a class="pill" href="../games/" style="text-decoration:none">🎮 All games</a><button class="pill" data-act="rules">📖 How to play</button></div></header>
   ${scoreboard()}
   <section class="sec">
     <div class="sh"><h2>Players</h2><div class="step"><button data-act="pMinus" ${n<=3?'disabled':''} aria-label="Remove player">−</button><b>${n}</b><button data-act="pPlus" ${n>=MAXP?'disabled':''} aria-label="Add player">+</button></div></div>
