@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Heads Up Dupe">
+<meta name="theme-color" content="#2a0f3d">
+<title>Heads Up Dupe</title>
+<meta name="description" content="Phone-on-your-forehead guessing game: friends give clues, tip down for correct, up to pass. 13 decks plus your own. Works offline.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-700.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#fff5fb;--ink2:#e0bfdc;--ink3:#a07c9e;--line:rgba(255,255,255,.1);--acc:#ffb13b;--yes:#2fd38a;--no:#ff7a3d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;min-width:0}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation}
+body{color:var(--ink);font:500 15px/1.3 var(--font);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;background:radial-gradient(120% 70% at 50% 0%,#5a1f6e 0%,#2e0f44 50%,#160724 100%) fixed #2a0f3d}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+input,textarea{font:inherit;color:inherit;user-select:text;-webkit-user-select:text}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app.playing{max-width:none;padding:0}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 18px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 12px;border-radius:16px;font-weight:600;font-size:16.5px;background:rgba(255,255,255,.09);border:1px solid var(--line);flex:1;transition:transform .08s,opacity .15s}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.4}
+.btn.pri{background:linear-gradient(180deg,#ffc65c,#ff8f2b);color:#3a1600;border:0}
+.btn.sm{min-height:40px;font-size:15px;border-radius:12px;flex:none;padding:0 16px}
+.row{display:flex;gap:8px}
+.dim{color:var(--ink3)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 2px;min-height:44px;flex:none}
+.top a,.iconbtn{color:var(--ink2);text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:4px;min-height:40px;min-width:40px;justify-content:center;border-radius:12px}
+.hero{text-align:center;padding:4px 0}
+.hero img{width:78px;height:78px;border-radius:20px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+.hero h1{margin:6px 0 0;font-size:38px;font-weight:700;background:linear-gradient(90deg,#fff,#ffd29a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--ink2)}
+.sec{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:20px;padding:12px;margin:12px 14px 0}
+.sec h2{margin:0 0 8px;font-size:17px;font-weight:600}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.sh h2{margin:0}
+.meta{color:var(--ink3);font-size:13px;font-weight:500}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
+.opt+.opt{border-top:1px solid var(--line)}
+.opt small{display:block;color:var(--ink3);font-size:12.5px}
+.seg{display:inline-flex;background:rgba(0,0,0,.25);border-radius:11px;padding:3px;flex:none}
+.seg button{padding:7px 11px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink2);min-height:34px}
+.seg button.on{background:rgba(255,255,255,.16);color:var(--ink)}
+.decks{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:8px}
+.deck{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:10px 4px 8px;border-radius:16px;background:rgba(0,0,0,.2);border:2px solid transparent;min-height:88px;transition:transform .08s}
+.deck:active{transform:scale(.96)}
+.deck .em{font-size:26px;line-height:1.1}.deck b{font-size:13.5px;font-weight:600;text-align:center;line-height:1.15}.deck small{color:var(--ink3);font-size:12px}
+.deck.on{border-color:var(--acc);background:rgba(255,177,59,.14)}
+.deck.on::after{content:'✓';position:absolute;top:5px;right:8px;color:var(--acc);font-weight:700;font-size:14px}
+.deck.add{border:2px dashed rgba(255,255,255,.18);background:none}
+.deck .ed{position:absolute;top:4px;left:7px;font-size:14px;color:var(--ink2);padding:2px 4px}
+.row2{display:flex;justify-content:flex-end;gap:4px;margin-top:6px}
+.link{color:var(--acc);font-weight:600;font-size:14px;padding:6px 6px}
+.link.sm{font-size:13.5px;padding:2px 4px}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.prow .num{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:12.5px;flex:none}
+.prow .pn{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .pts{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.prow .x{width:36px;height:36px;font-size:20px;color:var(--ink3)}
+.addp{display:flex;gap:8px;margin-top:10px}
+.addp input,.field{flex:1;width:100%;background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:16px;min-height:42px;outline:none}
+textarea.field{resize:none;margin-top:8px;line-height:1.35}
+.hint{color:var(--ink3);font-size:13px;margin:8px 2px 0;line-height:1.35}.hint.err{color:#ff9b8a}
+.foot{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px;flex:none}
+/* play */
+.stage{position:fixed;inset:0;overflow:hidden;background:#1d0a2c}
+.rot{position:absolute;left:50%;top:50%;width:100vw;height:100vh;height:100dvh;transform:translate(-50%,-50%) rotate(var(--rot,0deg));transition:transform .25s;display:flex;flex-direction:column;container-type:size;padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}
+.rot.side{width:100vh;width:100dvh;height:100vw;padding:14px 26px}
+.hud{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:26px;flex:none;padding:0 4px}
+.hud .who{font-size:16px;color:var(--ink2);font-weight:600}
+#clock{min-width:56px}#clock.low{color:#ff6b5a;animation:pulse .5s infinite alternate}
+#pts{min-width:56px;text-align:right}
+@keyframes pulse{to{transform:scale(1.12)}}
+.card{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:28px;margin:8px 0;background:linear-gradient(160deg,#ff9d3a,#ff5f8f);box-shadow:0 18px 50px rgba(0,0,0,.4);padding:4%;transition:background .15s}
+.card.yes{background:linear-gradient(160deg,#36e39a,#14a868)}.card.no{background:linear-gradient(160deg,#ffb35c,#e0682a)}.card.end{background:linear-gradient(160deg,#7c4dff,#4a2bb3)}
+.card .big{font-weight:700;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.15);line-height:1.05;font-size:calc(var(--fs,1) * 13vmin);font-size:calc(var(--fs,1) * 15cqw);word-break:break-word;hyphens:auto}
+.card .big.num{font-size:40cqh}
+.card .place{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:64px}.card .place span{font-size:20px;font-weight:600;max-width:24ch}
+.sub{flex:none;text-align:center;color:var(--ink2);font-size:15px;min-height:22px}
+.ghost{color:var(--ink);font-weight:600;font-size:15px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.12)}
+.taps{display:flex;gap:10px;flex:none;margin-top:8px}
+.tap{flex:1;min-height:74px;border-radius:20px;font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.tap b{font-size:26px}.tap.pass{background:rgba(255,122,61,.22);border:2px solid #ff7a3d}.tap.right{background:rgba(47,211,138,.22);border:2px solid #2fd38a}
+.tap:active{transform:scale(.97)}
+.pausebtn{width:48px;height:36px;border-radius:999px;background:rgba(255,255,255,.12);font-size:13px;letter-spacing:-2px;color:var(--ink2)}
+/* results */
+.score{text-align:center;padding:6px 0 4px}.score b{display:block;font-size:84px;line-height:1;font-weight:700;color:#ffd29a}.score small{color:var(--ink2);font-size:16px}
+.words{display:flex;flex-wrap:wrap;gap:6px}
+.w{padding:6px 11px;border-radius:999px;font-weight:600;font-size:14.5px}
+.w.ok{background:rgba(47,211,138,.18);color:#8ff0c1}.w.no{background:rgba(255,255,255,.07);color:var(--ink3);text-decoration:line-through}.w.to{background:rgba(255,255,255,.07);color:var(--ink2)}
+#layer{position:fixed;inset:0;z-index:50;display:none}#layer.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(12,3,20,.66)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);background:#3a1652;border:1px solid var(--line);border-radius:22px;padding:18px 16px 14px;max-height:86dvh;overflow-y:auto}
+.modal h3{margin:0 0 8px;font-size:21px}.modal p{margin:0 0 12px;color:var(--ink2)}
+.modal .row{margin-top:12px}
+.help p{color:var(--ink2);margin:0 0 10px;font-size:14.5px;line-height:1.4}.help b{color:var(--ink)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 50px);transform:translateX(-50%);background:#4a1d66;border:1px solid var(--line);padding:9px 16px;border-radius:14px;font-size:14.5px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="layer"></div><div id="toast"></div>
+<script>
+const DECKS = [
+  { id: 'animals', name: 'Animals', icon: '🐾', words: ['Giraffe', 'Penguin', 'Kangaroo', 'Octopus', 'Elephant', 'Flamingo', 'Sloth', 'Cheetah', 'Panda', 'Koala', 'Crocodile', 'Peacock', 'Hedgehog', 'Jellyfish', 'Gorilla', 'Zebra', 'Owl', 'Shark', 'Dolphin', 'Camel', 'Snail', 'Bat', 'Lobster', 'Parrot', 'Hippo', 'Rhino', 'Squirrel', 'Raccoon', 'Skunk', 'Turtle', 'Frog', 'Chicken', 'Goat', 'Llama', 'Polar bear', 'Wolf', 'Fox', 'Beaver', 'Moose', 'Seal', 'Whale', 'Bee', 'Butterfly', 'Spider', 'Scorpion', 'Snake', 'Chameleon', 'Ostrich', 'Pig', 'Horse', 'Donkey', 'Rabbit', 'Hamster', 'Goldfish', 'Crab', 'Starfish', 'Eagle', 'Woodpecker', 'Duck', 'Swan', 'Lion', 'Tiger', 'Monkey', 'Bulldog', 'Cat', 'Mouse', 'Mosquito', 'Ant', 'Worm', 'Pufferfish', 'Walrus', 'Platypus', 'Armadillo', 'Red panda', 'Seahorse', 'Hummingbird', 'Gecko', 'Cow', 'Sheep'] },
+  { id: 'food', name: 'Food & Drink', icon: '🍕', words: ['Pizza', 'Sushi', 'Spaghetti', 'Tacos', 'Burrito', 'Pancakes', 'Waffles', 'Popcorn', 'Ice cream', 'Hot dog', 'Cheeseburger', 'French fries', 'Bubble tea', 'Ramen', 'Dumplings', 'Fried chicken', 'Donut', 'Croissant', 'Bagel', 'Cereal', 'Smoothie', 'Milkshake', 'Lemonade', 'Coffee', 'Hot chocolate', 'Watermelon', 'Banana', 'Pineapple', 'Coconut', 'Avocado', 'Garlic', 'Onion', 'Chili pepper', 'Corn on the cob', 'Peanut butter', 'Nutella', 'Chocolate cake', 'Cupcake', 'Birthday cake', 'Cotton candy', 'Lollipop', 'Gummy bears', 'Marshmallow', 'S’mores', 'Nachos', 'Guacamole', 'Salsa', 'Pickle', 'Mac and cheese', 'Grilled cheese', 'Salad', 'Soup', 'Steak', 'Bacon', 'Eggs', 'Toast', 'Pretzel', 'Cookie', 'Brownie', 'Cheesecake', 'Fortune cookie', 'Hot pot', 'Fried rice', 'Kimchi', 'Curry', 'Pho', 'Pad thai', 'Energy drink', 'Orange juice', 'Milk', 'Honey', 'Ketchup', 'Mustard', 'Chopsticks', 'Spring rolls', 'Mochi', 'Shaved ice', 'Churros', 'Lasagna', 'Meatballs'] },
+  { id: 'actions', name: 'Act It Out', icon: '🎭', words: ['Brushing teeth', 'Skydiving', 'Riding a bike', 'Taking a selfie', 'Doing yoga', 'Swimming', 'Juggling', 'Surfing', 'Skateboarding', 'Playing guitar', 'Playing drums', 'Playing piano', 'Ice skating', 'Rowing a boat', 'Fishing', 'Climbing a ladder', 'Walking a dog', 'Milking a cow', 'Changing a diaper', 'Making a bed', 'Washing dishes', 'Ironing clothes', 'Vacuuming', 'Mowing the lawn', 'Painting a wall', 'Building a snowman', 'Having a snowball fight', 'Opening a present', 'Blowing out candles', 'Bowling', 'Golfing', 'Boxing', 'Karate', 'Archery', 'Lifting weights', 'Running a marathon', 'Jumping rope', 'Hula hooping', 'Flying a kite', 'Riding a horse', 'Driving a car', 'Being stuck in traffic', 'Hailing a taxi', 'Missing the bus', 'Sneezing', 'Hiccuping', 'Falling asleep in class', 'Snoring', 'Sleepwalking', 'Doing the moonwalk', 'Dancing the floss', 'Air guitar', 'Conducting an orchestra', 'Directing traffic', 'Getting a haircut', 'Putting on makeup', 'Shaving', 'Sword fighting', 'Being a robot', 'Being a zombie', 'Walking on the moon', 'Stepping on Lego', 'Typing on a phone', 'Texting and walking', 'Eating spaghetti', 'Drinking through a straw', 'Peeling a banana', 'Cracking an egg', 'Flipping a pancake', 'Chopping onions', 'Rock paper scissors', 'Taking a bath', 'Packing a suitcase', 'Going through airport security', 'Airplane turbulence', 'Rollercoaster ride', 'Carrying heavy shopping', 'Catching a fish', 'Proposing', 'Winning an award'] },
+  { id: 'jobs', name: 'Jobs', icon: '👷', words: ['Doctor', 'Dentist', 'Nurse', 'Firefighter', 'Police officer', 'Teacher', 'Chef', 'Waiter', 'Pilot', 'Flight attendant', 'Astronaut', 'Farmer', 'Plumber', 'Electrician', 'Mechanic', 'Hairdresser', 'Photographer', 'Lifeguard', 'Magician', 'Clown', 'Mail carrier', 'Bus driver', 'Taxi driver', 'Lawyer', 'Judge', 'Scientist', 'Programmer', 'Barista', 'Cashier', 'Librarian', 'Zookeeper', 'Vet', 'Builder', 'Architect', 'Artist', 'Singer', 'Actor', 'DJ', 'Personal trainer', 'Yoga teacher', 'Tour guide', 'Detective', 'Spy', 'Soldier', 'Sailor', 'Pirate', 'Fisherman', 'Baker', 'Butcher', 'Florist', 'Gardener', 'Painter', 'Surgeon', 'News reporter', 'Weather presenter', 'YouTuber', 'Influencer', 'Referee', 'Coach', 'Security guard', 'Babysitter', 'Dog walker', 'Delivery driver', 'Mime', 'Ballet dancer', 'Window cleaner', 'Lumberjack', 'Cowboy', 'Beekeeper', 'Archaeologist'] },
+  { id: 'sports', name: 'Sports & Games', icon: '⚽', words: ['Soccer', 'Basketball', 'Baseball', 'Tennis', 'Ping pong', 'Badminton', 'Volleyball', 'Golf', 'Hockey', 'American football', 'Rugby', 'Cricket', 'Boxing', 'Wrestling', 'Sumo', 'Karate', 'Fencing', 'Archery', 'Surfing', 'Skiing', 'Snowboarding', 'Ice skating', 'Gymnastics', 'Swimming', 'Diving', 'Water polo', 'Rowing', 'Cycling', 'Marathon', 'Hurdles', 'High jump', 'Pole vault', 'Bowling', 'Darts', 'Pool', 'Chess', 'Poker', 'Hide and seek', 'Tag', 'Musical chairs', 'Tug of war', 'Limbo', 'Hopscotch', 'Jenga', 'Twister', 'Skateboarding', 'Rock climbing', 'Bungee jumping', 'Paragliding', 'Yoga', 'Pilates', 'Weightlifting', 'Frisbee', 'Dodgeball', 'Kickball', 'Lacrosse', 'Curling', 'Bobsled', 'Horse racing', 'Formula 1', 'Kayaking', 'Sailing', 'Scuba diving', 'Arm wrestling', 'Thumb war', 'Pickleball', 'Mini golf', 'Laser tag', 'Paintball', 'Esports'] },
+  { id: 'places', name: 'Places', icon: '🗺️', words: ['Eiffel Tower', 'Great Wall of China', 'Statue of Liberty', 'Pyramids', 'Grand Canyon', 'Mount Everest', 'Times Square', 'Disneyland', 'Hollywood', 'Las Vegas', 'Golden Gate Bridge', 'Big Ben', 'Colosseum', 'Leaning Tower of Pisa', 'Taj Mahal', 'Niagara Falls', 'Sydney Opera House', 'Antarctica', 'Sahara Desert', 'Amazon rainforest', 'Hawaii', 'Paris', 'London', 'Tokyo', 'New York', 'Rome', 'Venice', 'Dubai', 'Iceland', 'Australia', 'Brazil', 'Mexico', 'Canada', 'Egypt', 'Hospital', 'Airport', 'Library', 'Museum', 'Zoo', 'Aquarium', 'Beach', 'Camping', 'Haunted house', 'Gym', 'Supermarket', 'Mall', 'Movie theater', 'Bowling alley', 'Dentist office', 'Classroom', 'Prison', 'Castle', 'Lighthouse', 'Volcano', 'Desert island', 'North Pole', 'Space station', 'Submarine', 'Train station', 'Subway', 'Water park', 'Theme park', 'Farm', 'Igloo', 'Treehouse', 'Bakery', 'Night market', 'Karaoke room', 'Hot spring', 'Ski resort'] },
+  { id: 'home', name: 'Everyday Things', icon: '🏠', words: ['Toothbrush', 'Umbrella', 'Toaster', 'Microwave', 'Refrigerator', 'Washing machine', 'Vacuum cleaner', 'Hair dryer', 'Remote control', 'Television', 'Laptop', 'Headphones', 'Phone charger', 'Alarm clock', 'Pillow', 'Blanket', 'Mirror', 'Toilet paper', 'Scissors', 'Stapler', 'Tape', 'Glue stick', 'Backpack', 'Suitcase', 'Wallet', 'Keys', 'Sunglasses', 'Flip-flops', 'High heels', 'Sneakers', 'Socks', 'Pajamas', 'Hoodie', 'Necktie', 'Baseball cap', 'Scarf', 'Gloves', 'Raincoat', 'Candle', 'Light bulb', 'Flashlight', 'Batteries', 'Ladder', 'Hammer', 'Screwdriver', 'Paintbrush', 'Lego', 'Rubik’s Cube', 'Teddy bear', 'Balloon', 'Kite', 'Skateboard', 'Bicycle', 'Shopping cart', 'Trash can', 'Mailbox', 'Doorbell', 'Fan', 'Air conditioner', 'Calculator', 'Map', 'Passport', 'Camera', 'Selfie stick', 'Power bank', 'Bubble wrap', 'Fidget spinner', 'Rubber duck', 'Piggy bank', 'Hourglass'] },
+  { id: 'asia', name: 'Around Asia', icon: '🏮', words: ['Great Wall of China', 'Forbidden City', 'Peking duck', 'Panda', 'Hot pot', 'Dim sum', 'Bubble tea', 'K-pop', 'Kimchi', 'Korean BBQ', 'Karaoke', 'Night market', 'Lantern', 'Dragon dance', 'Chopsticks', 'Rickshaw', 'Bullet train', 'Sushi', 'Ramen', 'Mount Fuji', 'Cherry blossom', 'Hello Kitty', 'Origami', 'Sumo wrestler', 'Ninja', 'Samurai', 'Bamboo', 'Tea ceremony', 'Kung fu', 'Tai chi', 'Lunar New Year', 'Red envelope', 'Firecrackers', 'Fortune cookie', 'Mahjong', 'Skyscraper', 'Victoria Harbour', 'Star Ferry', 'Bund in Shanghai', 'Skyline at night', 'Egg tart', 'Pineapple bun', 'Dumplings', 'Soup dumplings', 'Fried rice', 'Noodles', 'Jade', 'Calligraphy', 'Temple', 'Buddha statue', 'Pagoda', 'Terracotta Army', 'Silk', 'Tofu', 'Soy sauce', 'Wok', 'Street food', 'Scooter traffic', 'Subway map', 'Jet lag', 'Passport stamp', 'Duty free', 'Bargaining', 'Convenience store', 'Photo booth', 'Cat café', 'Gangnam Style', 'Seoul Tower', 'Hanbok', 'Bibimbap', 'Tteokbokki', 'Soju', 'Disney Shanghai', 'Typhoon'] },
+  { id: 'movies', name: 'Movies & TV', icon: '🎬', words: ['Titanic', 'Frozen', 'The Lion King', 'Toy Story', 'Finding Nemo', 'Shrek', 'Harry Potter', 'Star Wars', 'Jurassic Park', 'Spider-Man', 'Batman', 'Superman', 'Iron Man', 'The Avengers', 'Black Panther', 'Wonder Woman', 'Barbie', 'Oppenheimer', 'Top Gun', 'Mission: Impossible', 'James Bond', 'The Matrix', 'Inception', 'Avatar', 'Jaws', 'Rocky', 'Home Alone', 'The Wizard of Oz', 'Back to the Future', 'Ghostbusters', 'Pirates of the Caribbean', 'Lord of the Rings', 'The Hunger Games', 'Twilight', 'Mean Girls', 'High School Musical', 'Mamma Mia', 'The Little Mermaid', 'Aladdin', 'Beauty and the Beast', 'Cinderella', 'Moana', 'Encanto', 'Coco', 'Up', 'Inside Out', 'Minions', 'Kung Fu Panda', 'Madagascar', 'Ice Age', 'Cars', 'Ratatouille', 'Monsters, Inc.', 'Stranger Things', 'Squid Game', 'Friends', 'The Office', 'SpongeBob', 'The Simpsons', 'Game of Thrones', 'Breaking Bad', 'Wednesday', 'Pokémon', 'Scooby-Doo', 'Godzilla', 'King Kong', 'Fast & Furious', 'Transformers', 'Dune', 'Spirited Away'] },
+  { id: 'characters', name: 'Characters', icon: '🦸', words: ['Mickey Mouse', 'Mario', 'Luigi', 'Pikachu', 'Sonic', 'SpongeBob', 'Patrick Star', 'Homer Simpson', 'Bugs Bunny', 'Scooby-Doo', 'Garfield', 'Snoopy', 'Winnie the Pooh', 'Elsa', 'Olaf', 'Shrek', 'Donkey', 'Buzz Lightyear', 'Woody', 'Nemo', 'Dory', 'Simba', 'Darth Vader', 'Yoda', 'Chewbacca', 'Harry Potter', 'Hermione', 'Voldemort', 'Gandalf', 'Gollum', 'Batman', 'Joker', 'Spider-Man', 'Hulk', 'Thor', 'Captain America', 'Wonder Woman', 'Superman', 'Deadpool', 'Groot', 'Sherlock Holmes', 'Dracula', 'Frankenstein', 'Santa Claus', 'Easter Bunny', 'Tooth Fairy', 'Cupid', 'Robin Hood', 'Peter Pan', 'Tinker Bell', 'Captain Hook', 'Pinocchio', 'Cinderella', 'Snow White', 'Rapunzel', 'The Grinch', 'Tarzan', 'Godzilla', 'King Kong', 'Barbie', 'Ken', 'Minion', 'Hello Kitty', 'Kirby', 'Pac-Man', 'Zelda', 'Link', 'Steve from Minecraft', 'Ronald McDonald', 'Mr. Bean'] },
+  { id: 'brands', name: 'Brands & Apps', icon: '📱', words: ['Apple', 'Google', 'YouTube', 'Instagram', 'TikTok', 'Snapchat', 'WhatsApp', 'WeChat', 'Netflix', 'Spotify', 'Amazon', 'Uber', 'Airbnb', 'McDonald’s', 'Starbucks', 'KFC', 'Coca-Cola', 'Pepsi', 'Red Bull', 'Nike', 'Adidas', 'IKEA', 'Lego', 'Disney', 'Tesla', 'Ferrari', 'Lamborghini', 'Toyota', 'Samsung', 'PlayStation', 'Xbox', 'Nintendo Switch', 'Minecraft', 'Fortnite', 'Roblox', 'Among Us', 'Tetris', 'Candy Crush', 'Angry Birds', 'Google Maps', 'FaceTime', 'Zoom', 'ChatGPT', 'Wikipedia', 'Pinterest', 'Reddit', 'Discord', 'Twitch', 'LinkedIn', 'Tinder', 'Duolingo', 'Shazam', 'Subway sandwich', 'Domino’s', 'Pizza Hut', 'Taco Bell', 'Oreo', 'Nutella', 'Pringles', 'M&M’s', 'Kit Kat', 'Gatorade', 'Monopoly', 'Uno', 'Rolex', 'Gucci', 'Louis Vuitton', 'Converse', 'Crocs', 'Hello Kitty'] },
+  { id: 'games', name: 'Video Games', icon: '🎮', words: ['Minecraft', 'Fortnite', 'Roblox', 'Among Us', 'Tetris', 'Pac-Man', 'Super Mario', 'Mario Kart', 'Zelda', 'Pokémon', 'Animal Crossing', 'Call of Duty', 'Grand Theft Auto', 'FIFA', 'NBA 2K', 'Rocket League', 'League of Legends', 'Valorant', 'Overwatch', 'Apex Legends', 'Fall Guys', 'Candy Crush', 'Angry Birds', 'Flappy Bird', 'Subway Surfers', 'Temple Run', 'Fruit Ninja', 'Clash Royale', 'Clash of Clans', 'Genshin Impact', 'The Sims', 'Street Fighter', 'Mortal Kombat', 'Super Smash Bros.', 'Donkey Kong', 'Sonic', 'Space Invaders', 'Snake', 'Solitaire', 'Wii Sports', 'Just Dance', 'Guitar Hero', 'Halo', 'Portal', 'Elden Ring', 'Skyrim', 'Pokémon Go', 'Geometry Dash', 'Stardew Valley', 'Doodle Jump', 'Kirby', 'Splatoon', 'Wordle', 'Chess', 'Crossy Road', 'Plants vs. Zombies', 'Pong', 'Frogger', 'Duck Hunt', 'Tomb Raider'] },
+  { id: 'random', name: 'Random Mix', icon: '🎲', words: ['Birthday party', 'First date', 'Job interview', 'Road trip', 'Sleepover', 'Wedding', 'Graduation', 'Halloween', 'Christmas tree', 'Fireworks', 'Rainbow', 'Thunderstorm', 'Tornado', 'Earthquake', 'Snowflake', 'Sunburn', 'Mosquito bite', 'Brain freeze', 'Pins and needles', 'Hangover', 'Group chat', 'Left on read', 'Autocorrect', 'Wi-Fi password', 'Low battery', 'Phone addiction', 'Spoiler alert', 'Plot twist', 'Cliffhanger', 'Selfie', 'Photobomb', 'Meme', 'Emoji', 'Hashtag', 'Podcast', 'Unboxing video', 'Dad joke', 'Pickup line', 'Inside joke', 'Awkward silence', 'Small talk', 'Elevator music', 'Traffic jam', 'Red carpet', 'Paparazzi', 'Autograph', 'Time machine', 'Teleportation', 'Invisibility', 'Alien', 'UFO', 'Ghost', 'Vampire', 'Werewolf', 'Mermaid', 'Unicorn', 'Dragon', 'Treasure map', 'Message in a bottle', 'Magic carpet', 'Black hole', 'Shooting star', 'Full moon', 'Solar eclipse', 'Dinosaur', 'Robot', 'Superpower', 'Haunted doll', 'Escape room', 'Flash mob'] },
+];
+
+</script>
+<script>
+'use strict';
+const PREFS = 'headsup-prefs-v1', SESSION = 'headsup-session-v1';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let prefs = Object.assign({ sound: true, mode: 'tilt', secs: 60, decks: ['animals', 'food', 'actions'], custom: [], players: [] }, load(PREFS) || {});
+// session: scores per player, words already shown (so later rounds don't repeat), whose turn is next
+let session = Object.assign({ scores: {}, used: [], next: 0, rounds: 0 }, load(SESSION) || {});
+const savePrefs = () => store(PREFS, prefs), saveSession = () => store(SESSION, session);
+const app = $('#app'), layer = $('#layer');
+let screen = 'title';
+const allDecks = () => DECKS.concat(prefs.custom.map((c) => ({ id: c.id, name: c.name, icon: '✏️', words: c.words, custom: true })));
+const deckById = (id) => allDecks().find((d) => d.id === id);
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2200); }
+
+// ---------- sound ----------
+let AC = null;
+function ac() { if (!prefs.sound) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } return AC; }
+function tone(f, d, type, vol, at, f2) { const c = ac(); if (!c) return; const t = c.currentTime + (at || 0); const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.06, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+function sfx(k) {
+  if (k === 'right') { buzz(40); if (prefs.sound) { tone(880, 0.12, 'sine', 0.08); tone(1320, 0.18, 'sine', 0.07, 0.08); } }
+  else if (k === 'pass') { buzz([20, 40, 20]); if (prefs.sound) tone(420, 0.22, 'triangle', 0.06, 0, 220); }
+  else if (k === 'count') { if (prefs.sound) tone(660, 0.12, 'square', 0.04); }
+  else if (k === 'go') { buzz(80); if (prefs.sound) tone(990, 0.3, 'square', 0.05); }
+  else if (k === 'tick') { if (prefs.sound) tone(1200, 0.04, 'square', 0.025); }
+  else if (k === 'end') { buzz([120, 60, 220]); if (prefs.sound) { tone(300, 0.5, 'sawtooth', 0.05); tone(240, 0.6, 'sawtooth', 0.04, 0.12); } }
+}
+let wakeLock = null;
+async function keepAwake(on) { try { if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) { wakeLock = null; } }
+
+// ---------- motion ----------
+// The screen's facing comes from deviceorientation: the "up" part of the screen normal is cos(beta)·cos(gamma),
+// +1 face up, −1 face down, 0 standing upright (on a forehead). It doesn't depend on the compass or which way
+// round the phone is, and it doesn't flip at ±90° like the raw angles do.
+const motion = { ok: false, nz: 0, ux: 0, uy: 0, last: 0, rot: 0 };
+function onOrient(e) {
+  if (e.beta == null || e.gamma == null) return;
+  const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+  motion.nz = Math.cos(b) * Math.cos(g); motion.ux = -Math.cos(b) * Math.sin(g); motion.uy = Math.sin(b);
+  motion.ok = true; motion.last = performance.now();
+  // when the page itself didn't rotate (rotation lock), turn the play screen to match how the phone is held
+  if (innerHeight > innerWidth) {
+    if (motion.ux > 0.65 && Math.abs(motion.ux) > Math.abs(motion.uy)) motion.rot = 90;
+    else if (motion.ux < -0.65 && Math.abs(motion.ux) > Math.abs(motion.uy)) motion.rot = -90;
+    else if (motion.uy > 0.75) motion.rot = 0;
+  } else motion.rot = 0;
+  if (play) play.onMotion();
+}
+let listening = false;
+function listen() { if (!listening) { addEventListener('deviceorientation', onOrient); listening = true; } }
+async function askMotion() { // must run inside a tap on iPhone
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const r = await DeviceOrientationEvent.requestPermission();
+      if (r !== 'granted') return 'denied';
+    }
+  } catch (e) { return 'denied'; }
+  listen();
+  if (motion.ok && performance.now() - motion.last < 1500) return 'ok';
+  await new Promise((r) => setTimeout(r, 900));
+  return motion.ok ? 'ok' : 'none';
+}
+
+// ---------- words ----------
+function pool() {
+  const seen = new Set(), words = [];
+  for (const id of prefs.decks) { const d = deckById(id); if (!d) continue; for (const w of d.words) { const k = w.trim().toLowerCase(); if (!k || seen.has(k)) continue; seen.add(k); words.push(w.trim()); } }
+  return words;
+}
+function drawDeck() {
+  const all = pool(), used = new Set(session.used);
+  let fresh = all.filter((w) => !used.has(w.toLowerCase()));
+  if (fresh.length < Math.min(25, all.length)) { // seen nearly everything: start over, keeping this round's leftovers last
+    session.used = session.used.filter((w) => !all.some((x) => x.toLowerCase() === w)); saveSession();
+    fresh = all.slice(); toast('You’ve seen every word in these decks, so they’re shuffled back in.', 2600);
+  }
+  return shuffle(fresh);
+}
+
+// ---------- title / setup ----------
+function renderTitle() {
+  screen = 'title'; keepAwake(false); closeLayer();
+  const decks = allDecks(), on = new Set(prefs.decks), n = pool().length;
+  const P = prefs.players;
+  app.className = '';
+  app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" data-a="help">How to play</button></div>
+  <div class="scroll"><div class="hero"><img src="icon.png" alt=""><h1>Heads Up Dupe</h1><p>Phone on your forehead. Friends give clues.</p></div>
+    <div class="sec"><div class="sh"><h2>Decks</h2><span class="meta">${n} words</span></div>
+      <div class="decks">${decks.map((d) => `<button class="deck ${on.has(d.id) ? 'on' : ''}" data-deck="${esc(d.id)}"><span class="em">${d.icon}</span><b>${esc(d.name)}</b><small>${d.words.length}</small>${d.custom ? `<span class="ed" data-edit="${esc(d.id)}" role="button" aria-label="Edit">✎</span>` : ''}</button>`).join('')}
+      <button class="deck add" data-a="newdeck"><span class="em">＋</span><b>Your own</b><small>type words</small></button></div>
+      <div class="row2"><button class="link" data-a="all">Select all</button><button class="link" data-a="none">Clear</button></div></div>
+    <div class="sec">
+      <div class="opt"><div>Round length</div><div class="seg">${[60, 90, 120].map((s) => `<button class="${prefs.secs === s ? 'on' : ''}" data-secs="${s}">${s}s</button>`).join('')}</div></div>
+      <div class="opt"><div>Answer by<small>${prefs.mode === 'tilt' ? 'Tip the phone down for correct, up to pass' : 'Tap the right side for correct, left to pass'}</small></div><div class="seg"><button class="${prefs.mode === 'tilt' ? 'on' : ''}" data-mode="tilt">Tilting</button><button class="${prefs.mode === 'tap' ? 'on' : ''}" data-mode="tap">Tapping</button></div></div>
+      <div class="opt"><div>Sound</div><div class="seg"><button class="${prefs.sound ? 'on' : ''}" data-snd="1">On</button><button class="${prefs.sound ? '' : 'on'}" data-snd="0">Off</button></div></div>
+    </div>
+    <div class="sec"><div class="sh"><h2>Players <span class="meta">(optional)</span></h2>${Object.keys(session.scores).length ? '<button class="link sm" data-a="reset">Reset scores</button>' : ''}</div>
+      ${P.map((p, i) => `<div class="prow"><span class="num">${i + 1}</span><span class="pn">${esc(p)}</span><span class="pts">${session.scores[p] || 0}</span><button class="x" data-del="${i}" aria-label="Remove ${esc(p)}">×</button></div>`).join('')}
+      <form class="addp" id="addp"><input id="pname" placeholder="Add a name to keep score" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"><button class="btn sm" type="submit">Add</button></form>
+      <p class="hint">${P.length ? 'Turns go in this order. Scores add up across rounds.' : 'Skip this to just play. Add names to take turns and keep score.'}</p></div>
+  </div>
+  <div class="foot"><button class="btn pri" data-a="go" ${n < 5 ? 'disabled' : ''}>${n < 5 ? 'Pick at least one deck' : P.length ? `Start: ${esc(P[session.next % P.length])} is up` : 'Start a round'}</button></div>`;
+  $('#addp').onsubmit = (e) => { e.preventDefault(); const v = $('#pname').value.trim(); if (!v) return; if (prefs.players.some((p) => p.toLowerCase() === v.toLowerCase())) return toast('That name is already in.'); if (prefs.players.length >= 16) return toast('16 players is the most.'); prefs.players.push(v); savePrefs(); renderTitle(); setTimeout(() => $('#pname') && $('#pname').focus(), 30); };
+  app.onclick = (e) => {
+    const ed = e.target.closest('[data-edit]'); if (ed) { e.stopPropagation(); return openDeckEditor(ed.dataset.edit); }
+    const b = e.target.closest('button'); if (!b) return; ac();
+    if (b.dataset.deck) { const id = b.dataset.deck; prefs.decks = on.has(id) ? prefs.decks.filter((x) => x !== id) : prefs.decks.concat(id); }
+    else if (b.dataset.secs) prefs.secs = +b.dataset.secs;
+    else if (b.dataset.mode) prefs.mode = b.dataset.mode;
+    else if (b.dataset.snd) prefs.sound = b.dataset.snd === '1';
+    else if (b.dataset.del != null) { const i = +b.dataset.del; prefs.players.splice(i, 1); if (session.next > i) session.next--; saveSession(); }
+    else if (b.dataset.a === 'all') prefs.decks = allDecks().map((d) => d.id);
+    else if (b.dataset.a === 'none') prefs.decks = [];
+    else if (b.dataset.a === 'newdeck') return openDeckEditor(null);
+    else if (b.dataset.a === 'help') return openHelp();
+    else if (b.dataset.a === 'reset') return confirmBox('Reset scores?', 'Everyone goes back to 0. Names stay.', 'Reset', () => { session.scores = {}; session.next = 0; session.rounds = 0; saveSession(); renderTitle(); });
+    else if (b.dataset.a === 'go') return startRound();
+    else return;
+    savePrefs(); renderTitle();
+  };
+}
+function openDeckEditor(id) {
+  const c = id ? prefs.custom.find((x) => x.id === id) : null;
+  openLayer(`<div class="modal"><h3>${c ? 'Edit deck' : 'Your own deck'}</h3>
+    <input id="dn" class="field" placeholder="Deck name (e.g. Our trip)" maxlength="24" value="${c ? esc(c.name) : ''}">
+    <textarea id="dw" class="field" rows="8" placeholder="One word or phrase per line">${c ? esc(c.words.join('\n')) : ''}</textarea>
+    <p class="hint" id="dc">At least 5 lines.</p>
+    <div class="row">${c ? '<button class="btn" data-d="del">Delete</button>' : '<button class="btn" data-d="no">Cancel</button>'}<button class="btn pri" data-d="save">Save</button></div></div>`, (e) => {
+    const b = e.target.closest('[data-d]'); if (!b) return;
+    if (b.dataset.d === 'no') return closeLayer();
+    if (b.dataset.d === 'del') return confirmBox('Delete this deck?', esc(c.name), 'Delete', () => { prefs.custom = prefs.custom.filter((x) => x.id !== id); prefs.decks = prefs.decks.filter((x) => x !== id); savePrefs(); renderTitle(); });
+    const name = $('#dn').value.trim() || 'My deck';
+    const seen = new Set(), words = $('#dw').value.split('\n').map((w) => w.trim().slice(0, 40)).filter((w) => { const k = w.toLowerCase(); if (!w || seen.has(k)) return false; seen.add(k); return true; });
+    if (words.length < 5) { $('#dc').textContent = `Add at least 5 different lines (${words.length} so far).`; $('#dc').classList.add('err'); return; }
+    if (c) { c.name = name; c.words = words; } else { const nid = 'c' + Date.now().toString(36); prefs.custom.push({ id: nid, name, words }); prefs.decks.push(nid); }
+    savePrefs(); closeLayer(); renderTitle();
+  }, true);
+  const upd = () => { const n = $('#dw').value.split('\n').filter((w) => w.trim()).length; $('#dc').textContent = n < 5 ? `At least 5 lines (${n} so far).` : `${n} lines.`; $('#dc').classList.remove('err'); };
+  $('#dw').addEventListener('input', upd); upd();
+}
+
+// ---------- a round ----------
+let play = null;
+async function startRound() {
+  ac();
+  if (prefs.mode === 'tilt') {
+    const r = await askMotion();
+    if (r !== 'ok') {
+      prefs.mode = 'tap'; savePrefs();
+      toast(r === 'denied' ? 'Motion access is off, so this round uses tapping. (Allow Motion & Orientation for this site in Settings to tilt.)' : 'This device doesn’t report tilting, so this round uses tapping.', 4200);
+    }
+  }
+  const P = prefs.players, who = P.length ? P[session.next % P.length] : null;
+  play = new Round(who, prefs.mode, prefs.secs, drawDeck());
+  play.begin();
+}
+class Round {
+  constructor(who, mode, secs, deck) { Object.assign(this, { who, mode, secs, deck, i: 0, log: [], phase: 'place', t0: 0, left: secs * 1000, armed: false, base: 0, lock: 0, steady: 0, tickAt: 6, raf: 0, paused: false }); }
+  begin() {
+    screen = 'play'; keepAwake(true);
+    app.className = 'playing';
+    app.innerHTML = `<div class="stage" id="stage"><div class="rot" id="rot">
+      <div class="hud"><span id="clock">${this.secs}</span><button class="pausebtn" data-t="pause" aria-label="Pause">❚❚</button><span id="pts">0</span></div>
+      <div class="card" id="card"></div>
+      <div class="sub" id="sub"></div>
+      ${this.mode === 'tap' ? '<div class="taps"><button class="tap pass" data-t="pass"><b>✗</b>Pass</button><button class="tap right" data-t="right"><b>✓</b>Correct</button></div>' : ''}
+    </div></div>`;
+    app.onclick = (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const t = b.dataset.t; if (t === 'pause') return this.pause(true); if (this.phase === 'play' && !this.paused) this.answer(t); if (t === 'go' && this.phase === 'place') this.countdown(); };
+    this.orient();
+    if (this.mode === 'tilt') this.showPlace(); else this.countdown();
+    this.loop = this.loop.bind(this); this.raf = requestAnimationFrame(this.loop);
+  }
+  orient() { const r = $('#rot'); if (!r) return; const rot = this.mode === 'tilt' ? motion.rot : 0; r.style.setProperty('--rot', rot + 'deg'); r.classList.toggle('side', rot !== 0); }
+  showPlace() {
+    this.phase = 'place'; this.steady = 0;
+    $('#card').innerHTML = `<div class="place">📱<span>Hold the phone on your forehead, screen facing your friends</span></div>`;
+    $('#sub').innerHTML = `<button class="ghost" data-t="go">Start now</button>`;
+  }
+  countdown() {
+    this.phase = 'count'; let n = 3; const step = () => {
+      if (play !== this || this.phase !== 'count') return;
+      if (n === 0) { sfx('go'); return this.go(); }
+      sfx('count'); $('#card').innerHTML = `<div class="big num">${n}</div>`; $('#sub').textContent = this.tip();
+      n--; this.cd = setTimeout(step, 800);
+    };
+    step();
+  }
+  go() { this.phase = 'play'; this.t0 = performance.now(); this.base = motion.nz; this.armed = this.mode === 'tilt' ? Math.abs(motion.nz - this.base) < 0.3 : true; this.show(); }
+  word() { if (this.i >= this.deck.length) { this.deck = this.deck.concat(shuffle(pool().filter((w) => !this.log.some((x) => x.w === w)))); } return this.deck[this.i]; }
+  show() {
+    const w = this.word(); if (!w) { this.finish(); return; }
+    const card = $('#card'); card.className = 'card';
+    const len = w.length, fs = len <= 8 ? 1 : len <= 12 ? 0.82 : len <= 18 ? 0.66 : 0.52;
+    card.innerHTML = `<div class="big" style="--fs:${fs}">${esc(w)}</div>`;
+    $('#sub').textContent = this.tip();
+  }
+  tip() { return (this.who ? this.who + ' · ' : '') + (this.mode === 'tilt' ? 'tip down = correct · tip up = pass' : 'right = correct · left = pass'); }
+  answer(kind) {
+    if (this.phase !== 'play' || performance.now() < this.lock) return;
+    const w = this.word(); this.log.push({ w, ok: kind === 'right' }); this.i++;
+    session.used.push(w.toLowerCase());
+    sfx(kind); this.lock = performance.now() + 650; this.armed = false;
+    const card = $('#card'); card.className = 'card ' + (kind === 'right' ? 'yes' : 'no');
+    card.innerHTML = `<div class="big" style="--fs:.9">${kind === 'right' ? 'Correct!' : 'Pass'}</div>`;
+    $('#pts').textContent = this.log.filter((x) => x.ok).length;
+    clearTimeout(this.flash); this.flash = setTimeout(() => { if (play === this && this.phase === 'play') this.show(); }, 600);
+  }
+  onMotion() {
+    this.orient();
+    const d = motion.nz - this.base;
+    if (this.phase === 'place') { if (Math.abs(motion.nz) < 0.4 && Math.abs(motion.ux) > 0.7) { if (!this.steady) this.steady = performance.now(); else if (performance.now() - this.steady > 700) this.countdown(); } else this.steady = 0; return; }
+    if (this.phase !== 'play' || this.mode !== 'tilt' || this.paused) return;
+    if (!this.armed) { if (Math.abs(d) < 0.3 && performance.now() > this.lock) this.armed = true; return; }
+    if (d < -0.55) this.answer('right'); else if (d > 0.55) this.answer('pass');
+  }
+  loop(now) {
+    if (play !== this) return;
+    this.raf = requestAnimationFrame(this.loop);
+    if (this.phase !== 'play' || this.paused) return;
+    const left = Math.max(0, this.left - (now - this.t0));
+    const s = Math.ceil(left / 1000); const el = $('#clock');
+    if (el && el.textContent !== String(s)) { el.textContent = s; el.classList.toggle('low', s <= 5); if (s <= 5 && s > 0 && s < this.tickAt) { this.tickAt = s; sfx('tick'); } }
+    if (left <= 0) this.finish();
+  }
+  pause(on) {
+    if (this.phase === 'done') return;
+    if (on && !this.paused) {
+      if (this.phase === 'play') this.left -= performance.now() - this.t0;
+      this.paused = true; clearTimeout(this.cd);
+      openLayer(`<div class="modal"><h3>Paused</h3><p>${this.phase === 'play' ? `${Math.ceil(this.left / 1000)} seconds left.` : 'The round hasn’t started.'}</p><div class="row"><button class="btn" data-p="quit">End round</button><button class="btn pri" data-p="go">Resume</button></div></div>`, (e) => {
+        const b = e.target.closest('[data-p]'); if (!b) return;
+        if (b.dataset.p === 'quit') { closeLayer(); this.paused = false; return this.finish(true); }
+        closeLayer(); this.resume();
+      }, true);
+    }
+  }
+  resume() { if (!this.paused) return; this.paused = false; if (this.phase === 'play') { this.t0 = performance.now(); this.armed = false; this.lock = performance.now() + 400; } else if (this.phase === 'count') this.countdown(); else if (this.mode === 'tilt') this.showPlace(); else this.countdown(); }
+  finish(early) {
+    if (this.phase === 'done') return; const wasPlaying = this.phase === 'play';
+    this.phase = 'done'; clearTimeout(this.cd); clearTimeout(this.flash); cancelAnimationFrame(this.raf);
+    if (wasPlaying && !early) { const w = this.word(); if (w && (!this.log.length || this.log[this.log.length - 1].w !== w)) this.log.push({ w, ok: null }); }
+    const score = this.log.filter((x) => x.ok).length;
+    if (this.who) { session.scores[this.who] = (session.scores[this.who] || 0) + score; session.next = (session.next + 1) % Math.max(1, prefs.players.length); }
+    session.rounds++; saveSession();
+    if (early) return showResults(this, score);
+    sfx('end');
+    const card = $('#card'); if (card) { card.className = 'card end'; card.innerHTML = '<div class="big" style="--fs:.85">Time’s up!</div>'; }
+    setTimeout(() => showResults(this, score), 1400);
+  }
+}
+function showResults(R, score) {
+  play = null; screen = 'results'; keepAwake(false); app.className = '';
+  const P = prefs.players, next = P.length ? P[session.next % P.length] : null;
+  const board = P.length ? P.map((p) => ({ p, s: session.scores[p] || 0 })).sort((a, b) => b.s - a.s) : [];
+  app.innerHTML = `<div class="top"><button class="iconbtn" data-a="home">‹ Setup</button><span></span><span></span></div>
+  <div class="scroll"><div class="score"><small>${R.who ? esc(R.who) + ' got' : 'You got'}</small><b>${score}</b><small>${score === 1 ? 'word' : 'words'}</small></div>
+    <div class="sec"><div class="words">${R.log.map((x) => `<span class="w ${x.ok ? 'ok' : x.ok === false ? 'no' : 'to'}">${x.ok ? '✓' : x.ok === false ? '✗' : '⏱'} ${esc(x.w)}</span>`).join('') || '<p class="hint">No words this time.</p>'}</div></div>
+    ${board.length ? `<div class="sec"><h2>Scores</h2>${board.map((r, i) => `<div class="prow"><span class="num">${i + 1}</span><span class="pn">${esc(r.p)}</span><span class="pts">${r.s}</span></div>`).join('')}</div>` : ''}
+  </div>
+  <div class="foot"><button class="btn pri" data-a="again">${next ? `Next: ${esc(next)}` : 'Play another round'}</button></div>`;
+  app.onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b) return; ac(); if (b.dataset.a === 'again') return startRound(); if (b.dataset.a === 'home') return renderTitle(); };
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && play && play.phase !== 'done') play.pause(true); if (document.visibilityState === 'visible' && screen === 'play') keepAwake(true); });
+addEventListener('resize', () => { if (play) play.orient(); });
+
+// ---------- layers ----------
+function openLayer(html, onclick, sticky) { layer.className = 'on'; layer.innerHTML = `<div class="scrim"></div>${html}`; layer.onclick = (e) => { if (e.target.classList.contains('scrim')) { if (!sticky) closeLayer(); return; } onclick && onclick(e); }; }
+function closeLayer() { layer.className = ''; layer.innerHTML = ''; }
+function confirmBox(title, text, yes, fn) { openLayer(`<div class="modal"><h3>${esc(title)}</h3><p>${text}</p><div class="row"><button class="btn" data-c="no">Cancel</button><button class="btn pri" data-c="yes">${esc(yes)}</button></div></div>`, (e) => { const b = e.target.closest('[data-c]'); if (!b) return; closeLayer(); if (b.dataset.c === 'yes') fn(); }); }
+function openHelp() {
+  openLayer(`<div class="modal help"><h3>How to play</h3>
+  <p>One player holds the phone on their <b>forehead</b>, screen facing everyone else, without looking. The others shout clues, act it out or hum, without saying the word.</p>
+  <p><b>Tip the phone down</b> (screen to the floor) when you guess it. <b>Tip it up</b> to pass. Bring it back upright for the next word. Prefer buttons? Choose <b>Tapping</b>: right side for correct, left to pass.</p>
+  <p>Get as many as you can before the time runs out, then pass the phone on. Add names to take turns and keep score. Words don’t repeat until you’ve seen the whole deck.</p>
+  <p class="dim">On iPhone, tap Allow when asked about motion. If you said no before, turn on Motion &amp; Orientation access for this site in Settings, or just use Tapping.</p>
+  <button class="btn" style="width:100%;flex:none" data-x>Got it</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
+}
+renderTitle();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));
+
+</script>
+</body>
+</html>
