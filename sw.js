@@ -2,7 +2,7 @@
 // Network-first with a 3s timeout so updates arrive when online; cache fallback when offline.
 // Cache Storage is shared by every page on esawadhana.github.io, so only ever delete caches
 // that start with this file's own prefix ('games-').
-const C = 'games-v24';
+const C = 'games-v25';
 const FILES = [
   './games/', './games/manifest.json', './games/icon.png', './games/comet.png',
   './', './mqtt.min.js',
@@ -28,6 +28,8 @@ const FILES = [
   './headsup/', './headsup/manifest.json', './headsup/icon.png',
   './mafia/', './mafia/manifest.json', './mafia/icon.png',
   './sudoku/', './sudoku/manifest.json', './sudoku/icon.png',
+  './mines/', './mines/manifest.json', './mines/icon.png',
+  './2048/', './2048/manifest.json', './2048/icon.png',
   './fonts/fredoka-500.woff2', './fonts/fredoka-600.woff2', './fonts/fredoka-700.woff2',
 ];
 self.addEventListener('install', (e) => {

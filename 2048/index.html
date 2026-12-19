@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="2048">
+<meta name="theme-color" content="#2b2118">
+<title>2048</title>
+<meta name="description" content="2048: swipe to merge tiles and reach 2048. Undo, best score, keep going after you win. Works offline.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-700.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#fbf3e8;--ink2:#d6c4ae;--ink3:#9c8670;--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;min-width:0}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+html{touch-action:none}
+body{color:var(--ink);font:500 15px/1.3 var(--font);overflow:hidden;user-select:none;-webkit-user-select:none;background:radial-gradient(120% 70% at 50% 0%,#4a3826 0%,#2b2118 55%,#16100b 100%) fixed #2b2118}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:0 12px;border-radius:15px;font-weight:600;font-size:16px;background:rgba(255,255,255,.09);border:1px solid var(--line);flex:1;transition:transform .08s}
+.btn:active:not(:disabled){transform:scale(.97)}.btn:disabled{opacity:.35}
+.btn.pri{background:linear-gradient(180deg,#f6b25b,#e8892d);color:#2b1400;border:0}
+.btn.sm{min-height:38px;padding:0 14px;border-radius:11px;font-size:14.5px}
+.row{display:flex;gap:8px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 2px;min-height:44px;flex:none}
+.top a,.iconbtn{color:var(--ink2);text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:4px;min-height:40px;min-width:40px;justify-content:center;border-radius:12px}
+.head{display:flex;align-items:center;justify-content:space-between;padding:4px 14px 8px;flex:none}
+.logo{width:84px;height:84px;border-radius:18px;background:#edc22e;color:#fff;font-weight:700;font-size:28px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.scores{display:flex;gap:8px}
+.sb{min-width:92px;padding:8px 12px;border-radius:14px;background:rgba(0,0,0,.3);text-align:center}
+.sb small{display:block;color:var(--ink3);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}.sb b{font-size:22px;font-variant-numeric:tabular-nums}
+.mid{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.board{position:relative;background:#a8987f;border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.board.nudge{animation:nudge .18s}
+@keyframes nudge{30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
+.bg{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,var(--cs));grid-template-rows:repeat(4,var(--cs));gap:var(--gap);padding:var(--gap)}
+.bg i{border-radius:9px;background:rgba(238,228,218,.38)}
+.tile{position:absolute;left:0;top:0;width:var(--cs);height:var(--cs);border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#776e65;background:#eee4da;transition:transform .12s ease-in-out;z-index:2}
+.tile.gone{z-index:1}
+.tile.pop{animation:pop .18s ease-out .1s backwards}
+.tile.bump{animation:bump .18s ease-in-out .08s}
+@keyframes pop{from{scale:0}}
+@keyframes bump{50%{scale:1.14}}
+.v2{background:#eee4da}.v4{background:#ede0c8}.v8{background:#f2b179;color:#f9f6f2}.v16{background:#f59563;color:#f9f6f2}.v32{background:#f67c5f;color:#f9f6f2}.v64{background:#f65e3b;color:#f9f6f2}
+.v128{background:#edcf72;color:#f9f6f2;box-shadow:0 0 18px rgba(243,215,116,.35)}.v256{background:#edcc61;color:#f9f6f2;box-shadow:0 0 22px rgba(243,215,116,.45)}.v512{background:#edc850;color:#f9f6f2;box-shadow:0 0 26px rgba(243,215,116,.55)}
+.v1024{background:#edc53f;color:#f9f6f2;box-shadow:0 0 30px rgba(243,215,116,.6)}.v2048{background:#edc22e;color:#f9f6f2;box-shadow:0 0 36px rgba(243,215,116,.75)}
+.v4096,.v8192,.big{background:#3c3a32;color:#f9f6f2}
+.acts{display:flex;gap:8px;padding:12px 14px 4px;flex:none}
+.tip{text-align:center;color:var(--ink3);font-size:13px;margin:6px 0 10px;flex:none}
+#layer{position:fixed;inset:0;z-index:50;display:none}#layer.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(14,9,5,.62)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);background:#3b2d20;border:1px solid var(--line);border-radius:22px;padding:18px 16px 14px;max-height:86dvh;overflow-y:auto}
+.modal h3{margin:0 0 8px;font-size:21px}.modal p{margin:0 0 12px;color:var(--ink2)}
+.help p{color:var(--ink2);margin:0 0 10px;font-size:14.5px;line-height:1.4}.help b{color:var(--ink)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 50px);transform:translateX(-50%);background:#4e3b29;border:1px solid var(--line);padding:9px 16px;border-radius:14px;font-size:14.5px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="layer"></div><div id="toast"></div>
+<script>
+'use strict';
+const SAVE = 'g2048-save-v1', PREFS = 'g2048-prefs-v1', BEST = 'g2048-best-v1';
+const $ = (s, r = document) => r.querySelector(s);
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let prefs = Object.assign({ sound: true }, load(PREFS) || {});
+let best = +(load(BEST) || 0);
+// G: { v, tiles: [{id, v, r, c}], score, won, kept, over, next, undo: snapshot|null, moves }
+let G = null, busy = false;
+const app = $('#app'), layer = $('#layer');
+let AC = null;
+function ac() { if (!prefs.sound) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } return AC; }
+function tone(f, d, type, vol, at) { const c = ac(); if (!c) return; const t = c.currentTime + (at || 0); const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.04, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }
+function sfx(k, n) { if (!prefs.sound) return; if (k === 'move') tone(300, 0.04, 'triangle', 0.025); else if (k === 'merge') tone(330 * Math.pow(2, Math.min(n, 11) / 6), 0.09, 'sine', 0.04); else if (k === 'win') [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.22, 'sine', 0.05, i * 0.1)); else if (k === 'over') [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.05, i * 0.12)); }
+function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 1800); }
+const save = () => store(SAVE, G);
+const cellAt = (r, c) => G.tiles.find((t) => t.r === r && t.c === c && !t.gone);
+function spawn() {
+  const free = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (!cellAt(r, c)) free.push([r, c]);
+  if (!free.length) return;
+  const [r, c] = free[Math.floor(Math.random() * free.length)];
+  G.tiles.push({ id: G.next++, v: Math.random() < 0.9 ? 2 : 4, r, c, fresh: true });
+}
+function newGame() { G = { v: 1, tiles: [], score: 0, won: false, kept: false, over: false, next: 1, undo: null, moves: 0 }; spawn(); spawn(); save(); render(true); }
+function canMove() {
+  if (G.tiles.length < 16) return true;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const t = cellAt(r, c); const a = cellAt(r, c + 1), b = cellAt(r + 1, c); if ((a && a.v === t.v) || (b && b.v === t.v)) return true; }
+  return false;
+}
+function move(dir) { // 0 up, 1 right, 2 down, 3 left
+  if (busy || G.over || (G.won && !G.kept)) return;
+  const snap = JSON.stringify({ tiles: G.tiles.map(({ id, v, r, c }) => ({ id, v, r, c })), score: G.score, won: G.won, next: G.next, moves: G.moves });
+  G.tiles.forEach((t) => { delete t.fresh; delete t.merged; });
+  const vec = [[-1, 0], [0, 1], [1, 0], [0, -1]][dir];
+  const order = [0, 1, 2, 3]; const rows = vec[0] === 1 ? order.slice().reverse() : order, cols = vec[1] === 1 ? order.slice().reverse() : order;
+  let moved = false, gained = 0, top = 0;
+  const mergedInto = new Set();
+  for (const r of rows) for (const c of cols) {
+    const t = cellAt(r, c); if (!t) continue;
+    let nr = r, nc = c;
+    while (true) {
+      const rr = nr + vec[0], cc = nc + vec[1]; if (rr < 0 || rr > 3 || cc < 0 || cc > 3) break;
+      const o = cellAt(rr, cc);
+      if (!o) { nr = rr; nc = cc; continue; }
+      if (o.v === t.v && !mergedInto.has(o.id)) { // merge
+        t.r = rr; t.c = cc; t.gone = true; o.v *= 2; o.merged = true; mergedInto.add(o.id); gained += o.v; top = Math.max(top, o.v); moved = true;
+        nr = null; break;
+      }
+      break;
+    }
+    if (nr != null && (nr !== r || nc !== c)) { t.r = nr; t.c = nc; moved = true; }
+  }
+  if (!moved) { const el = $('.board'); if (el) { el.classList.remove('nudge'); void el.offsetWidth; el.classList.add('nudge'); } return; }
+  G.undo = snap; G.score += gained; G.moves++;
+  if (G.score > best) { best = G.score; store(BEST, best); }
+  busy = true; render(); // slide (merged-away tiles slide onto their partner)
+  if (gained) sfx('merge', Math.log2(top)); else sfx('move');
+  setTimeout(() => {
+    G.tiles = G.tiles.filter((t) => !t.gone); spawn();
+    if (!G.won && G.tiles.some((t) => t.v >= 2048)) { G.won = true; sfx('win'); }
+    if (!canMove()) { G.over = true; sfx('over'); }
+    save(); busy = false; render();
+    if (G.won && !G.kept) setTimeout(() => openLayer(`<div class="modal" style="text-align:center"><div style="font-size:54px">🏆</div><h3>You made 2048!</h3><p>Score ${G.score.toLocaleString()} in ${G.moves} moves.</p><div class="row"><button class="btn" data-o="new">New game</button><button class="btn pri" data-o="keep">Keep going</button></div></div>`, (e) => { const b = e.target.closest('[data-o]'); if (!b) return; closeLayer(); if (b.dataset.o === 'keep') { G.kept = true; save(); render(); } else newGame(); }, true), 400);
+    else if (G.over) setTimeout(() => openLayer(`<div class="modal" style="text-align:center"><h3>No moves left</h3><p>Score <b style="color:var(--ink)">${G.score.toLocaleString()}</b>${G.score >= best ? ' · new best!' : ` · best ${best.toLocaleString()}`}<br>Biggest tile ${Math.max(...G.tiles.map((t) => t.v))}</p><div class="row"><button class="btn" data-o="undo">Undo last move</button><button class="btn pri" data-o="new">New game</button></div></div>`, (e) => { const b = e.target.closest('[data-o]'); if (!b) return; closeLayer(); if (b.dataset.o === 'undo') undo(); else newGame(); }, true), 500);
+  }, 130);
+}
+function undo() {
+  if (!G.undo || busy) return;
+  const s = JSON.parse(G.undo); Object.assign(G, s, { undo: null, over: false }); if (!G.won) G.kept = false; save(); render(true); toast('Took back one move', 1200);
+}
+function render(instant) {
+  const W = Math.min(innerWidth - 24, 480, innerHeight - 44 - 96 - 90 - 40), gap = Math.round(W * 0.03), cs = (W - gap * 5) / 4;
+  let board = $('.board');
+  if (!board) {
+    app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" data-a="help">How to play</button></div>
+      <div class="head"><div class="logo">2048</div><div class="scores"><div class="sb"><small>Score</small><b id="sc">0</b></div><div class="sb"><small>Best</small><b id="bs">0</b></div></div></div>
+      <div class="mid"><div class="board"></div></div>
+      <div class="acts"><button class="btn" data-a="undo">↶ Undo</button><button class="btn" data-a="new">New game</button></div>
+      <p class="tip">Swipe to slide the tiles. Equal tiles merge.</p>`;
+    board = $('.board');
+    app.onclick = (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; ac(); const a = b.dataset.a; if (a === 'undo') return undo(); if (a === 'help') return openHelp(); if (a === 'new') { if (G.moves && !G.over) return confirmBox('New game?', 'This one will be lost.', 'New game', newGame); return newGame(); } };
+  }
+  board.style.width = board.style.height = W + 'px'; board.style.setProperty('--cs', cs + 'px'); board.style.setProperty('--gap', gap + 'px');
+  if (!board.querySelector('.bg')) board.innerHTML = '<div class="bg">' + '<i></i>'.repeat(16) + '</div>';
+  const seen = new Set();
+  for (const t of G.tiles) {
+    seen.add(t.id);
+    let el = board.querySelector(`[data-id="${t.id}"]`);
+    if (!el) { el = document.createElement('div'); el.dataset.id = t.id; board.appendChild(el); if (t.fresh && !instant) el.classList.add('pop'); }
+    el.className = `tile v${Math.min(t.v, 8192)}${t.v > 8192 ? ' big' : ''}${t.fresh && !instant ? ' pop' : ''}${t.merged ? ' bump' : ''}${t.gone ? ' gone' : ''}`;
+    el.textContent = t.v; el.style.fontSize = (t.v < 100 ? cs * 0.48 : t.v < 1000 ? cs * 0.4 : t.v < 10000 ? cs * 0.32 : cs * 0.26) + 'px';
+    el.style.transform = `translate(${gap + t.c * (cs + gap)}px,${gap + t.r * (cs + gap)}px)`;
+    if (instant) { el.style.transition = 'none'; void el.offsetWidth; el.style.transition = ''; }
+  }
+  board.querySelectorAll('.tile').forEach((el) => { if (!seen.has(+el.dataset.id)) el.remove(); });
+  $('#sc').textContent = G.score.toLocaleString(); $('#bs').textContent = best.toLocaleString();
+  const u = $('[data-a="undo"]'); if (u) u.disabled = !G.undo || busy;
+}
+// swipes and arrow keys
+let sx = null, sy = null;
+addEventListener('touchstart', (e) => { if (layer.classList.contains('on')) return; const t = e.touches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+addEventListener('touchmove', (e) => { if (sx != null) e.preventDefault(); }, { passive: false });
+addEventListener('touchend', (e) => {
+  if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = sy = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; ac();
+  move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0);
+});
+let px = null, py = null; // mouse / pen drag on desktops
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || layer.classList.contains('on')) return; px = e.clientX; py = e.clientY; });
+addEventListener('pointerup', (e) => { if (px == null) return; const dx = e.clientX - px, dy = e.clientY - py; px = py = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return; move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0); });
+addEventListener('keydown', (e) => { if (layer.classList.contains('on')) return; const k = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3 }[e.key]; if (k != null) { e.preventDefault(); ac(); move(k); } else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) undo(); });
+addEventListener('resize', () => render(true));
+// ---------- layers ----------
+function openLayer(html, onclick, sticky) { layer.className = 'on'; layer.innerHTML = `<div class="scrim"></div>${html}`; layer.onclick = (e) => { if (e.target.classList.contains('scrim')) { if (!sticky) closeLayer(); return; } onclick && onclick(e); }; }
+function closeLayer() { layer.className = ''; layer.innerHTML = ''; }
+function confirmBox(title, text, yes, fn) { openLayer(`<div class="modal"><h3>${title}</h3><p>${text}</p><div class="row"><button class="btn" data-c="no">Cancel</button><button class="btn pri" data-c="yes">${yes}</button></div></div>`, (e) => { const b = e.target.closest('[data-c]'); if (!b) return; closeLayer(); if (b.dataset.c === 'yes') fn(); }); }
+function openHelp() {
+  openLayer(`<div class="modal help"><h3>How to play</h3><p><b>Swipe</b> up, down, left or right: every tile slides that way as far as it can. Two tiles with the same number that bump into each other <b>merge</b> into one with their sum.</p><p>After each move a new 2 (sometimes a 4) appears. Reach the <b>2048</b> tile to win, then keep going if you like. The game ends when the board is full and nothing can merge.</p><p>Undo takes back your last move.</p>
+  <div class="opt"><span>Sound</span><button class="btn sm" style="flex:none" data-s>${prefs.sound ? '🔊 On' : '🔇 Off'}</button></div><button class="btn" style="width:100%;flex:none;margin-top:10px" data-x>Got it</button></div>`, (e) => {
+    if (e.target.closest('[data-s]')) { prefs.sound = !prefs.sound; store(PREFS, prefs); closeLayer(); return openHelp(); }
+    if (e.target.closest('[data-x]')) closeLayer();
+  });
+}
+G = load(SAVE); if (!G || G.v !== 1 || !G.tiles) newGame(); else { G.tiles.forEach((t) => { delete t.fresh; delete t.merged; delete t.gone; }); render(true); }
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));
+
+</script>
+</body>
+</html>

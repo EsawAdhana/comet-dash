@@ -4,7 +4,7 @@ All the games in one place: **https://esawadhana.github.io/comet-dash/games/**
 
 Add that page to your Home Screen once (Share → Add to Home Screen) and open it once while online. Every game is then saved on the phone and works with no signal. Each game has an "All games" link back to the hub.
 
-Names: a game that copies a branded game is called "<that game> Dupe" (Monopoly Dupe, Catan Dupe, Uno Dupe, Yahtzee Dupe, Connect 4 Dupe, Othello Dupe, Codenames Dupe, Heads Up Dupe); a classic with no owner keeps its plain name (Chess, Checkers, Sudoku, Poker, Blackjack, Hearts, Spades, Battleship, Mancala, Farkle, Liar's Dice, Dots & Boxes, Imposter, Mafia). Use the same name on the hub, the game's title screen, its `<title>`, `apple-mobile-web-app-title` and `manifest.json`. Folder names and save keys keep the old names (`tycoon/`, `hexlands/`, `tycoon-save-v1`…) so links and saved games keep working.
+Names: a game that copies a branded game is called "<that game> Dupe" (Monopoly Dupe, Catan Dupe, Uno Dupe, Yahtzee Dupe, Connect 4 Dupe, Othello Dupe, Codenames Dupe, Heads Up Dupe); a classic with no owner keeps its plain name (Chess, Checkers, Sudoku, Minesweeper, 2048, Poker, Blackjack, Hearts, Spades, Battleship, Mancala, Farkle, Liar's Dice, Dots & Boxes, Imposter, Mafia). Use the same name on the hub, the game's title screen, its `<title>`, `apple-mobile-web-app-title` and `manifest.json`. Folder names and save keys keep the old names (`tycoon/`, `hexlands/`, `tycoon-save-v1`…) so links and saved games keep working.
 
 Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in a Home Screen app there is no browser back button, so a rebuilt game page must keep it.
 
@@ -125,6 +125,18 @@ Full classic rules: auctions, even building, the 32-house/12-hotel shortage, mor
 Endless Sudoku that works offline: every puzzle is generated on the phone with exactly one solution and graded Easy, Medium, Hard or Expert by the techniques it needs. Pencil notes (cleared automatically when you place a number), undo, erase, hints, optional mistake highlighting, a pause that hides the board, and best times per level.
 
 **Play:** https://esawadhana.github.io/comet-dash/sudoku/
+
+## Minesweeper
+
+Phone-shaped boards (Easy 9×9, Medium 12×16, Hard 16×26). The first dig is always safe and opens an area; tap to dig, hold to flag (or flip the Dig/Flag switch), tap a satisfied number to clear around it. Mines left, timer and best times.
+
+**Play:** https://esawadhana.github.io/comet-dash/mines/
+
+## 2048
+
+Swipe to slide, equal tiles merge (each tile once per move, the classic rules). One-step undo, best score, keep going after 2048, and the game saves after every move.
+
+**Play:** https://esawadhana.github.io/comet-dash/2048/
 
 # Comet Dash
 
