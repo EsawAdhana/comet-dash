@@ -90,6 +90,8 @@ svg{display:block}
 .die.rolling{animation:tumble .55s cubic-bezier(.3,.7,.4,1)}
 .die.rolling:nth-child(2){animation-duration:.65s}
 @keyframes tumble{0%{transform:translate(-60px,-80px) rotate(-200deg) scale(.6)}70%{transform:translate(4px,2px) rotate(15deg) scale(1.08)}100%{transform:none}}
+#dice{transition:opacity .35s}
+#dice.gone{opacity:0}
 #dice.seven .die{background:linear-gradient(145deg,#fff1ee,#f3cfc8)}
 
 #toasts{position:absolute;top:6px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:5}
@@ -1173,7 +1175,9 @@ const CARDG = [
   'linear-gradient(160deg,#b4d877,#6fa03d)', 'linear-gradient(160deg,#f5d670,#d49e2c)',
   'linear-gradient(160deg,#9eabb8,#5a6673)'];
 let s = null;
-const ui = { mode: null, viewer: -1, speed: 1, timer: null, sound: true, seenPieces: new Set(), lastRollAnim: -1, prevHand: null, staticSeed: null };
+const ui = { mode: null, viewer: -1, speed: 1, timer: null, sound: true, seenPieces: new Set(), fresh: new Map(), lastRollAnim: -1, staticSeed: null, rolling: false, pending: [0, 0, 0, 0, 0], pendingFor: -1, bumpUntil: [0, 0, 0, 0, 0, 0], prevShown: null, plKey: '' };
+const setHTML = (el, html) => { if (el._h !== html) { el.innerHTML = html; el._h = html; } };
+const now = () => performance.now();
 
 // =============== ICONS ===============
 const IC = {
@@ -1394,9 +1398,13 @@ function boardToScreen(x, y) {
 }
 
 // =============== RENDER ===============
+function isFresh(k, ms = 700) {
+  if (!ui.seenPieces.has(k)) { ui.seenPieces.add(k); ui.fresh.set(k, now() + ms); }
+  return (ui.fresh.get(k) || 0) > now();
+}
 function renderStatic() {
   if (ui.staticSeed === s.seed) return;
-  ui.staticSeed = s.seed; ui.seenPieces = new Set();
+  ui.staticSeed = s.seed; ui.seenPieces = new Set(); ui.fresh = new Map(); $('gDyn')._h = null; $('gTgt')._h = null;
   s.verts.forEach((v, i) => { if (v.owner >= 0) ui.seenPieces.add('v' + i + ':' + v.type); });
   s.edges.forEach((e, i) => { if (e.owner >= 0) ui.seenPieces.add('e' + i); });
   $('gStatic').innerHTML = staticSVG(s);
@@ -1412,18 +1420,18 @@ function placeRobber(instant) {
 }
 function renderDyn() {
   let out = '';
-  s.edges.forEach((e, i) => { if (e.owner < 0) return; const k = 'e' + i, fresh = !ui.seenPieces.has(k); ui.seenPieces.add(k); out += roadSVG(e, fresh ? 'roadpop' : ''); });
+  s.edges.forEach((e, i) => { if (e.owner < 0) return; out += roadSVG(e, isFresh('e' + i) ? 'roadpop' : ''); });
   s.verts.map((v, i) => [v, i]).filter(([v]) => v.owner >= 0).sort((a, b) => a[0].y - b[0].y).forEach(([v, i]) => {
-    const k = 'v' + i + ':' + v.type, fresh = !ui.seenPieces.has(k); ui.seenPieces.add(k); out += buildingSVG(v, fresh ? 'pop' : '');
+    out += buildingSVG(v, isFresh('v' + i + ':' + v.type) ? 'pop' : '');
   });
   if (s.last && s.last.p !== shownHand() && s.phase !== 'over' && s.players[s.last.p]) {
     if (s.last.v !== undefined) { const v = s.verts[s.last.v]; out += `<circle class="lastmark" cx="${f1(v.x * SC)}" cy="${f1(v.y * SC)}" r="18"/>`; }
     else if (s.last.e !== undefined) { const a = s.verts[s.edges[s.last.e].a], b = s.verts[s.edges[s.last.e].b]; out += `<circle class="lastmark" cx="${f1((a.x + b.x) / 2 * SC)}" cy="${f1((a.y + b.y) / 2 * SC)}" r="14"/>`; }
   }
-  $('gDyn').innerHTML = out;
+  setHTML($('gDyn'), out);
   placeRobber(false);
   let t = '';
-  if (humanActing()) {
+  if (humanActing() && !ui.rolling) {
     const me = s.cur, ph = s.phase;
     const vspot = (v) => { const V = s.verts[v], x = f1(V.x * SC), y = f1(V.y * SC); return `<circle class="ring" cx="${x}" cy="${y}" r="10"/><circle class="spot" cx="${x}" cy="${y}" r="6.5"/><circle data-v="${v}" cx="${x}" cy="${y}" r="22" fill="transparent"/>`; };
     if (ph === 'setupSettlement' || (ph === 'main' && ui.mode === 'settlement')) E.legalSettlements(s, me, ph === 'setupSettlement').forEach((v) => (t += vspot(v)));
@@ -1436,28 +1444,38 @@ function renderDyn() {
       });
     if (ph === 'robber') s.hexes.forEach((h, i) => { if (i !== s.robber) t += `<polygon class="hhit" data-h="${i}" points="${hexPts(h.x * SC, h.y * SC, SC * .86)}"/>`; });
   }
-  $('gTgt').innerHTML = t;
+  setHTML($('gTgt'), t);
 }
 function renderPlayers() {
-  $('players').style.gridTemplateColumns = `repeat(${s.players.length},minmax(0,1fr))`;
-  $('players').innerHTML = s.players.map((P, i) => {
+  const box = $('players'), key = s.seed + ':' + s.players.map((p) => p.name + p.color + p.isBot).join('|');
+  if (ui.plKey !== key) {
+    ui.plKey = key;
+    box.style.gridTemplateColumns = `repeat(${s.players.length},minmax(0,1fr))`;
+    box.innerHTML = s.players.map((P, i) => `<div class="pl" id="pl${i}" style="--pc:${P.color}"><div class="hd">${crest(P)}<span class="nm">${esc(P.name)}</span><span class="think" id="th${i}" style="display:none"><i></i><i></i><i></i></span></div>
+      <div class="row2"><span class="vp">${icon('star', 12)}<span id="vp${i}"></span></span><div class="st" id="st${i}"></div></div><div class="awards" id="aw${i}"></div></div>`).join('');
+  }
+  s.players.forEach((P, i) => {
     const v = E.vp(s, i, i === shownHand() || s.phase === 'over');
-    const thinking = i === s.cur && P.isBot && s.phase !== 'over';
-    return `<div class="pl ${i === s.cur ? 'cur' : ''}" style="--pc:${P.color}">
-      <div class="hd">${crest(P)}<span class="nm">${esc(P.name)}</span>${thinking ? '<span class="think"><i></i><i></i><i></i></span>' : ''}</div>
-      <div class="row2"><span class="vp">${icon('star', 12)}${v}</span><div class="st"><span>${icon('cards', 11)}${sum(P.hand)}</span><span>${icon('scroll', 11)}${P.devs.length}</span>${P.knights ? `<span>${icon('knight', 11)}${P.knights}</span>` : ''}</div></div>
-      <div class="awards">${s.longestOwner === i ? '<span class="aw">ROAD</span>' : ''}${s.armyOwner === i ? '<span class="aw">ARMY</span>' : ''}</div></div>`;
-  }).join('');
+    $('pl' + i).classList.toggle('cur', i === s.cur && s.phase !== 'over');
+    $('th' + i).style.display = i === s.cur && P.isBot && s.phase !== 'over' ? '' : 'none';
+    const vp = $('vp' + i); if (vp.textContent !== String(v)) vp.textContent = v;
+    setHTML($('st' + i), `<span>${icon('cards', 11)}${sum(P.hand)}</span><span>${icon('scroll', 11)}${P.devs.length}</span>${P.knights ? `<span>${icon('knight', 11)}${P.knights}</span>` : ''}`);
+    setHTML($('aw' + i), `${s.longestOwner === i ? '<span class="aw">ROAD</span>' : ''}${s.armyOwner === i ? '<span class="aw">ARMY</span>' : ''}`);
+  });
   if (!$('menuBtn').innerHTML) $('menuBtn').innerHTML = icon('menu', 20);
 }
 function renderHand() {
   const h = shownHand(), el = $('hand');
-  if (h < 0) { el.innerHTML = `<div class="hidden-hand">Hands stay hidden while bots play</div>`; ui.prevHand = null; el.classList.remove('over'); return; }
-  const P = s.players[h], prev = ui.prevHand && ui.prevHand.id === h ? ui.prevHand.hand : null;
-  el.classList.toggle('over', sum(P.hand) > 7);
-  el.innerHTML = RES.map((r, i) => `<div class="rc ${P.hand[i] ? '' : 'zero'} ${prev && P.hand[i] > prev[i] ? 'bump' : ''}" id="rc${i}" style="--cg:${CARDG[i]}">${ricon(i, 30)}<span class="n">${P.hand[i]}</span></div>`).join('') +
-    `<div class="rc dev ${P.devs.length ? '' : 'zero'}" id="rc5">${icon('scroll', 26, 'style="color:#e8defc"')}<span class="n">${P.devs.length}</span></div>`;
-  ui.prevHand = { id: h, hand: P.hand.slice() };
+  if (h !== ui.pendingFor) { ui.pending = [0, 0, 0, 0, 0]; ui.pendingFor = h; ui.prevShown = null; }
+  if (h < 0) { setHTML(el, `<div class="hidden-hand">Hands stay hidden while bots play</div>`); el.classList.remove('over'); return; }
+  const P = s.players[h], tn = now();
+  const shown = P.hand.map((n, i) => Math.max(0, n - ui.pending[i]));
+  if (ui.prevShown) shown.forEach((n, i) => { if (n > ui.prevShown[i]) ui.bumpUntil[i] = tn + 480; });
+  if (ui.prevShown && P.devs.length > ui.prevShown[5]) ui.bumpUntil[5] = tn + 480;
+  ui.prevShown = shown.concat([P.devs.length]);
+  el.classList.toggle('over', sum(shown) > 7);
+  setHTML(el, RES.map((r, i) => `<div class="rc ${shown[i] ? '' : 'zero'} ${ui.bumpUntil[i] > tn ? 'bump' : ''}" id="rc${i}" style="--cg:${CARDG[i]}">${ricon(i, 30)}<span class="n">${shown[i]}</span></div>`).join('') +
+    `<div class="rc dev ${P.devs.length ? '' : 'zero'} ${ui.bumpUntil[5] > tn ? 'bump' : ''}" id="rc5">${icon('scroll', 26, 'style="color:#e8defc"')}<span class="n">${P.devs.length}</span></div>`);
 }
 function hintText() {
   const P = s.players[s.cur];
@@ -1479,50 +1497,53 @@ function hintText() {
   return '';
 }
 function renderDock() {
-  $('hint').innerHTML = hintText();
+  setHTML($('hint'), ui.rolling ? (s.players[s.cur].isBot ? `<b>${esc(s.players[s.cur].name)}</b> is rolling…` : 'Rolling…') : hintText());
   const cm = $('cancelMode'); if (cm) cm.onclick = () => { Snd.tap(); ui.mode = null; render(); };
-  const P = s.players[s.cur], me = s.cur, mine = humanActing(), main = mine && s.phase === 'main';
+  const P = s.players[s.cur], me = s.cur, mine = humanActing() && !ui.rolling, main = mine && s.phase === 'main';
   const can = (c) => E.canAfford(P.hand, c);
   const bt = (id, ic, label, cost, en, mode) => `<button class="bt ${en ? 'ready' : ''} ${mode && ui.mode === mode ? 'on' : ''}" id="${id}" ${en ? '' : 'disabled'}><span class="lb">${icon(ic, 16)}${label}</span><span class="cost">${costHTML(cost)}</span></button>`;
-  $('build').innerHTML =
+  setHTML($('build'),
     bt('bRoad', 'road', 'Road', 'road', main && P.roads > 0 && can(COST.road) && E.legalRoads(s, me).length > 0, 'road') +
     bt('bSett', 'house', 'Settle', 'settlement', main && P.setts > 0 && can(COST.settlement) && E.legalSettlements(s, me).length > 0, 'settlement') +
     bt('bCity', 'city', 'City', 'city', main && P.cities > 0 && can(COST.city) && E.legalCities(s, me).length > 0, 'city') +
-    bt('bDev', 'scroll', 'Card', 'dev', main && s.devDeck.length > 0 && can(COST.dev));
+    bt('bDev', 'scroll', 'Card', 'dev', main && s.devDeck.length > 0 && can(COST.dev)));
   const playable = mine ? E.playableDevs(s, me).length : 0;
   let cta;
   if (mine && s.phase === 'roll') cta = `<button class="ab cta pulse" id="aRoll">${icon('dice', 22, 'style="color:#fff6e6"')}Roll</button>`;
   else if (main) cta = `<button class="ab cta" id="aEnd">End turn${icon('next', 20)}</button>`;
+  else if (ui.rolling) cta = `<button class="ab cta" disabled>${icon('dice', 22)}Rolling…</button>`;
   else cta = `<button class="ab cta" disabled>${s.phase === 'over' ? 'Game over' : P.isBot ? 'Waiting…' : ({ robber: 'Move robber', roadBuilding: 'Place roads', discard: 'Discarding…' }[s.phase] || 'Place pieces')}</button>`;
-  $('acts').innerHTML =
+  setHTML($('acts'),
     `<button class="ab" id="aTrade" ${main ? '' : 'disabled'}>${icon('trade', 20)}Trade</button>` +
-    `<button class="ab" id="aCards" ${mine && P.devs.length && (s.phase === 'main' || s.phase === 'roll') ? '' : 'disabled'}>${icon('play', 20)}Cards${playable ? `<span class="badge">${playable}</span>` : ''}</button>` + cta;
+    `<button class="ab" id="aCards" ${mine && P.devs.length && (s.phase === 'main' || s.phase === 'roll') ? '' : 'disabled'}>${icon('play', 20)}Cards${playable ? `<span class="badge">${playable}</span>` : ''}</button>` + cta);
 }
 function renderFeed() {
   const last = s.log[s.log.length - 1] || '';
   const P = s.players.find((p) => last.startsWith(p.name));
+  if (ui.rolling) return;
   $('feed').innerHTML = P ? `${crest(P)}<span>${esc(tidy(last))}</span>` : `<span>${esc(tidy(last))}</span>`;
 }
 const FACES = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const dieHTML = (n, red, cls = '') => `<div class="die ${red ? 'red' : ''} ${cls}">${[...Array(9)].map((_, i) => `<i style="opacity:${FACES[n].includes(i) ? 1 : 0}"></i>`).join('')}</div>`;
 function renderDice() {
+  if (ui.rolling) return;
   const d = s.dice, el = $('dice');
-  if (!d) { el.innerHTML = ''; el.dataset.k = ''; return; }
+  if (!d) { el.classList.add('gone'); return; }
   const k = d.join() + ':' + s.turn;
-  if (el.dataset.k === k && el.children.length) return;
+  if (el.dataset.k === k && el.children.length) { el.classList.remove('gone'); return; }
   el.dataset.k = k; el.className = d[0] + d[1] === 7 ? 'seven' : '';
   el.innerHTML = dieHTML(d[0], false) + dieHTML(d[1], true);
 }
 function render() {
   if (!s) return;
   renderStatic(); renderPlayers(); renderDyn(); renderHand(); renderDock(); renderFeed(); renderDice();
-  collectNotices(); showNotices();
+  if (!ui.rolling) { collectNotices(); showNotices(); }
 }
 
 // =============== ANIMATION ===============
 function animateDice(ev) {
   return new Promise((res) => {
-    const el = $('dice'); el.className = ''; el.dataset.k = '';
+    const el = $('dice'); el.className = ''; el.dataset.k = 'rolling';
     Snd.dice();
     el.innerHTML = dieHTML(1 + Math.floor(Math.random() * 6), false, 'rolling') + dieHTML(1 + Math.floor(Math.random() * 6), true, 'rolling');
     const ds = el.querySelectorAll('.die');
@@ -1534,6 +1555,7 @@ function animateDice(ev) {
       if (k >= 7) {
         clearInterval(iv);
         ds.forEach((d, j) => face(d, ev.dice[j]));
+        ds.forEach((d) => d.classList.remove('rolling'));
         el.className = ev.sum === 7 ? 'seven' : '';
         el.dataset.k = ev.dice.join() + ':' + s.turn;
         setTimeout(res, 160);
@@ -1545,26 +1567,26 @@ function glowHexes(n) {
   s.hexes.forEach((h, i) => { if (h.num !== n || i === s.robber) return; const g = $('gl' + i); if (!g) return; g.classList.remove('on'); g.getBoundingClientRect(); g.classList.add('on'); });
 }
 function flyGains(ev) {
-  const h = shownHand(); if (h < 0 || !ev.got || !sum(ev.got[h])) return;
+  const h = shownHand(), got = h >= 0 && ev.got ? ev.got[h] : null;
+  if (!got || !sum(got)) { ui.pending = [0, 0, 0, 0, 0]; renderHand(); return; }
   let k = 0;
-  s.hexes.forEach((H, hi) => {
-    if (H.num !== ev.sum || hi === s.robber || H.res < 0) return;
-    H.verts.forEach((v) => {
-      const V = s.verts[v]; if (V.owner !== h) return;
-      for (let qq = 0; qq < V.type; qq++) {
-        const from = boardToScreen(H.x * SC, H.y * SC), dest = $('rc' + H.res); if (!dest) return;
-        const r = dest.getBoundingClientRect();
-        const f = document.createElement('div'); f.className = 'fly'; f.style.setProperty('--cg', CARDG[H.res]); f.innerHTML = ricon(H.res, 22);
-        f.style.transform = `translate(${from.x}px,${from.y}px) scale(.6)`; document.body.appendChild(f);
-        const delay = 100 + k++ * 110;
-        setTimeout(() => { f.style.transform = `translate(${r.left + r.width / 2}px,${r.top + r.height / 2}px) scale(1)`; }, delay);
-        setTimeout(() => { f.style.opacity = 0; const d2 = $('rc' + H.res); if (d2) { d2.classList.remove('bump'); d2.getBoundingClientRect(); d2.classList.add('bump'); } Snd.gain(); }, delay + 760);
-        setTimeout(() => f.remove(), delay + 1000);
-      }
-    });
-  });
+  const land = (r) => { ui.pending[r] = Math.max(0, ui.pending[r] - 1); renderHand(); Snd.gain(); };
+  for (let r = 0; r < 5; r++) {
+    const srcs = s.hexes.filter((H, hi) => H.res === r && H.num === ev.sum && hi !== s.robber && H.verts.some((v) => s.verts[v].owner === h));
+    for (let n = 0; n < got[r]; n++) {
+      const H = srcs[n % Math.max(1, srcs.length)], dest = $('rc' + r);
+      if (!H || !dest) { land(r); continue; }
+      const from = boardToScreen(H.x * SC, H.y * SC), rect = dest.getBoundingClientRect();
+      const f = document.createElement('div'); f.className = 'fly'; f.style.setProperty('--cg', CARDG[r]); f.innerHTML = ricon(r, 22);
+      f.style.transform = `translate(${from.x}px,${from.y}px) scale(.6)`; document.body.appendChild(f);
+      const delay = 80 + k++ * 120;
+      setTimeout(() => { f.style.transform = `translate(${rect.left + rect.width / 2}px,${rect.top + rect.height / 2}px) scale(1)`; }, delay);
+      setTimeout(() => { f.style.opacity = 0; land(r); }, delay + 760);
+      setTimeout(() => f.remove(), delay + 1000);
+    }
+  }
+  setTimeout(() => { if (sum(ui.pending)) { ui.pending = [0, 0, 0, 0, 0]; if (s) renderHand(); } }, 2600);
 }
-
 // =============== NOTICES ===============
 function collectNotices() {
   s.notices = s.notices || {}; s.seenEvt = s.seenEvt || 0;
@@ -1596,10 +1618,12 @@ function showNotices() {
 
 // =============== SHEETS ===============
 function sheet(html, opt = {}) {
-  closeSheet(true);
+  const ex = $('scrim');
+  if (ex) { const sh = ex.querySelector('.sheet'); sh.innerHTML = `<div class="grab"></div>${html}`; ex.dataset.dismiss = opt.dismiss === false ? '0' : '1'; return ex; }
   const sc = document.createElement('div'); sc.className = 'scrim'; sc.id = 'scrim';
+  sc.dataset.dismiss = opt.dismiss === false ? '0' : '1';
   sc.innerHTML = `<div class="sheet"><div class="grab"></div>${html}</div>`;
-  if (opt.dismiss !== false) sc.addEventListener('click', (e) => { if (e.target === sc) closeSheet(); });
+  sc.addEventListener('click', (e) => { if (e.target === sc && sc.dataset.dismiss === '1' && sc.id === 'scrim') closeSheet(); });
   $('ov').appendChild(sc);
   return sc;
 }
@@ -1855,7 +1879,8 @@ function titleScreen() {
   draw();
 }
 function startPlay() {
-  ui.viewer = -1; ui.mode = null; ui.staticSeed = null; ui.prevHand = null;
+  ui.viewer = -1; ui.mode = null; ui.staticSeed = null; ui.rolling = false; ui.pending = [0, 0, 0, 0, 0]; ui.pendingFor = -1; ui.prevShown = null; ui.plKey = '';
+  ['hand', 'build', 'acts', 'hint', 'gDyn', 'gTgt'].forEach((id) => ($(id)._h = null));
   ui.lastRollAnim = Math.max(0, ...(s.events || []).filter((e) => e.type === 'roll').map((e) => e.id));
   $('toasts').innerHTML = ''; $('dice').dataset.k = '';
 }
@@ -1879,10 +1904,13 @@ function tick() {
   save();
   const ev = (s.events || []).find((e) => e.type === 'roll' && e.id > ui.lastRollAnim);
   if (ev) {
-    ui.lastRollAnim = ev.id;
+    ui.lastRollAnim = ev.id; ui.rolling = true; ui.mode = null;
+    const h = shownHand();
+    ui.pending = h >= 0 && ev.got ? ev.got[h].slice() : [0, 0, 0, 0, 0]; ui.pendingFor = h;
     render();
     animateDice(ev).then(() => {
       if (!s) return;
+      ui.rolling = false;
       glowHexes(ev.sum); render(); flyGains(ev);
       if (ev.sum === 7) toast(icon('robber', 20, 'style="color:#fff"'), 'Seven! The robber strikes');
       ui.timer = setTimeout(tick, ev.sum === 7 ? 600 : 380);
@@ -1917,7 +1945,7 @@ function tick() {
 
 // =============== INPUT ===============
 $('board').addEventListener('click', (ev) => {
-  if (!s || !humanActing()) return;
+  if (!s || !humanActing() || ui.rolling) return;
   const t = ev.target, me = s.cur;
   try {
     if (t.dataset.v !== undefined) {
@@ -1930,7 +1958,7 @@ $('board').addEventListener('click', (ev) => {
   } catch (e) { console.warn(e); Snd.bad(); render(); }
 });
 $('build').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button'); if (!b || b.disabled || !s) return;
+  const b = ev.target.closest('button'); if (!b || b.disabled || !s || ui.rolling) return;
   const toggle = (m) => { Snd.tap(); ui.mode = ui.mode === m ? null : m; render(); };
   if (b.id === 'bRoad') toggle('road');
   else if (b.id === 'bSett') toggle('settlement');
@@ -1938,7 +1966,7 @@ $('build').addEventListener('click', (ev) => {
   else if (b.id === 'bDev') { ui.mode = null; const t = E.buyDev(s, s.cur); tick(); if (s.phase !== 'over') revealCard(t); }
 });
 $('acts').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button'); if (!b || b.disabled || !s) return;
+  const b = ev.target.closest('button'); if (!b || b.disabled || !s || ui.rolling) return;
   if (b.id === 'aRoll') { ui.mode = null; E.roll(s, s.cur); tick(); }
   else if (b.id === 'aEnd') { ui.mode = null; Snd.tap(); E.endTurn(s); tick(); }
   else if (b.id === 'aTrade') { ui.mode = null; Snd.tap(); render(); tradeSheet('bank'); }
