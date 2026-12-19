@@ -26,7 +26,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   const fromCache = () => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === 'navigate' ? caches.match(new URL('./', url).href) : undefined));
-  const net = fetch(req).then((res) => { if (res && res.ok && res.type === 'basic') { const cp = res.clone(); caches.open(C).then((c) => c.put(req, cp)); } return res; });
+  const net = fetch(req).then((res) => { if (res && res.ok && res.type === 'basic') { const cp = res.clone(); caches.open(C).then((c) => c.put(url.origin + url.pathname, cp));   // one saved copy per page, not one per link } return res; });
   const timeout = new Promise((res) => setTimeout(res, 3000)).then(fromCache);
   e.respondWith(Promise.race([net.catch(fromCache), timeout]).then((r) => r || net.catch(fromCache)).then((r) => r || new Response('Offline, and this page has not been saved yet.', { status: 503, headers: { 'Content-Type': 'text/plain' } })));
 });

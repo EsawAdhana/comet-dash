@@ -114,7 +114,9 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 .or{text-align:center;font-size:14px;opacity:.6;margin:18px 0 8px}.rj{display:flex;gap:8px}.rj input{flex:1}
 #rjb,#rinv,#rag{font:600 16px Fredoka,sans-serif;background:#ffffff0f;color:#fff;border:1.5px solid #ffffff2e;border-radius:999px;padding:9px 18px;min-height:44px;cursor:pointer;white-space:nowrap}
 #room.invite #rcreate,#room.invite .or{display:none}#room.invite .rj{margin-top:12px}#room.invite #rjb{background:var(--hot);border:0;box-shadow:0 4px 0 #a3134a;padding:9px 26px}
-#rin{display:none}.inroom #rin{display:block}.inroom #rjoin{display:none}
+#go:disabled,#rgo:disabled{background:#ffffff12!important;color:#ffffffb3!important;box-shadow:none!important;text-shadow:none!important;opacity:1!important;font-size:17px!important;cursor:default}
+#rin{display:none}.inroom #rin{display:block}.inroom #rjoin{display:none}.inroom #rback{display:none}.over.race-on #frb{display:none}#rlv{margin-top:10px}
+#rwait{font-size:15px;opacity:.8;margin:14px 0 4px;text-align:center}#rwait:empty{display:none}.pl .hst{font-size:11px;font-weight:600;color:#1a0f3a;background:var(--acc);border-radius:6px;padding:1px 6px;margin-left:7px;vertical-align:1px;opacity:1}
 .rc{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:17px;margin-bottom:6px}.rc b{color:var(--acc);letter-spacing:.12em}
 #rout{font-size:13px;opacity:.75;word-break:break-all;margin-bottom:10px;user-select:text;-webkit-user-select:text}
 .card{background:#ffffff0a;border:1px solid #ffffff14;border-radius:16px;padding:4px 14px}
@@ -150,10 +152,10 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 <button id="frb">Play with friends</button>
 <p id="sub"></p>
 <div id="pm"><div id="pr"><button id="rst">Restart</button><button id="qt">End run</button></div><div id="set"><button class="tg" id="tmu" aria-pressed="true"></button><button class="tg" id="tha" aria-pressed="true"></button><button class="tg" id="tct"></button></div></div>
-<div id="row"><a id="gmb" href="games/">All games</a><button id="skb">Skins</button><button id="lbb">Leaderboard</button><button id="shr">Copy score</button></div><p id="shout"></p><div id="race"><h2 id="rh">Race</h2><div id="rl"></div><button id="rag">Race again</button></div>
+<div id="row"><a id="gmb" href="games/">All games</a><button id="skb">Skins</button><button id="lbb">Leaderboard</button><button id="shr">Copy score</button></div><p id="shout"></p><div id="race"><h2 id="rh">Race</h2><div id="rl"></div><button id="rlv" class="lnk">Leave room</button></div>
 <div id="room"><h1>Play with friends</h1><p id="rst2">Race your friends on the same course. Same course for everyone, top score wins.</p>
 <div id="rjoin"><input id="rname" maxlength="16" placeholder="Your name" autocomplete="off"><button id="rcreate" class="pri">Create a room</button><p class="or">or join a friend's room</p><div class="rj"><input id="rcode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters"><button id="rjb">Join</button></div></div>
-<div id="rin"><div class="rc"><span>Room <b id="rcd"></b></span><button id="rinv">Copy invite link</button></div><p id="rout"></p><div id="rpl" class="card"></div><button id="rgo" class="pri">Start race</button><button id="rleave" class="lnk">Leave room</button></div>
+<div id="rin"><div class="rc"><span>Room <b id="rcd"></b></span><button id="rinv">Copy invite link</button></div><p id="rout"></p><div id="rpl" class="card"></div><p id="rwait"></p><button id="rgo" class="pri">Start race</button><button id="rleave" class="lnk">Leave room</button></div>
 <button id="rback" class="lnk">Back</button></div>
 <div id="lb"><h1>Leaderboard</h1><p class="lbh">Each player's best run. Every game version gets its own board.</p><div id="lbt"></div><div id="lbl" class="card"></div><label class="lbl" for="lbn">Your name on the board</label><input id="lbn" maxlength="16" placeholder="Your name" autocomplete="off"><button id="lbx" class="lnk">Back</button></div>
 <div id="sk"><h1>Skins</h1><p id="skh">Beat a score in one run to unlock more.</p>
@@ -346,22 +348,37 @@ var spec=false,specEnd=null,dieW=0,RACE=null;let mq=null,mqOk=false,bI=0,roomC=n
 const myId=Math.random().toString(36).slice(2,10),num=(v,a,b,d)=>typeof v==='number'&&isFinite(v)?cl(v,a,b):d,esc4=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
 try{myName=localStorage.getItem('cd-name')||''}catch(e){}
 const base=()=>NS+'/'+roomC,rSt=t=>{$('rst2').textContent=t};
+/* Room roles. Whoever made the room is host (join time 0); everyone else's join time is when they joined.
+   The host is always the person with the earliest join time still in the room, so every phone agrees,
+   and if the host leaves the next-earliest joiner takes over. Only the host can start a race. */
+let myJ=0,rConnT=0,lastHost='';
+function dedupe(){const all=[{id:myId,j:myJ,raw:myName||'Player',me:1},...Object.values(peers).filter(o=>o.raw)].sort((a,b)=>a.j-b.j||(a.id<b.id?-1:1)),seen={};
+ for(const o of all){const k=o.raw.toLowerCase();seen[k]=(seen[k]||0)+1;if(!o.me)o.n=seen[k]>1?o.raw+' '+seen[k]:o.raw}}
+function hostId(){let h={id:myId,j:myJ};for(const o of Object.values(peers))if(typeof o.j==='number'&&(o.j<h.j||o.j===h.j&&o.id<h.id))h=o;return h.id}
+function role(){if(!roomC)return 'solo';if(!mqOk)return 'connecting';if(myJ!==0&&!Object.keys(peers).length&&performance.now()-rConnT<3500)return 'finding';return hostId()===myId?'host':'guest'}
+const hostName=()=>{const h=peers[hostId()];return h?h.n:'the host'};
+const raceOn=()=>Object.values(peers).some(o=>(o.st==='play'||o.st==='count')&&o.race)||state==='play'||state==='count'||spec;
+const stale=()=>Object.values(peers).filter(o=>o.v!==BUILD);
+function canStart(){return role()==='host'&&Object.keys(peers).length>0&&!raceOn()&&!stale().length}
+function toMenu(){state='menu';RACE=null;GR=Math.random;spec=false;specEnd=null;specBar();fx=null;endFn=null;p=null;rocks=[];stars=[];pups=[];hud(0);$('mb').classList.remove('on');
+ showOv('menu','Comet dash','','Drag to fly. Dodge rocks, grab stars, and keep your combo alive.','Play','');const n=ALLU.find(u=>u.at>best);$('sub').textContent=(best?'Your best: '+best.toLocaleString()+(n?' · ':''):'')+(n?'Next unlock at '+n.at.toLocaleString():'');$('go').disabled=false}
 function lib(){return new Promise((ok,no)=>{if(window.mqtt)return ok();const add=(u,f)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=f;document.head.append(sc)};add('mqtt.min.js',()=>add('https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js',no))})}
-async function joinRoom(code){roomC=code;peers={};bI=0;BROKERS=MQ1?[MQ1]:asiaCode(code)?SRV_A:SRV_W;$('room').classList.add('inroom');$('rcd').textContent=code;$('rout').textContent='';
+async function joinRoom(code,make){roomC=code;peers={};bI=0;lastHost='';roomUrl='';let mine='';try{if(make)localStorage.setItem('cd-hostof',code);mine=localStorage.getItem('cd-hostof')}catch(e){}myJ=mine===code?0:Date.now();BROKERS=MQ1?[MQ1]:asiaCode(code)?SRV_A:SRV_W;$('room').classList.add('inroom');$('rcd').textContent=code;$('rout').textContent='';
  try{history.replaceState(null,'','?r='+code)}catch(e){}roomRender();rSt('Connecting…');
  try{await lib()}catch(e){rSt('Couldn\u2019t load multiplayer. Check your connection.');return}if(roomC===code)tryBroker()}
-function tryBroker(){const code=roomC,url=BROKERS[bI%BROKERS.length];let up=false;
+let roomUrl='';   // once a room is connected, always come back to that same server, or friends end up on different ones
+function tryBroker(){const code=roomC,url=roomUrl||BROKERS[bI%BROKERS.length];let up=false;
  const c=mqtt.connect(url,{clientId:'cd_'+myId+'_'+(Math.random()*1e4|0),clean:true,connectTimeout:6000,reconnectPeriod:0,keepalive:20,will:{topic:NS+'/'+code+'/s/'+myId,payload:'{"gone":1}',qos:0,retain:false}});mq=c;
  const fail=()=>{if(mq!==c)return;try{c.end(true)}catch(e){}mq=null;mqOk=false;if(roomC!==code)return;
-  if(up){rSt('Reconnecting…');setTimeout(()=>{if(roomC===code&&!mq)tryBroker()},1500);return}
-  bI++;if(bI<BROKERS.length*2)setTimeout(()=>{if(roomC===code&&!mq)tryBroker()},400);else rSt('Can\u2019t reach the multiplayer server. Try another network.')};
+  if(roomUrl){rSt('Reconnecting…');roomRender();setTimeout(()=>{if(roomC===code&&!mq)tryBroker()},up?800:2000);return}
+  bI++;if(bI<BROKERS.length*2)setTimeout(()=>{if(roomC===code&&!mq)tryBroker()},400);else{rSt('Can\u2019t reach the multiplayer server. Still trying\u2026');setTimeout(()=>{if(roomC===code&&!mq){bI=0;tryBroker()}},5000)}};
  const tm=setTimeout(fail,8000);
- c.on('connect',()=>{clearTimeout(tm);up=true;mqOk=true;c.subscribe(NS+'/'+code+'/#');rSt('Connected. Share the invite link, then start a race.');send(true);roomRender()});
+ c.on('connect',()=>{clearTimeout(tm);up=true;mqOk=true;roomUrl=url;rConnT=performance.now();c.subscribe(NS+'/'+code+'/#');rSt('');send(true);roomRender();setTimeout(roomRender,3600)});
  c.on('error',()=>{if(!up)fail()});c.on('close',fail);c.on('message',onMsg)}
-function leaveRoom(){for(const id in pcs)dropPC(id);const c=mq;roomC=null;mq=null;mqOk=false;peers={};if(c){try{c.end(true)}catch(e){}}$('room').classList.remove('inroom');try{history.replaceState(null,'',location.pathname)}catch(e){}rSt('Race your friends on the same course. Same course for everyone, top score wins.');roomRender()}
+function leaveRoom(){for(const id in pcs)dropPC(id);const c=mq,wasRace=!!RACE;roomC=null;myJ=0;lastHost='';roomUrl='';if(wasRace&&state!=='play')toMenu();RACE=state==='play'?RACE:null;mq=null;mqOk=false;peers={};if(c){try{c.end(true)}catch(e){}}$('room').classList.remove('inroom','invite');try{history.replaceState(null,'',location.pathname)}catch(e){}rSt('Race your friends on the same course. Same course for everyone, top score wins.');roomRender()}
 function myState(){return state==='play'||state==='paused'?'play':state==='count'?'count':state==='dead'&&RACE?'dead':'lobby'}
 let seqN=0,lastMq=0,irF=-1,irV=[];
-function send(force){const st=myState(),o={v:BUILD,q:++seqN,n:myName||'Player',k:SK.id,st,x:p?Math.round(p.x):195,y:p?Math.round(p.y):500,t:+(st==='dead'?myT:tt/60).toFixed(1),w:st==='dead'?dieW:tt,sc:score,race:RACE&&st!=='lobby'?RACE.id:null};
+function send(force){const st=myState(),o={v:BUILD,j:myJ,q:++seqN,n:myName||'Player',k:SK.id,st,x:p?Math.round(p.x):195,y:p?Math.round(p.y):500,t:+(st==='dead'?myT:tt/60).toFixed(1),w:st==='dead'?dieW:tt,sc:score,race:RACE&&st!=='lobby'?RACE.id:null};
  const j=JSON.stringify(o),dj='{"$":"s",'+j.slice(1);let relay=force;for(const id in peers){const r=pcs[id];if(r&&r.open&&r.dc.readyState==='open'){try{r.dc.send(dj)}catch(e){relay=true}}else relay=true}
  const n=Date.now();if(mq&&mqOk&&(force||relay&&n-lastMq>=30||n-lastMq>600)){lastMq=n;try{mq.publish(base()+'/s/'+myId,j)}catch(e){}}}
 function onMsg(t,m){let d;try{d=JSON.parse(m.toString())}catch(e){return}if(!d||typeof d!=='object')return;const parts=t.split('/'),kind=parts[2],id=(parts[3]||'').slice(0,12);
@@ -370,9 +387,9 @@ function handle(kind,id,d){
  if(kind==='s'&&id&&id!==myId){if(d.gone){if(peers[id])finish(peers[id]);delete peers[id];dropPC(id);roomRender();return}
   const o=peers[id]||(peers[id]={q:-1,id});if(typeof d.q==='number'){if(d.q<=o.q)return;o.q=d.q}if(!pcs[id])p2pFor(id);o.n=String(d.n||'Player').replace(/[\u0000-\u001f]/g,'').slice(0,16)||'Player';o.k=typeof d.k==='string'?d.k:'classic';o.st=['lobby','count','play','dead'].includes(d.st)?d.st:'lobby';
   if(RACE&&o.race===RACE.id&&d.race!==RACE.id&&o.st==='dead')finish(o);if(RACE&&d.race===RACE.id&&d.st==='dead'&&RACE.fin[id])delete RACE.fin[id];
-  o.x=num(d.x,-60,450,195);o.y=num(d.y,-60,1400,500);o.w=Math.floor(num(d.w,0,1e7,0));o.buf=o.buf||[];if(o.st==='play'){const an=performance.now();if(o.la&&an-o.la<4000)gapMx=Math.max(gapMx,(an-o.la)/16.667);o.la=an;if(!o.buf.length||o.w>o.buf[o.buf.length-1].w){o.buf.push({w:o.w,x:o.x,y:o.y});if(o.buf.length>240)o.buf.shift()}o.dieW=null;o.poof=0}else if(o.st==='dead'&&o.dieW==null&&d.race===(RACE&&RACE.id)){o.dieW=o.w;o.buf.push({w:o.w,x:o.x,y:o.y})}else if(o.st!=='dead'){o.buf=[]}o.v=typeof d.v==='string'?d.v.slice(0,16):'';o.t=num(d.t,0,1e5,0);o.sc=Math.floor(num(d.sc,0,1e9,0));o.race=typeof d.race==='string'?d.race.slice(0,12):null;o.seen=Date.now();
+  o.x=num(d.x,-60,450,195);o.y=num(d.y,-60,1400,500);o.w=Math.floor(num(d.w,0,1e7,0));o.buf=o.buf||[];if(o.st==='play'){const an=performance.now();if(o.la&&an-o.la<4000)gapMx=Math.max(gapMx,(an-o.la)/16.667);o.la=an;if(!o.buf.length||o.w>o.buf[o.buf.length-1].w){o.buf.push({w:o.w,x:o.x,y:o.y});if(o.buf.length>240)o.buf.shift()}o.dieW=null;o.poof=0}else if(o.st==='dead'&&o.dieW==null&&d.race===(RACE&&RACE.id)){o.dieW=o.w;o.buf.push({w:o.w,x:o.x,y:o.y})}else if(o.st!=='dead'){o.buf=[]}o.v=typeof d.v==='string'?d.v.slice(0,16):'';o.raw=o.n;o.j=typeof d.j==='number'&&isFinite(d.j)?d.j:Date.now();dedupe();o.t=num(d.t,0,1e5,0);o.sc=Math.floor(num(d.sc,0,1e9,0));o.race=typeof d.race==='string'?d.race.slice(0,12):null;o.seen=Date.now();
   if(o.dx===undefined){o.dx=o.x;o.dy=o.y}if(state!=='play'&&!spec)roomRender()}
- else if(kind==='go'&&typeof d.rid==='string'&&typeof d.seed==='number')raceGo(d)
+ else if(kind==='go'&&typeof d.rid==='string'&&typeof d.seed==='number'&&d.f===hostId())raceGo(d)   // a start from anyone but the host is ignored
 }
 function raceGo(d){const rid=d.rid.slice(0,12),who=String(d.n||'A friend').slice(0,16);
  const startIn=typeof d.at==='number'&&d.at-Date.now()>-600&&d.at-Date.now()<9000?d.at-Date.now():3500;
@@ -396,7 +413,7 @@ function onSig(d){const f=typeof d.f==='string'?d.f.slice(0,12):'';if(!f||!RTC||
 function dropPC(id){const r=pcs[id];if(!r)return;delete pcs[id];try{r.pc.close()}catch(e){}}
 const direct=id=>{const r=pcs[id];return !!(r&&r.open)};
 setInterval(()=>{const n=Date.now();for(const id in pcs){const r=pcs[id];if(!r.open&&n-r.t>9000){dropPC(id);if(peers[id])p2pFor(id)}}},3000);
-function startRace(){if(!mqOk)return;const d={at:Date.now()+4000,rid:Date.now().toString(36)+Math.random().toString(36).slice(2,5),seed:Math.random()*2**32>>>0,n:myName||'Player'};try{mq.publish(base()+'/go',JSON.stringify(d))}catch(e){}}
+function startRace(){if(!mqOk||!canStart())return;const d={f:myId,at:Date.now()+4000,rid:Date.now().toString(36)+Math.random().toString(36).slice(2,5),seed:Math.random()*2**32>>>0,n:myName||'Player'};try{mq.publish(base()+'/go',JSON.stringify(d))}catch(e){}}
 function inRace(){if(!RACE)return[];if(irF===fc&&irV.r===RACE.id&&irV.n===Object.keys(peers).length)return irV;const on=Object.values(peers).filter(o=>o.race===RACE.id),ids=new Set(on.map(o=>o.id));irV=on.concat(Object.values(RACE.fin).filter(f=>!ids.has(f.id)));irV.r=RACE.id;irV.n=Object.keys(peers).length;irF=fc;return irV}
 function finish(o){if(RACE&&o.race===RACE.id&&!RACE.fin[o.id])RACE.fin[o.id]={id:o.id,n:o.n,k:o.k,sc:o.sc,st:'dead',race:RACE.id,dieW:o.dieW!=null?o.dieW:o.w,w:o.w,buf:o.buf,poof:o.poof}}
 function specBar(){const b=$('spb');if(!spec){b.classList.remove('on');if(lbAnn)setTimeout(lbPush,1200);return}b.classList.add('on');const al=inRace().filter(o=>o.st==='play').sort((a,c)=>c.sc-a.sc);
@@ -406,13 +423,16 @@ function specStep(){wtick();for(const r of rocks){r.y+=r.vy;r.x+=r.vx+(r.wb?Math
  for(const st of stars){st.y+=st.vy;st.a+=.06}for(const u of pups){u.y+=u.vy;u.t+=1;u.x+=Math.sin(u.t*.05)*.8}rocks=rocks.filter(r=>r.y<H+70);stars=stars.filter(q=>!q.got&&q.y<H+30);pups=pups.filter(u=>u.y<H+30)}
 const tfmt=t=>{t=Math.floor(t);return (t/60|0)+':'+String(t%60).padStart(2,'0')};
 function roomRender(){const l=$('rpl');l.textContent='';
- const rows=[{n:(myName||'Player')+' (you)',s:'Ready',me:1},...Object.values(peers).map(o=>({n:o.n,dot:direct(o.id)?'dot':'dot slow',s:o.v!==BUILD?'Needs to reload the page':o.st==='play'&&!o.race?'Playing solo':o.st==='play'?'Racing · '+fmt(o.sc):o.st==='count'?'Getting ready':o.st==='dead'?'Out · '+fmt(o.sc):'Ready'}))];
- for(const r of rows){const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b');d.className='pl'+(r.me?' me':'');a.textContent=r.n;b.textContent=r.s;if(r.dot){const i=document.createElement('i');i.className=r.dot;i.title=r.dot==='dot'?'Direct connection':'Connected through the server';b.append(i)}d.append(a,b);l.append(d)}
- const busy=Object.values(peers).some(o=>(o.st==='play'||o.st==='count')&&o.race);$('rgo').disabled=!mqOk||busy;$('rgo').textContent=busy?'Race in progress…':'Start race';$('rag').disabled=!mqOk||busy;$('rag').style.display='none';
+ const hid0=hostId(),rows=[{n:(myName||'Player')+' (you)',s:'Ready',me:1,h:hid0===myId},...Object.values(peers).map(o=>({n:o.n,h:o.id===hid0,dot:direct(o.id)?'dot':'dot slow',s:o.v!==BUILD?'Needs to reload the page':o.st==='play'&&!o.race?'Playing solo':o.st==='play'?'Racing · '+fmt(o.sc):o.st==='count'?'Getting ready':o.st==='dead'?'Out · '+fmt(o.sc):'Ready'}))];
+ for(const r of rows){const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b');d.className='pl'+(r.me?' me':'');a.textContent=r.n;if(r.h&&mqOk){const t=document.createElement('i');t.className='hst';t.textContent='Host';a.append(t)}b.textContent=r.s;if(r.dot){const i=document.createElement('i');i.className=r.dot;i.title=r.dot==='dot'?'Direct connection':'Connected through the server';b.append(i)}d.append(a,b);l.append(d)}
+ const R0=role(),hid=hostId(),busy=raceOn(),alone=!Object.keys(peers).length;
+ if(roomC&&mqOk&&R0!=='finding'){if(lastHost&&hid===myId&&lastHost!==myId)toast('You\u2019re the host now');lastHost=hid}
+ $('rgo').style.display=R0==='host'?'':'none';$('rgo').disabled=!canStart();const st0=stale();$('rgo').textContent=busy?'Race in progress\u2026':alone?'Waiting for friends to join\u2026':st0.length?st0[0].n+' needs to reload':'Start race';
+ $('rwait').textContent=!roomC?'':R0==='connecting'?(rConnT?'Reconnecting\u2026':''):R0==='finding'?'Looking for the host\u2026':R0==='host'?(alone?(myJ===0?'Share the invite link. You can start once someone joins.':'Nobody\u2019s in room '+roomC+' yet. Check the code, or share the invite link.'):busy?'':st0.length?st0.map(o=>o.n).join(', ')+' '+(st0.length>1?'are':'is')+' on an older version. Ask them to reload the page.':'You\u2019re the host. Start when everyone\u2019s in.'):busy?'A race is on. You\u2019ll be in the next one.':st0.length?'Someone is on an older version. Everyone needs to reload the page before the next race.':'Waiting for '+hostName()+' to start the race.';
  $('frb').textContent=roomC?'Room '+roomC:'Play with friends';
  if(spec)specBar();mbRender();
  winCheck();
- if(state==='dead'&&RACE){raceRender();const busy=inRace().some(o=>o.st==='play'||o.st==='count');if(mqOk){$('go').textContent=busy?'Waiting for others…':'Race again';$('go').disabled=busy}}}
+ if(state==='dead'&&RACE){raceRender();if(roomC){const fly=inRace().some(o=>o.st==='play'||o.st==='count');$('go').disabled=!canStart();$('go').textContent=!mqOk?'Reconnecting…':fly?'Waiting for others to finish…':stale().length?stale()[0].n+' needs to reload':R0==='host'?(alone?'Waiting for friends…':'Race again'):'Waiting for '+hostName()}}}
 let mbHtml='',mbT=0;
 function mbRender(){const mb=$('mb'),show=(state==='play'||spec)&&!!RACE&&inRace().length>0;mb.classList.toggle('on',show);if(!show){mbHtml='';return}
  const rows=[{n:'You',sc:score,live:state==='play',me:1,w:state==='play'?tt:dieW,id:myId},...inRace().map(o=>({n:o.n,sc:o.sc,live:o.st==='play',w:o.st==='play'?o.w:(o.dieW!=null?o.dieW:o.w),id:o.id}))].sort(rkCmp);
@@ -421,7 +441,7 @@ function mbRender(){const mb=$('mb'),show=(state==='play'||spec)&&!!RACE&&inRace
 const rkCmp=(a,b)=>b.sc-a.sc||(b.w||0)-(a.w||0)||(a.id<b.id?-1:1);   // tie on score: whoever lasted longer wins
 function raceRender(){ov.classList.add('race-on');const l=$('rl');l.textContent='';
  const rows=[{n:'You',sc:score,live:false,me:1,w:dieW,id:myId},...inRace().map(o=>({n:o.n,sc:o.sc,live:o.st==='play'||o.st==='count',w:o.dieW!=null?o.dieW:o.w,id:o.id}))].sort(rkCmp);
- rows.forEach((r,i)=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b');d.className='pl'+(r.me?' me':'');a.textContent=(i+1)+'. '+r.n;b.textContent=fmt(r.sc)+(r.live?' · still flying':'');d.append(a,b);l.append(d)});
+ rows.forEach((r,i)=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b');d.className='pl'+(r.me?' me':'');a.textContent=(i+1)+'. '+r.n;const nx=rows[i+1];b.textContent=fmt(r.sc)+(r.live?' · still flying':nx&&!nx.live&&nx.sc===r.sc?' · lasted longer':'');d.append(a,b);l.append(d)});
  const live=rows.filter(r=>r.live),top=rows[0],lock=live.every(r=>r.sc<top.sc&&false);
  if(rows.length>1&&state==='dead'){const k=rows.findIndex(r=>r.me),o=k+1,ord=o+(o%10===1&&o!==11?'st':o%10===2&&o!==12?'nd':o%10===3&&o!==13?'rd':'th');$('ttl').textContent=live.length?(k===0?'You lead!':ord+' so far'):(k===0?'You won!':ord+' place')}
  $('rh').textContent=rows.length<2?'Race · nobody else joined':live.length?'Race · '+live.length+' still flying':top.me?'Race · final':'Race · final'}
@@ -447,11 +467,11 @@ let cdLast=0;function drawCount(){const n=Math.max(1,Math.ceil((cdAt-performance
 $('frb').onclick=()=>{audio();buzz(8);ov.classList.add('roomv');ov.scrollTop=0;$('rname').value=myName;roomRender();anim($('room'),[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],240)};
 $('rback').onclick=()=>{ov.classList.remove('roomv');ov.scrollTop=0;buzz(6)};
 const takeName=()=>{const v=$('rname').value.trim().slice(0,16);if(!v){$('rname').focus();rSt('Pick a name first.');return false}myName=v;try{localStorage.setItem('cd-name',v)}catch(e){}return true};
-$('rcreate').onclick=()=>{if(!takeName())return;const A='ABCDEFGHJKLMNPQRSTUVWXYZ',N='23456789';let c2='';for(let i=0;i<3;i++)c2+=A[Math.random()*A.length|0];c2+=inAsia?N[Math.random()*N.length|0]:A[Math.random()*A.length|0];audio();joinRoom(c2)};
+$('rcreate').onclick=()=>{if(!takeName())return;const A='ABCDEFGHJKLMNPQRSTUVWXYZ',N='23456789';let c2='';for(let i=0;i<3;i++)c2+=A[Math.random()*A.length|0];c2+=inAsia?N[Math.random()*N.length|0]:A[Math.random()*A.length|0];audio();joinRoom(c2,true)};
 $('rjb').onclick=()=>{if(!takeName())return;const c2=esc4($('rcode').value);if(c2.length!==4){rSt('Room codes are 4 letters.');return}audio();joinRoom(c2)};
 $('rcode').addEventListener('keydown',e=>{if(e.key==='Enter')$('rjb').click()});
 $('rinv').onclick=()=>{const u=location.origin+location.pathname+'?r='+roomC,done=()=>{$('rinv').textContent='Copied!';setTimeout(()=>{$('rinv').textContent='Copy invite link'},1500)},fail=()=>{$('rout').textContent=u};try{navigator.clipboard.writeText(u).then(done,fail)}catch(e){fail()}};
-$('rgo').onclick=()=>{audio();startRace()};$('rag').onclick=()=>{audio();startRace()};
+$('rgo').onclick=()=>{audio();startRace()};$('rlv').onclick=()=>{buzz(6);leaveRoom()};
 $('spr').onclick=()=>{buzz(6);endSpec()};
 $('endb').onclick=()=>{if(state!=='play')return;killMsg='You ended your victory lap.';die({x:p.x,y:p.y-1})};
 $('rleave').onclick=()=>{leaveRoom();buzz(6)};
@@ -467,7 +487,7 @@ function showRank(s){let i=0;while(i<RANKS.length-1&&s>=RANKS[i+1][0])i++;const 
 function showStats(rows){const d=$('stats');d.textContent='';let n=0;for(const [k,v] of rows){n++;const w=document.createElement('div'),a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;w.append(b,a);d.append(w);anim(w,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],300,180+n*35)}}
 $('go').onclick=()=>{audio();buzz(15);
  if(state==='paused'){state='play';drag=null;inv=Math.max(inv,50);hideOv();return}
- if(state==='dead'&&RACE&&mqOk){startRace();return}
+ if(roomC){if(state==='dead'&&RACE)startRace();return}   // in a room only the host's Race again does anything
  RACE=null;GR=Math.random;startRun()};
 function startRun(){spec=false;specEnd=null;specBar();$('go').disabled=false;killMsg='';$('pz').style.visibility=RACE?'hidden':'';fx=null;endFn=null;drag=null;ov.classList.remove('race-on','roomv','skins','lbv');reset();state='play';hud(1);hbTxt();tone(523,.1,'triangle',.2);tone(1047,.15,'triangle',.15,0,.08);hideOv();if(!best&&!RACE)showBanner({s:'Drag to fly',sub:'Grab the stars, dodge the rest'});if(RACE){showBanner({s:'Go!'});tone(1047,.25,'triangle',.14)}send(true)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;if(RACE&&state==='play'){die({x:p.x,y:p.y-1});killer='Leaving the app'}else pause()});
@@ -777,7 +797,7 @@ function hero(now){if(state!=='menu'||ov.classList.contains('skins')||ov.style.d
  hx.globalAlpha=1;hx.drawImage(glowOf(SK.glow),px-34,py-34,68,68);const vx=Math.cos(t)*2;hx.save();hx.translate(px,py);hx.rotate(cl(vx*.06,-.3,.3));drawBody(hx,SK,13,vx,blink>0,true,now);hx.restore()}
 /* leaderboards: one board per game version. Kept as saved messages on every public relay and cached on each phone,
    so whichever copy survives fills the others back in. */
-const GV='2026-12-18',BUILD='20261219c',LBN=50;
+const GV='2026-12-18',BUILD='20261219e',LBN=50;
 const ldj=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}},svj=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const pid=(()=>{try{let v=localStorage.getItem('cd-pid');if(!v){v=Math.random().toString(36).slice(2,12);localStorage.setItem('cd-pid',v)}return v}catch(e){return myId}})();
 let LB=ldj('cd-lb'),LBme=ldj('cd-lbme'),lbV=GV,lbC=[],lbT=0,lbPend=0,lbAnn=false,lbHeard=false;
@@ -815,7 +835,7 @@ if(Object.keys(LBme).length)setTimeout(()=>lbSync(),3000);   // make sure this p
 let newB='';const goNew=()=>{const q=new URLSearchParams(location.search);q.set('u',newB||'1');if(roomC)q.set('r',roomC);location.replace(location.pathname+'?'+q)};$('upd').onclick=goNew;
 $('ver').textContent='Version '+BUILD.slice(4,6)+'/'+BUILD.slice(6,8)+BUILD.slice(8);
 setInterval(()=>{document.body.classList.toggle('menu',state==='menu'&&!roomC);$('upd').classList.toggle('on',!!newB&&state!=='play'&&state!=='count'&&!spec)},500);
-function chkUpd(){if(state==='play'||state==='count')return;fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/,BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD)return;newB=m[1];if(state!=='menu'||RACE)return;
+function chkUpd(){if(state==='play'||state==='count')return;fetch(location.pathname,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/,BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD)return;newB=m[1];if(state!=='menu'||RACE)return;
  const k='cd-upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}const q=new URLSearchParams(location.search);q.set('u',m[1]);location.replace(location.pathname+'?'+q)}).catch(()=>{})}
 try{const q=new URLSearchParams(location.search);if(q.has('u')){q.delete('u');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}}catch(e){}
 setTimeout(chkUpd,800);setInterval(chkUpd,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
