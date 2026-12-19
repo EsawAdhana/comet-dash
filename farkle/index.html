@@ -118,7 +118,8 @@ function score(d) {
   let best = 0;
   if (d.length === 6) {
     if (c.slice(1).every((x) => x === 1)) best = 1500;                    // 1-2-3-4-5-6
-    if (c.slice(1).filter((x) => x === 2).length === 3) best = Math.max(best, 1500); // three pairs
+    const pairs = c.slice(1).filter((x) => x === 2).length;
+    if (pairs === 3 || (pairs === 1 && c.slice(1).includes(4))) best = Math.max(best, 1500); // three pairs (four of a kind + a pair counts too)
   }
   let s = 0, ok = true;
   for (let f = 1; f <= 6; f++) {
@@ -388,7 +389,7 @@ function openHelp() {
   openLayer(`<div class="modal help"><h3>How to play</h3>
   <p>Roll six dice. After every roll, set aside at least one <b>scoring</b> die, then either <b>roll the rest</b> to build your turn total or <b>bank</b> it. If a roll has no scoring dice at all, that's a <b>Farkle</b>: you lose everything from this turn.</p>
   <p>Score all six dice and you have <b>hot dice</b>: roll all six again and keep building.</p>
-  <table class="sc"><tr><td>Each 1</td><td>100</td></tr><tr><td>Each 5</td><td>50</td></tr><tr><td>Three 1s</td><td>1,000</td></tr><tr><td>Three 2s / 3s / 4s / 5s / 6s</td><td>200 / 300 / 400 / 500 / 600</td></tr><tr><td>Four, five, six of a kind</td><td>×2, ×4, ×8 the three</td></tr><tr><td>1-2-3-4-5-6</td><td>1,500</td></tr><tr><td>Three pairs</td><td>1,500</td></tr></table>
+  <table class="sc"><tr><td>Each 1</td><td>100</td></tr><tr><td>Each 5</td><td>50</td></tr><tr><td>Three 1s</td><td>1,000</td></tr><tr><td>Three 2s / 3s / 4s / 5s / 6s</td><td>200 / 300 / 400 / 500 / 600</td></tr><tr><td>Four, five, six of a kind</td><td>×2, ×4, ×8 the three</td></tr><tr><td>1-2-3-4-5-6</td><td>1,500</td></tr><tr><td>Three pairs (four of a kind + a pair counts)</td><td>1,500</td></tr></table>
   <p>Combinations only count within one roll. Once someone reaches the target, everyone else gets one last turn to beat them.</p>
   <button class="btn" style="width:100%;flex:none" data-x>Got it</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
 }
