@@ -298,7 +298,7 @@ function gridHTML(opts) {
 function incoming(p) { return st.players[1 - p].shots; }
 // ---------- title ----------
 function renderTitle() {
-  screen = 'title'; clearTimeout(botTimer); closeLayer(); busy = false;
+  screen = 'title'; clearTimeout(botTimer); closeLayer(); busy = false; flash = null;
   const saved = load(SAVE), canCont = saved && saved.v === 1 && saved.phase !== 'over';
   const bot = setup.mode === 'bot';
   app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" id="help">How to play</button></div>
@@ -448,11 +448,11 @@ function fire(p, cell) {
   if (busy) return;
   const r = BS.act(st, p, { t: 'fire', cell }); if (!r.ok) { toast(r.err); return; }
   aim = null; sfx(r.res); if (r.res !== 'miss') buzz(r.res === 'sunk' ? [60, 40, 120] : 40);
-  flash = { by: p, cell, res: r.res, sunk: r.sunk };
+  const tok = flash = { by: p, cell, res: r.res, sunk: r.sunk };
   save();
   if (st.phase === 'over') { flash = null; render(); setTimeout(() => sfx(st.winner === viewer || (!pnp() && st.winner === human()) ? 'win' : 'lose'), 500); return; }
   busy = true; render();
-  setTimeout(() => { busy = false; flash = null; render(); schedule(); }, r.res === 'sunk' ? 1300 : 850);
+  setTimeout(() => { if (flash !== tok) return; busy = false; flash = null; render(); schedule(); }, r.res === 'sunk' ? 1300 : 850);
 }
 function schedule() {
   clearTimeout(botTimer);
@@ -463,10 +463,10 @@ function schedule() {
     const p = st.turn, cell = BS.botMove(st, p);
     const r = BS.act(st, p, { t: 'fire', cell }); if (!r.ok) return;
     sfx(r.res); if (r.res !== 'miss') buzz(30);
-    flash = { by: p, cell, res: r.res, sunk: r.sunk }; save();
+    const tok = flash = { by: p, cell, res: r.res, sunk: r.sunk }; save();
     if (st.phase === 'over') { flash = null; render(); setTimeout(() => sfx('lose'), 500); return; }
     busy = true; render();
-    setTimeout(() => { busy = false; flash = null; render(); schedule(); }, 650);
+    setTimeout(() => { if (flash !== tok) return; busy = false; flash = null; render(); schedule(); }, 650);
   }, 750);
 }
 // ---------- layers ----------

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reversi">
+<meta name="theme-color" content="#0d2a1c">
+<title>Reversi</title>
+<meta name="description" content="Reversi (Othello rules) on one phone: play a bot from easy to hard or a friend. Works offline.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-700.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#eef7f1;--ink2:#a4c4b0;--ink3:#6a8c77;--line:rgba(255,255,255,.1);--felt:#1f7a4a;--felt2:#1a6b41;--bs:340px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;min-width:0}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation}
+body{color:var(--ink);font:500 15px/1.3 var(--font);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;background:radial-gradient(120% 70% at 50% 0%,#1b4d33 0%,#0e2c1d 55%,#071a10 100%) fixed #0d2a1c}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+input{font:inherit;color:inherit;user-select:text;-webkit-user-select:text}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 12px;border-radius:16px;font-weight:600;font-size:16.5px;background:rgba(255,255,255,.09);border:1px solid var(--line);flex:1;transition:transform .08s,opacity .15s}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.35}
+.btn.pri{background:linear-gradient(180deg,#ffd27a,#f0a530);color:#2b1700;border:0}
+.btn.sm{min-height:44px;font-size:15px;border-radius:13px}
+.row{display:flex;gap:8px}
+.dim{color:var(--ink3)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 2px;min-height:44px;flex:none}
+.top a,.iconbtn{color:var(--ink2);text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:4px;min-height:40px;min-width:40px;justify-content:center;border-radius:12px}
+.top .ttl{flex:1;text-align:center;font-size:14px;color:var(--ink2);font-weight:600}
+.sec{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:20px;padding:12px;margin:12px 14px 0}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
+.opt+.opt{border-top:1px solid var(--line)}
+.opt small{display:block;color:var(--ink3);font-size:12.5px}
+.opt input{width:140px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:16px;min-height:40px;outline:none;text-align:right}
+.seg{display:inline-flex;background:rgba(0,0,0,.25);border-radius:11px;padding:3px;flex:none}
+.seg button{padding:7px 11px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink2);min-height:34px}
+.seg button.on{background:rgba(255,255,255,.15);color:var(--ink)}
+.hero{text-align:center;padding:4px 0}
+.hero img{width:78px;height:78px;border-radius:20px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+.hero h1{margin:6px 0 0;font-size:40px;font-weight:700;background:linear-gradient(90deg,#fff,#c9f0d6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--ink2)}
+.foot{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px;flex:none}
+.cont{display:flex;align-items:center;gap:10px;background:rgba(255,198,90,.1);border:1px solid rgba(255,198,90,.35);border-radius:18px;padding:10px 12px;margin:10px 14px 0}
+.cont .t{flex:1}.cont .t b{display:block}.cont .t span{color:var(--ink2);font-size:13px}
+.scores{display:flex;gap:10px;padding:6px 12px 8px;flex:none}
+.sc{flex:1;display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:16px;background:rgba(255,255,255,.05);border:1.5px solid transparent;transition:border-color .2s,background .2s}
+.sc.on{border-color:#ffd27a;background:rgba(255,210,122,.1)}
+.sc .nm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.sc .nm small{display:block;font-weight:500;color:var(--ink3);font-size:12px}
+.sc .n{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.chip{width:24px;height:24px;border-radius:50%;flex:none}
+.chip.b{background:radial-gradient(circle at 35% 30%,#555,#111 70%)}.chip.w{background:radial-gradient(circle at 35% 30%,#fff,#d9d9d9 70%)}
+.bwrap{display:flex;justify-content:center;flex:none;padding:0 10px}
+.board{width:var(--bs);height:var(--bs);display:grid;grid-template-columns:repeat(8,1fr);background:#0f4a2b;padding:4px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.35),inset 0 0 0 2px rgba(0,0,0,.25);gap:2px}
+.sq{background:var(--felt);border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative}
+.sq:nth-child(16n+1),.sq:nth-child(16n+3),.sq:nth-child(16n+5),.sq:nth-child(16n+7),.sq:nth-child(16n+10),.sq:nth-child(16n+12),.sq:nth-child(16n+14),.sq:nth-child(16n+16){background:var(--felt2)}
+.d{width:84%;height:84%;border-radius:50%;box-shadow:0 2px 3px rgba(0,0,0,.45)}
+.d.b{background:radial-gradient(circle at 35% 30%,#5a5a5a,#111 70%)}.d.w{background:radial-gradient(circle at 35% 30%,#fff,#d4d4d4 70%)}
+.d.flip{animation:flip .38s ease-out}
+@keyframes flip{0%{transform:scaleX(1)}45%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.d.drop{animation:drop .22s ease-out}
+@keyframes drop{from{transform:scale(1.4);opacity:.3}}
+.hint{width:26%;height:26%;border-radius:50%;background:rgba(255,255,255,.28)}
+.hint.best{background:#ffd27a;box-shadow:0 0 10px #ffd27a}
+.lastm::after{content:'';position:absolute;width:12%;height:12%;border-radius:50%;background:#ff5a4f}
+.status{text-align:center;padding:10px 12px 4px;font-size:15px;min-height:42px;flex:none;color:var(--ink2)}
+.status b{color:var(--ink)}
+#bar{padding:6px 12px 10px;margin-top:auto;flex:none}
+#layer{position:fixed;inset:0;z-index:50;display:none}#layer.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(2,10,6,.62)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);background:#163a27;border:1px solid var(--line);border-radius:22px;padding:18px 16px 14px;max-height:86dvh;overflow-y:auto}
+.modal h3{margin:0 0 8px;font-size:21px}.modal p{margin:0 0 12px;color:var(--ink2)}
+.menu .btn{width:100%;margin-top:8px;justify-content:flex-start;flex:none}
+.help p{color:var(--ink2);margin:0 0 10px;font-size:14.5px;line-height:1.4}.help b{color:var(--ink)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 50px);transform:translateX(-50%);background:#1d4a32;border:1px solid var(--line);padding:9px 16px;border-radius:14px;font-size:14.5px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
+#toast.on{opacity:1}
+.final{display:flex;justify-content:center;gap:24px;margin:6px 0 14px;font-size:30px;font-weight:700;align-items:center}
+.final span{display:flex;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="layer"></div><div id="toast"></div>
+<script>
+// Reversi (Othello rules) + alpha-beta bot. Board: 64 cells, 0 empty, 1 black, 2 white. Black moves first.
+(function (root) {
+'use strict';
+const DIRS = [-9, -8, -7, -1, 1, 7, 8, 9];
+// stepping in direction d from cell i stays on the board?
+function step(i, d) { const c = i & 7; if ((d === -9 || d === -1 || d === 7) && c === 0) return -1; if ((d === -7 || d === 1 || d === 9) && c === 7) return -1; const j = i + d; return j < 0 || j > 63 ? -1 : j; }
+function flipsFor(b, i, me) {
+  if (b[i]) return null;
+  const op = 3 - me; let out = null;
+  for (const d of DIRS) {
+    let j = step(i, d), run = 0;
+    while (j >= 0 && b[j] === op) { run++; j = step(j, d); }
+    if (run && j >= 0 && b[j] === me) { out = out || []; let k = step(i, d); while (k !== j) { out.push(k); k = step(k, d); } }
+  }
+  return out;
+}
+function moves(b, me) { const m = []; for (let i = 0; i < 64; i++) if (!b[i] && flipsFor(b, i, me)) m.push(i); return m; }
+function count(b) { let x = 0, o = 0; for (let i = 0; i < 64; i++) { if (b[i] === 1) x++; else if (b[i] === 2) o++; } return [x, o]; }
+function start() { const b = new Array(64).fill(0); b[27] = 2; b[28] = 1; b[35] = 1; b[36] = 2; return b; }
+function newGame(players) { return { v: 1, board: start(), turn: 1, players, history: [], last: null, passed: null, over: false, seq: 0 }; }
+// apply a move for the side to move; handles the forced pass and game end
+function play(st, i) {
+  const f = flipsFor(st.board, i, st.turn); if (!f) return { ok: false, err: 'You can’t play there.' };
+  st.history.push({ board: st.board.slice(), turn: st.turn, last: st.last, passed: st.passed });
+  st.board[i] = st.turn; f.forEach((k) => { st.board[k] = st.turn; });
+  st.last = i; st.passed = null; st.lastFlips = f;
+  const nxt = 3 - st.turn;
+  if (moves(st.board, nxt).length) st.turn = nxt;
+  else if (moves(st.board, st.turn).length) st.passed = nxt; // the other side has to pass; same side moves again
+  else st.over = true;
+  st.seq++; return { ok: true, flips: f };
+}
+function undo(st, n) { let k = 0; while (k < n && st.history.length) { const h = st.history.pop(); st.board = h.board; st.turn = h.turn; st.last = h.last; st.passed = h.passed; k++; } st.over = false; st.lastFlips = null; st.seq++; return k; }
+function result(st) { const [x, o] = count(st.board); return { black: x, white: o, winner: x > o ? 1 : o > x ? 2 : 0 }; }
+// ---- bot ----
+const W = [
+  100, -20, 10, 5, 5, 10, -20, 100,
+  -20, -50, -2, -2, -2, -2, -50, -20,
+  10, -2, 1, 1, 1, 1, -2, 10,
+  5, -2, 1, 0, 0, 1, -2, 5,
+  5, -2, 1, 0, 0, 1, -2, 5,
+  10, -2, 1, 1, 1, 1, -2, 10,
+  -20, -50, -2, -2, -2, -2, -50, -20,
+  100, -20, 10, 5, 5, 10, -20, 100];
+const CORNERS = [[0, 1, 8, 9], [7, 6, 15, 14], [56, 57, 48, 49], [63, 62, 55, 54]];
+function evaluate(b, me) {
+  const op = 3 - me; let pos = 0, mine = 0, theirs = 0;
+  for (let i = 0; i < 64; i++) { if (b[i] === me) { pos += W[i]; mine++; } else if (b[i] === op) { pos -= W[i]; theirs++; } }
+  // squares next to a taken corner stop being dangerous
+  for (const [c, a, bb, x] of CORNERS) if (b[c]) for (const s of [a, bb, x]) { if (b[s] === me) pos += W[s] === -50 ? 50 : 20; else if (b[s] === op) pos -= W[s] === -50 ? 50 : 20; }
+  const mm = moves(b, me).length, om = moves(b, op).length;
+  const mob = mm + om ? (100 * (mm - om)) / (mm + om + 2) : 0;
+  const empties = 64 - mine - theirs;
+  const disc = empties < 14 ? (mine - theirs) * 3 : 0;
+  return pos + mob * 1.2 + disc;
+}
+function apply(b, i, me) { const f = flipsFor(b, i, me); const nb = b.slice(); nb[i] = me; f.forEach((k) => { nb[k] = me; }); return nb; }
+class Timeout extends Error {}
+function search(b, me, depth, alpha, beta, ctx, passed) {
+  if ((++ctx.nodes & 1023) === 0 && Date.now() > ctx.deadline) throw new Timeout();
+  const ms = moves(b, me);
+  if (!ms.length) {
+    if (passed || !moves(b, 3 - me).length) { const [x, o] = count(b); const d = me === 1 ? x - o : o - x; return d * 1000; } // game over: exact
+    return -search(b, 3 - me, depth, -beta, -alpha, ctx, true);
+  }
+  if (depth <= 0) return evaluate(b, me);
+  ms.sort((p, q) => W[q] - W[p]);
+  let best = -Infinity;
+  for (const m of ms) {
+    const v = -search(apply(b, m, me), 3 - me, depth - 1, -beta, -alpha, ctx, false);
+    if (v > best) best = v; if (v > alpha) alpha = v; if (alpha >= beta) break;
+  }
+  return best;
+}
+// level: easy | normal | hard. rnd: () => [0,1)
+function botMove(board, me, level, rnd, timeMs) {
+  rnd = rnd || Math.random;
+  const ms = moves(board, me); if (!ms.length) return null; if (ms.length === 1) return ms[0];
+  if (level === 'easy') {
+    // greedy on the position table with plenty of noise; never thinks ahead
+    let best = null, bv = -Infinity;
+    for (const m of ms) { const v = W[m] * 0.5 + flipsFor(board, m, me).length * 2 + rnd() * 60; if (v > bv) { bv = v; best = m; } }
+    return best;
+  }
+  const empties = board.filter((x) => !x).length;
+  const maxDepth = level === 'normal' ? 2 : empties <= 12 ? 64 : 8;
+  const ctx = { nodes: 0, deadline: Date.now() + (timeMs || (level === 'normal' ? 300 : 900)) };
+  let bestMove = ms[0];
+  const order = ms.slice().sort((p, q) => W[q] - W[p]);
+  try {
+    for (let d = 1; d <= maxDepth; d++) {
+      let alpha = -Infinity, cur = null, curV = -Infinity;
+      for (const m of order) {
+        const v = -search(apply(board, m, me), 3 - me, d - 1, -Infinity, -alpha, ctx, false) + (level === 'normal' ? rnd() * 8 : rnd() * 0.01);
+        if (v > curV) { curV = v; cur = m; } if (v > alpha) alpha = v;
+      }
+      bestMove = cur; order.sort((p, q) => (p === cur ? -1 : q === cur ? 1 : 0));
+      if (d >= empties) break;
+    }
+  } catch (e) { if (!(e instanceof Timeout)) throw e; }
+  return bestMove;
+}
+const name = (i) => 'abcdefgh'[i & 7] + ((i >> 3) + 1);
+const api = { start, newGame, play, undo, moves, flipsFor, count, result, botMove, name, apply };
+if (typeof module !== 'undefined') module.exports = api; else root.RV = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+'use strict';
+const SAVE = 'rv-save-v1', SETUP = 'rv-setup-v1', PREFS = 'rv-prefs-v1';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let prefs = Object.assign({ sound: true, hints: true }, load(PREFS) || {});
+let setup = Object.assign({ mode: 'bot', level: 'normal', color: 'black', n1: 'Player 1', n2: 'Player 2' }, load(SETUP) || {});
+let st = null, screen = 'title', thinking = false, botTimer = null, anim = null, animTimer = null, overShown = false;
+const app = $('#app'), layer = $('#layer');
+const LEVEL = { easy: 'Easy', normal: 'Normal', hard: 'Hard' }, COL = { 1: 'Black', 2: 'White' };
+let AC = null;
+function ac() { if (!prefs.sound) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } return AC; }
+function tone(f, d, type, vol, at) { const c = ac(); if (!c) return; const t = c.currentTime + (at || 0); const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }
+function sfx(k, n) { if (!prefs.sound) return; if (k === 'place') { tone(420, 0.05, 'triangle', 0.06); for (let i = 0; i < Math.min(n || 0, 8); i++) tone(700 + i * 40, 0.03, 'triangle', 0.025, 0.06 + i * 0.03); } else if (k === 'pass') tone(300, 0.15, 'sine', 0.04); else if (k === 'win') [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'sine', 0.06, i * 0.1)); else if (k === 'lose') [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.05, i * 0.12)); }
+function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2000); }
+const P = (side) => st.players[side];
+const isBot = (side) => !!P(side).bot;
+function save() { if (st) store(SAVE, st); }
+// ---------- title ----------
+function renderTitle() {
+  screen = 'title'; clearTimeout(botTimer); clearTimeout(animTimer); anim = null; thinking = false; closeLayer();
+  const saved = load(SAVE), canCont = saved && saved.v === 1 && !saved.over;
+  const bot = setup.mode === 'bot';
+  app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" id="help">How to play</button></div>
+  <div style="flex:1;overflow-y:auto"><div class="hero"><img src="icon.png" alt=""><h1>Reversi</h1><p>Trap discs, flip them, own the board.</p></div>
+  ${canCont ? (() => { const [x, o] = RV.count(saved.board); return `<div class="cont"><div class="t"><b>Game in progress</b><span>${esc(saved.players[1].name)} ${x} · ${esc(saved.players[2].name)} ${o}</span></div><button class="btn pri sm" id="contBtn" style="flex:none">Continue</button></div>`; })() : ''}
+  <div class="sec">
+    <div class="opt"><div>Opponent</div><div class="seg"><button class="${bot ? 'on' : ''}" data-mode="bot">Bot</button><button class="${bot ? '' : 'on'}" data-mode="pnp">Friend</button></div></div>
+    ${bot ? `<div class="opt"><div>Bot<small>${{ easy: 'Grabs what looks good right now', normal: 'Looks a couple of moves ahead', hard: 'Thinks deep and plays the endgame perfectly' }[setup.level]}</small></div><div class="seg">${Object.keys(LEVEL).map((k) => `<button class="${setup.level === k ? 'on' : ''}" data-lv="${k}">${LEVEL[k]}</button>`).join('')}</div></div>
+    <div class="opt"><div>You play<small>Black moves first</small></div><div class="seg">${['black', 'white', 'random'].map((k) => `<button class="${setup.color === k ? 'on' : ''}" data-col="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
+    <div class="opt"><div>Your name</div><input id="n1" value="${esc(setup.n1)}" maxlength="12" autocomplete="off" spellcheck="false"></div>`
+    : `<div class="opt"><div>Black<small>moves first</small></div><input id="n1" value="${esc(setup.n1)}" maxlength="12" autocomplete="off" spellcheck="false"></div><div class="opt"><div>White</div><input id="n2" value="${esc(setup.n2)}" maxlength="12" autocomplete="off" spellcheck="false"></div>`}
+    <div class="opt"><div>Show legal moves</div><div class="seg"><button class="${prefs.hints ? 'on' : ''}" data-h="1">On</button><button class="${prefs.hints ? '' : 'on'}" data-h="0">Off</button></div></div>
+  </div><div style="height:14px"></div></div>
+  <div class="foot"><button class="btn pri" id="startBtn" style="flex:none">${canCont ? 'New game' : 'Start'}</button></div>`;
+  app.querySelectorAll('input').forEach((el) => el.addEventListener('input', () => { setup[el.id] = el.value; store(SETUP, setup); }));
+  app.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return; ac();
+    if (b.dataset.mode) setup.mode = b.dataset.mode;
+    else if (b.dataset.lv) setup.level = b.dataset.lv;
+    else if (b.dataset.col) setup.color = b.dataset.col;
+    else if (b.dataset.h) { prefs.hints = b.dataset.h === '1'; store(PREFS, prefs); }
+    else if (b.id === 'help') return openHelp();
+    else if (b.id === 'contBtn') { st = saved; return enterGame(); }
+    else if (b.id === 'startBtn') { if (canCont) return confirmBox('Start a new game?', 'The current one will be lost.', 'New game', startGame); return startGame(); }
+    else return;
+    store(SETUP, setup); renderTitle();
+  };
+}
+function startGame() {
+  const n1 = (setup.n1 || '').trim() || 'Player 1';
+  let players;
+  if (setup.mode === 'bot') {
+    const me = setup.color === 'random' ? (Math.random() < 0.5 ? 1 : 2) : setup.color === 'black' ? 1 : 2;
+    const botP = { name: LEVEL[setup.level] + ' bot', bot: true, level: setup.level };
+    players = me === 1 ? [null, { name: n1 }, botP] : [null, botP, { name: n1 }];
+  } else { let n2 = (setup.n2 || '').trim() || 'Player 2'; if (n2 === n1) n2 += ' 2'; players = [null, { name: n1 }, { name: n2 }]; }
+  st = RV.newGame(players); overShown = false; save(); enterGame();
+}
+function enterGame() { clearTimeout(animTimer); clearTimeout(botTimer); thinking = false; screen = 'game'; app.onclick = null; anim = null; overShown = !!st.over; render(); schedule(); }
+// ---------- game ----------
+function size() { const W = Math.min(innerWidth, 560), H = innerHeight; app.style.setProperty('--bs', Math.max(240, Math.min(W - 20, 460, H - 44 - 64 - 52 - 74 - 16)) + 'px'); }
+addEventListener('resize', () => { if (screen === 'game') render(); });
+function humanTurn() { return !st.over && !isBot(st.turn) && !thinking && !anim; }
+function render() {
+  if (screen !== 'game') return;
+  size();
+  const [x, o] = RV.count(st.board);
+  const legal = humanTurn() && prefs.hints ? new Set(RV.moves(st.board, st.turn)) : new Set();
+  const flips = anim ? new Set(anim.flips) : new Set();
+  let status;
+  if (st.over) { const r = RV.result(st); status = r.winner ? `<b>${esc(P(r.winner).name)}</b> wins ${Math.max(x, o)}–${Math.min(x, o)}` : `<b>Draw</b>, ${x}–${o}`; }
+  else if (thinking) status = `${esc(P(st.turn).name)} is thinking…`;
+  else if (isBot(st.turn)) status = `${esc(P(st.turn).name)} to move`;
+  else status = `<b>${esc(P(st.turn).name)}</b>, your move (${COL[st.turn].toLowerCase()})${st.last != null ? ` · last: ${RV.name(st.last)}` : ''}`;
+  app.innerHTML = `<div class="top"><button class="iconbtn" id="menuBtn" style="font-size:22px" aria-label="Menu">☰</button><div class="ttl">${st.history.length} moves · ${64 - x - o} empty</div><button class="iconbtn" id="helpBtn" aria-label="Help">?</button></div>
+    <div class="scores">${[1, 2].map((s) => `<div class="sc ${!st.over && st.turn === s ? 'on' : ''}"><span class="chip ${s === 1 ? 'b' : 'w'}"></span><span class="nm">${esc(P(s).name)}<small>${COL[s]}${P(s).bot ? ' · ' + LEVEL[P(s).level] : ''}</small></span><span class="n">${s === 1 ? x : o}</span></div>`).join('')}</div>
+    <div class="bwrap"><div class="board" id="board">${st.board.map((v, i) => `<button class="sq ${st.last === i ? 'lastm' : ''}" data-i="${i}" aria-label="${RV.name(i)}">${v ? `<span class="d ${v === 1 ? 'b' : 'w'} ${flips.has(i) ? 'flip' : anim && anim.at === i ? 'drop' : ''}"></span>` : legal.has(i) ? '<span class="hint"></span>' : ''}</button>`).join('')}</div></div>
+    <div class="status">${status}</div>
+    <div id="bar">${st.over ? `<div class="row"><button class="btn" data-a="menu">Menu</button><button class="btn pri" data-a="again">Rematch</button></div>` : `<div class="row"><button class="btn sm" data-a="undo" ${canUndo() ? '' : 'disabled'}>↶ Undo</button><button class="btn sm" data-a="hint" ${humanTurn() ? '' : 'disabled'}>💡 Best move</button></div>`}</div>`;
+  $('#menuBtn').onclick = openMenu; $('#helpBtn').onclick = openHelp;
+  app.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b || !b.isConnected) return; ac();
+    if (b.dataset.i != null) { if (!humanTurn()) return; return move(+b.dataset.i); }
+    const a = b.dataset.a;
+    if (a === 'undo') return doUndo();
+    if (a === 'hint') return showBest();
+    if (a === 'again') return rematch();
+    if (a === 'menu') { save(); return renderTitle(); }
+  };
+}
+function canUndo() { if (thinking || anim || !st.history.length) return false; if (st.players[1].bot || st.players[2].bot) { const me = st.players[1].bot ? 2 : 1; return st.history.some((h) => h.turn === me); } return true; }
+function doUndo() {
+  if (!canUndo()) return;
+  clearTimeout(botTimer);
+  if (st.players[1].bot || st.players[2].bot) { const me = st.players[1].bot ? 2 : 1; do RV.undo(st, 1); while (st.history.length && st.turn !== me); }
+  else RV.undo(st, 1);
+  overShown = false; save(); render(); schedule();
+}
+function showBest() {
+  if (!humanTurn()) return;
+  const m = RV.botMove(st.board, st.turn, 'hard', Math.random, 500);
+  const sq = $(`[data-i="${m}"]`); if (!sq) return;
+  sq.innerHTML = '<span class="hint best"></span>'; toast(`Best move: ${RV.name(m)}`, 1500);
+}
+function move(i) {
+  const side = st.turn;
+  const r = RV.play(st, i); if (!r.ok) { if (prefs.hints) toast('Not a legal move. Pick a dot.'); else toast('You must flip at least one disc.'); return; }
+  sfx('place', r.flips.length); save();
+  clearTimeout(animTimer); const tok = anim = { at: i, flips: r.flips }; render();
+  animTimer = setTimeout(() => { if (anim !== tok) return; anim = null; afterMove(); }, 420);
+}
+function afterMove() {
+  if (st.passed) { const who = st.passed; sfx('pass'); toast(`${P(who).name} has no move and passes.`, 2400); }
+  render();
+  if (st.over && !overShown) { overShown = true; setTimeout(showOver, 500); return; }
+  schedule();
+}
+function schedule() {
+  clearTimeout(botTimer);
+  if (screen !== 'game' || st.over || !isBot(st.turn) || anim) return;
+  botTimer = setTimeout(() => {
+    if (screen !== 'game' || st.over || !isBot(st.turn)) return;
+    thinking = true; render();
+    // let the "thinking" label paint before searching
+    setTimeout(() => {
+      const lv = P(st.turn).level;
+      const m = RV.botMove(st.board, st.turn, lv, Math.random, lv === 'hard' ? 800 : 300);
+      thinking = false;
+      if (screen !== 'game' || m == null) { render(); return; }
+      move(m);
+    }, 30);
+  }, 380);
+}
+function showOver() {
+  const r = RV.result(st), [x, o] = [r.black, r.white];
+  const human = st.players[1].bot ? 2 : st.players[2].bot ? 1 : 0;
+  sfx(human && r.winner && r.winner !== human ? 'lose' : 'win');
+  const title = !r.winner ? 'It’s a draw!' : human ? (r.winner === human ? 'You win! 🎉' : `${esc(P(r.winner).name)} wins`) : `${esc(P(r.winner).name)} wins! 🎉`;
+  openLayer(`<div class="modal"><h3 style="text-align:center">${title}</h3><div class="final"><span><span class="chip b"></span>${x}</span><span class="dim" style="font-size:20px">–</span><span><span class="chip w"></span>${o}</span></div>
+    <div class="row"><button class="btn" data-o="look">See board</button><button class="btn pri" data-o="again">Rematch</button></div></div>`, (e) => {
+    const b = e.target.closest('[data-o]'); if (!b) return; closeLayer(); if (b.dataset.o === 'again') rematch();
+  });
+}
+function rematch() {
+  // same players, colours swapped
+  const p1 = st.players[1], p2 = st.players[2];
+  st = RV.newGame([null, p2, p1]); overShown = false; save(); closeLayer(); enterGame();
+}
+// ---------- layers ----------
+function openLayer(html, onclick) { layer.className = 'on'; layer.innerHTML = `<div class="scrim"></div>${html}`; layer.onclick = (e) => { if (e.target.classList.contains('scrim')) { closeLayer(); return; } onclick && onclick(e); }; }
+function closeLayer() { layer.className = ''; layer.innerHTML = ''; }
+function confirmBox(title, text, yes, fn) { openLayer(`<div class="modal"><h3>${esc(title)}</h3><p>${text}</p><div class="row"><button class="btn" data-c="no">Cancel</button><button class="btn pri" data-c="yes">${esc(yes)}</button></div></div>`, (e) => { const b = e.target.closest('[data-c]'); if (!b) return; closeLayer(); if (b.dataset.c === 'yes') fn(); }); }
+function openMenu() {
+  openLayer(`<div class="modal menu"><h3>Menu</h3><button class="btn" data-m="resume">▶ Resume</button><button class="btn" data-m="help">❔ How to play</button>
+    <button class="btn" data-m="hints">${prefs.hints ? '⚪ Legal moves shown' : '⚪ Legal moves hidden'}</button><button class="btn" data-m="sound">${prefs.sound ? '🔊 Sound on' : '🔇 Sound off'}</button>
+    <button class="btn" data-m="restart">🔄 Restart this game</button><button class="btn" data-m="quit">🏠 Main menu (saved)</button></div>`, (e) => {
+    const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
+    if (m === 'resume') return closeLayer(); if (m === 'help') return openHelp();
+    if (m === 'hints') { prefs.hints = !prefs.hints; store(PREFS, prefs); closeLayer(); render(); return openMenu(); }
+    if (m === 'sound') { prefs.sound = !prefs.sound; store(PREFS, prefs); closeLayer(); return openMenu(); }
+    if (m === 'restart') { closeLayer(); return confirmBox('Restart?', 'Same players and colours, fresh board.', 'Restart', () => { clearTimeout(botTimer); thinking = false; st = RV.newGame(st.players); overShown = false; save(); enterGame(); }); }
+    if (m === 'quit') { closeLayer(); save(); renderTitle(); }
+  });
+}
+function openHelp() {
+  openLayer(`<div class="modal help"><h3>How to play</h3>
+  <p>Place a disc so that it <b>traps</b> a straight line (across, down or diagonal) of the other colour between your new disc and one you already have. Every trapped disc flips to your colour.</p>
+  <p>Every move must flip at least one disc; the dots show where you can play. If you have no move you pass. The game ends when neither side can move, and the most discs wins.</p>
+  <p>Tip: corners can never be flipped. The squares right next to an empty corner usually hand it to your opponent.</p>
+  <button class="btn" style="width:100%;flex:none" data-x>Got it</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
+}
+renderTitle();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));
+</script>
+</body>
+</html>

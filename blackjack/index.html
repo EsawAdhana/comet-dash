@@ -297,6 +297,7 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 let prefs = Object.assign({ sound: true, speed: 'normal', hint: false }, load(PREFS) || {});
+let animGen = 0, dshow = null;
 let st = null, screen = 'title', busy = false, botTimer = null, layerKind = null, betAmt = 0, betFor = null, seen = new Set(), seenRound = -1;
 const app = $('#app'), layer = $('#layer');
 let AC = null;
@@ -316,6 +317,7 @@ let setup = load(SETUP) || defaultSetup();
 if (!setup.players || !setup.players.length) setup = defaultSetup();
 setup.opts = Object.assign({}, BJ.DEFAULT_OPTS, setup.opts || {});
 function renderTitle() {
+  animGen++; dshow = null; busy = false;
   app.className = ''; screen = 'title'; clearTimeout(botTimer); closeLayer();
   const saved = load(SAVE), canCont = saved && saved.v === 1;
   const P = setup.players, O = setup.opts;
@@ -355,6 +357,7 @@ function startGame() {
 }
 function save() { if (st) store(SAVE, st); }
 function enterGame() {
+  animGen++; dshow = null; busy = false;
   screen = 'game';
   app.innerHTML = `<div class="top"><button class="iconbtn" id="menuBtn" style="font-size:22px" aria-label="Menu">☰</button><div class="ttl" id="ttl"></div><button class="iconbtn" id="lbBtn" style="font-size:18px" aria-label="Leaderboard">🏆</button></div>
     <div id="dealer"></div><div id="seats"></div><div id="panel"></div>`;
@@ -370,13 +373,13 @@ function render() {
   const prev = seen; seen = new Set(cardKeys());
   const cls = (key) => (prev.has(key) ? '' : 'in');
   // dealer
-  const D = st.dealer, hid = st.hole && D.length === 2;
+  const D = dshow ? dshow.cards : st.dealer, hid = (dshow ? dshow.hole : st.hole) && D.length === 2;
   const dt = BJ.total(hid ? [D[0]] : D);
   $('#dealer').innerHTML = `<div class="lbl">DEALER</div><div class="cards">${D.length ? D.map((c, i) => (i === 1 && hid ? cardHTML('back', cls('d1h')) : cardHTML(c, i === 1 && prev.has('d1h') ? '' : cls('d' + i)))).join('') : '<div class="dim" style="height:78px;display:flex;align-items:center">Place your bets</div>'}</div>${D.length ? `<span class="tot ${!hid && dt.t > 21 ? 'bust' : !hid && BJ.isBJ(D) ? 'bj' : ''}">${hid ? dt.t : BJ.isBJ(D) ? 'Blackjack' : dt.t > 21 ? 'Bust ' + dt.t : dt.t}</span>` : ''}`;
   // seats
   const T = st.turn;
   $('#seats').innerHTML = st.players.map((P, i) => {
-    const hands = P.hands.map((H, h) => { const t = BJ.total(H.cards), bj = BJ.isBJ(H.cards) && !H.split; return `<div class="hand ${T && T.p === i && T.h === h ? 'cur' : ''}"><div class="cards">${H.cards.map((c, j) => cardHTML(c, cls(i + ':' + h + ':' + j + ':' + c))).join('')}</div><div class="meta"><span class="tot ${t.t > 21 ? 'bust' : bj ? 'bj' : ''}">${bj ? 'BJ' : t.t > 21 ? 'Bust' : (t.soft && t.t < 21 ? 'soft ' : '') + t.t}</span><span class="chipb"><span class="chip"></span>${fmt(H.bet)}${H.doubled ? ' ×2' : ''}</span>${H.result ? `<span class="res ${H.result}">${{ win: '+' + fmt(H.pay - H.bet), blackjack: 'BJ +' + fmt(H.pay - H.bet), push: 'Push', lose: '−' + fmt(H.bet), bust: '−' + fmt(H.bet), surrender: 'Surrender −' + fmt(H.bet / 2) }[H.result]}</span>` : ''}</div></div>`; }).join('');
+    const hands = P.hands.map((H, h) => { const t = BJ.total(H.cards), bj = BJ.isBJ(H.cards) && !H.split; return `<div class="hand ${T && T.p === i && T.h === h ? 'cur' : ''}"><div class="cards">${H.cards.map((c, j) => cardHTML(c, cls(i + ':' + h + ':' + j + ':' + c))).join('')}</div><div class="meta"><span class="tot ${t.t > 21 ? 'bust' : bj ? 'bj' : ''}">${bj ? 'BJ' : t.t > 21 ? 'Bust' : (t.soft && t.t < 21 ? 'soft ' : '') + t.t}</span><span class="chipb"><span class="chip"></span>${fmt(H.bet)}${H.doubled ? ' ×2' : ''}</span>${H.result && !dshow ? `<span class="res ${H.result}">${{ win: '+' + fmt(H.pay - H.bet), blackjack: 'BJ +' + fmt(H.pay - H.bet), push: 'Push', lose: '−' + fmt(H.bet), bust: '−' + fmt(H.bet), surrender: 'Surrender −' + fmt(H.bet / 2) }[H.result]}</span>` : ''}</div></div>`; }).join('');
     const turn = (T && T.p === i) || (st.phase === 'bet' && BJ.betting(st)[0] === P) || (st.phase === 'insurance' && insQ() === P);
     return `<div class="seat ${turn ? 'turn' : ''}" style="--pc:${P.color}"><div class="hd"><span class="av">${esc(P.name[0].toUpperCase())}</span><span class="nm">${esc(P.name)}${P.bot ? ' 🤖' : ''}</span>${P.ins ? `<span class="chipb dim">ins ${fmt(P.ins)}</span>` : ''}${st.phase === 'bet' && P.bet ? `<span class="chipb"><span class="chip"></span>${fmt(P.bet)}</span>` : ''}<span class="bk">${fmt(P.bank)}</span></div>${hands ? `<div class="hands">${hands}</div>` : st.phase !== 'bet' ? '<div class="dim" style="font-size:12.5px;margin-top:3px">sitting out</div>' : ''}</div>`;
   }).join('');
@@ -449,16 +452,16 @@ async function doPlay(p, a) {
   render(); afterStep();
 }
 async function afterDeal() {
-  // dealer reveal and drawing are already resolved in the state; show them step by step
+  // dealer reveal and drawing are already resolved in the state; show them step by step on a display copy
   if (st.phase === 'dealer' || st.phase === 'settle') {
-    busy = true;
-    const full = st.dealer.slice(), keepHole = st.hole;
+    const gen = ++animGen; busy = true;
+    const full = st.dealer.slice();
     if (speed() && full.length >= 2) {
-      st.dealer = full.slice(0, 2); st.hole = true; render(); await wait(350 * speed());
-      st.hole = false; render(); sfx('card'); await wait(550 * speed());
-      for (let k = 3; k <= full.length; k++) { st.dealer = full.slice(0, k); render(); sfx('card'); await wait(520 * speed()); }
+      dshow = { cards: full.slice(0, 2), hole: true }; render(); await wait(350 * speed()); if (gen !== animGen) return;
+      dshow = { cards: full.slice(0, 2), hole: false }; render(); sfx('card'); await wait(550 * speed()); if (gen !== animGen) return;
+      for (let k = 3; k <= full.length; k++) { dshow = { cards: full.slice(0, k), hole: false }; render(); sfx('card'); await wait(520 * speed()); if (gen !== animGen) return; }
     }
-    st.dealer = full; st.hole = keepHole; busy = false;
+    dshow = null; busy = false;
     const anyWin = st.players.some((P) => P.hands.some((H) => H.result === 'win' || H.result === 'blackjack'));
     sfx(st.players.some((P) => P.hands.some((H) => H.result === 'blackjack')) ? 'bj' : anyWin ? 'win' : 'lose');
   } else if (st.phase === 'play' || st.phase === 'insurance') { for (let i = 0; i < 3; i++) setTimeout(() => sfx('card'), i * 90); }
