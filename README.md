@@ -4,7 +4,7 @@ All the games in one place: **https://esawadhana.github.io/comet-dash/games/**
 
 Add that page to your Home Screen once (Share → Add to Home Screen) and open it once while online. Every game is then saved on the phone and works with no signal. Each game has an "All games" link back to the hub.
 
-Names: a game that copies a branded game is called "<that game> Dupe" (Monopoly Dupe, Catan Dupe, Uno Dupe, Yahtzee Dupe, Connect 4 Dupe, Othello Dupe, Codenames Dupe, Heads Up Dupe); a classic with no owner keeps its plain name (Chess, Checkers, Poker, Blackjack, Hearts, Spades, Battleship, Mancala, Farkle, Liar's Dice, Dots & Boxes, Imposter). Use the same name on the hub, the game's title screen, its `<title>`, `apple-mobile-web-app-title` and `manifest.json`. Folder names and save keys keep the old names (`tycoon/`, `hexlands/`, `tycoon-save-v1`…) so links and saved games keep working.
+Names: a game that copies a branded game is called "<that game> Dupe" (Monopoly Dupe, Catan Dupe, Uno Dupe, Yahtzee Dupe, Connect 4 Dupe, Othello Dupe, Codenames Dupe, Heads Up Dupe); a classic with no owner keeps its plain name (Chess, Checkers, Poker, Blackjack, Hearts, Spades, Battleship, Mancala, Farkle, Liar's Dice, Dots & Boxes, Imposter, Mafia). Use the same name on the hub, the game's title screen, its `<title>`, `apple-mobile-web-app-title` and `manifest.json`. Folder names and save keys keep the old names (`tycoon/`, `hexlands/`, `tycoon-save-v1`…) so links and saved games keep working.
 
 Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in a Home Screen app there is no browser back button, so a rebuilt game page must keep it.
 
@@ -133,6 +133,12 @@ A neon arcade dodger: drag your comet, dodge rocks, chain stars.
 The forehead guessing game. Hold the phone on your forehead, screen out; friends give clues; **tip down** for correct, **tip up** to pass (or play by tapping). 13 decks (Animals, Food, Act It Out, Around Asia, Movies & TV, Characters and more, about 900 words) plus decks you type yourself, 60/90/120-second rounds, optional players with turns and a running score, and no repeats until you've seen a whole deck. Works with rotation lock on (the card turns itself); on iPhone it asks once for motion access.
 
 **Play:** https://esawadhana.github.io/comet-dash/headsup/
+
+## Mafia
+
+The secret-roles party game for 5 to 16 players with one phone and no narrator. Roles are handed out with press-and-hold privacy; every night the phone goes round and **everyone** picks someone (Mafia a victim, Doctor someone to protect, Detective someone to check, Villagers a harmless guess), each with the same number of screens so nobody can tell who has a power. Mornings announce who died, days have a discussion timer and a vote. Options: Mafia count (auto by group size), Doctor, Detective, and whether the dead reveal their role.
+
+**Play:** https://esawadhana.github.io/comet-dash/mafia/
 
 ## Imposter
 
