@@ -1,13 +1,12 @@
 // Hexlands offline cache. Always asks the network first (bypassing the browser's HTTP cache) so updates arrive,
 // and falls back to the saved copy when offline or the network is very slow.
-const C = 'hexlands-v15';
+const C = 'hexlands-v16';
 const FILES = ['./', './index.html', './manifest.json', './icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(C).then((c) => Promise.all(FILES.map((f) => fetch(new Request(f, { cache: 'reload' })).then((r) => r.ok && c.put(f, r)).catch(() => {})))));
   self.skipWaiting();
 });
-// Cache Storage is shared by every game on this site: only delete Hexlands' own old caches.
-self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('hexlands-') && k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
