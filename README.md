@@ -4,6 +4,8 @@ All the games in one place: **https://esawadhana.github.io/comet-dash/games/**
 
 Add that page to your Home Screen once (Share → Add to Home Screen) and open it once while online. Every game is then saved on the phone and works with no signal. Each game has an "All games" link back to the hub.
 
+Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in a Home Screen app there is no browser back button, so a rebuilt game page must keep it.
+
 Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`.
 
 ## Four in a Row
