@@ -8,6 +8,12 @@ Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in 
 
 Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`.
 
+## Dots and Boxes
+
+2–4 players on one phone (any can be a bot), boards from 3×3 to 6×6, two-tap line drawing so you never misdraw (one-tap available), undo.
+
+**Play:** https://esawadhana.github.io/comet-dash/dots/
+
 ## Hearts
 
 Classic Hearts for four: pass left/right/across/hold, 2♣ leads, no points on the first trick, hearts must be broken, queen of spades 13, shooting the moon. Any seats can be bots; private pass-and-play for humans. Play to 50 or 100.

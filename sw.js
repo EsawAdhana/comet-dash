@@ -2,7 +2,7 @@
 // Network-first with a 3s timeout so updates arrive when online; cache fallback when offline.
 // Cache Storage is shared by every page on esawadhana.github.io, so only ever delete caches
 // that start with this file's own prefix ('games-').
-const C = 'games-v9';
+const C = 'games-v10';
 const FILES = [
   './games/', './games/manifest.json', './games/icon.png', './games/comet.png',
   './', './mqtt.min.js',
@@ -14,6 +14,7 @@ const FILES = [
   './lastcard/', './lastcard/manifest.json', './lastcard/icon.png',
   './spymaster/', './spymaster/manifest.json', './spymaster/icon.png',
   './hearts/', './hearts/manifest.json', './hearts/icon.png',
+  './dots/', './dots/manifest.json', './dots/icon.png',
   './hexlands/', './hexlands/manifest.json', './hexlands/icon.png',
   './imposter/', './imposter/manifest.json', './imposter/icon.png',
   './fonts/fredoka-500.woff2', './fonts/fredoka-600.woff2', './fonts/fredoka-700.woff2',
