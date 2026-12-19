@@ -94,7 +94,7 @@ svg{display:block}
 #dice.gone{opacity:0}
 #dice.seven .die{background:linear-gradient(145deg,#fff1ee,#f3cfc8)}
 
-#toasts{position:absolute;top:6px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:5}
+#toasts{position:absolute;top:44px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:5}
 .toast{display:flex;align-items:center;gap:7px;background:rgba(9,22,36,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:6px 13px 6px 8px;font-size:13.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:tin .35s cubic-bezier(.2,1.4,.4,1);transition:opacity .45s,transform .45s}
 .toast svg{width:20px;height:20px}
 .toast .ics{display:flex}
@@ -278,6 +278,26 @@ svg{display:block}
 .lt .ok{color:var(--good)}.lt .no{color:var(--bad)}
 .lt .big{font-size:30px;font-weight:900}
 .lt p{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.45}
+#linkPill{position:absolute;left:10px;top:8px;z-index:6;display:none;align-items:center;gap:6px;height:30px;padding:0 11px 0 9px;border-radius:999px;background:rgba(9,22,36,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);font-size:12.5px;font-weight:700;max-width:70%}
+#linkPill .ld{width:9px;height:9px;border-radius:50%;background:#7f93a7;flex:none}
+#linkPill.ok .ld{background:#6fd38f;box-shadow:0 0 8px #6fd38f}
+#linkPill.tx .ld{background:#f5c451;box-shadow:0 0 8px #f5c451;animation:th .6s infinite}
+#linkPill.warn{border-color:rgba(245,196,81,.6)}#linkPill.warn .ld{background:#f5c451}
+#linkPill.bad{border-color:rgba(255,122,107,.7)}#linkPill.bad .ld{background:#ff7a6b}
+#linkPill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seatrow{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)}
+.seatrow:last-child{border-bottom:0}
+.seatrow .crest{width:28px;height:28px;font-size:12px}
+.seatrow b{flex:1}
+.chip{font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--ink2)}
+.chip.ok{background:rgba(111,211,143,.18);color:var(--good)}
+.chip.wait{background:rgba(245,196,81,.15);color:var(--gold)}
+.lt input.nm{flex:1;min-width:0;height:38px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);padding:0 10px;font-size:16px;font-weight:700;outline:none}
+.lt .seg.sm{width:150px;flex:none}.lt .seg.sm button{height:32px;font-size:12px}
+.pick-seat{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.pick-seat button{height:52px;border-radius:14px;background:var(--glass);border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 14px;font-weight:800;font-size:15px}
+.pick-seat button:disabled{opacity:.35}
+.pick-seat button .crest{width:28px;height:28px}
 .fly{position:fixed;left:0;top:0;width:34px;height:42px;margin:-21px 0 0 -17px;border-radius:8px;background:var(--cg);display:grid;place-items:center;z-index:15;pointer-events:none;box-shadow:0 6px 14px rgba(0,0,0,.4);transition:transform .75s cubic-bezier(.5,0,.3,1),opacity .2s}
 .fly svg{width:22px;height:22px}
 </style>
@@ -287,6 +307,7 @@ svg{display:block}
   <div id="top"><div id="players"></div><button id="menuBtn" aria-label="Menu"></button></div>
   <div id="stage">
     <svg id="board" viewBox="-276 -262 552 524" preserveAspectRatio="xMidYMid meet"><g id="gStatic"></g><g id="gDyn"></g><g id="robber"></g><g id="gTgt"></g></svg>
+    <button id="linkPill"><i class="ld"></i><span id="linkTxt"></span></button>
     <div id="toasts"></div>
     <div id="feed"></div>
     <div id="dice"></div>
@@ -780,6 +801,8 @@ if (typeof window !== 'undefined') window.Engine = Engine;
 const E = (typeof module !== 'undefined') ? require('./engine.js') : window.Engine;
 const { pips, sum, COST } = E;
 const VPVAL = 10;
+// deterministic per-game randomness for Casual bots, so every phone in a sound game computes identical bot moves
+function arand(s) { s.aiSeed = ((s.aiSeed ?? (s.seed | 0)) * 1103515245 + 12345) & 0x7fffffff; return s.aiSeed / 0x7fffffff; }
 
 function boardPips(s) {
   if (s._bp) return s._bp;
@@ -932,7 +955,7 @@ function chooseGoal(s, p) {
     g.plan = pl;
     g.ready = pl.missing === 0;
     g.score = g.gain - pl.trades.length * 1.2 - pl.missing * 2.2;
-    if (P.level === 'casual') { g.score += Math.random() * 6; g.gain += Math.random() * 5; }
+    if (P.level === 'casual') { g.score += arand(s) * 6; g.gain += arand(s) * 5; }
   });
   const primary = gs.reduce((a, b) => (b.gain - missingFor(P.hand, b.cost) * 2 > a.gain - missingFor(P.hand, a.cost) * 2 ? b : a));
   const ready = gs.filter((g) => g.ready).sort((a, b) => b.score - a.score);
@@ -953,7 +976,7 @@ function handUtility(s, p, hand) {
   gs.forEach((g) => {
     const tot = sum(g.cost);
     const m = missingFor(hand, g.cost);
-    best = Math.max(best, g.gain * Math.pow(1 - m / tot, 2));
+    const f = 1 - m / tot; best = Math.max(best, g.gain * f * f);
   });
   const w = weights(s, p);
   return best + hand.reduce((a, c, r) => a + c * w[r] * 0.35, 0) - Math.max(0, sum(hand) - 7) * 0.6;
@@ -1043,7 +1066,7 @@ function setupSettlement(s, p) {
     let room = 0;
     s.verts[v].adj.forEach((a) => s.verts[a].adj.forEach((b) => { if (b !== v && E.vertexFree(s, b)) room = Math.max(room, spotValue(s, p, b, prod, w)); }));
     val += room * 0.12;
-    if (s.players[p].level === 'casual') val += Math.random() * 7;
+    if (s.players[p].level === 'casual') val += arand(s) * 7;
     if (val > bv) { bv = val; best = v; }
   });
   return best;
@@ -1195,8 +1218,219 @@ if (typeof module !== 'undefined') module.exports = AI; else window.AI = AI;
 
 </script>
 <script>
+// ===== Sound multiplayer: deterministic lockstep over a slow, lossy broadcast channel =====
+// Every phone runs the same engine from the same seed. Only human decisions travel (2-12 chars each).
+// Bots are computed locally on every phone. Frames carry a checksum; batches carry a state hash.
+(function () {
+const E = (typeof module !== 'undefined') ? require('./engine.js') : window.Engine;
+const AI = (typeof module !== 'undefined') ? require('./ai.js') : window.AI;
+const B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
+const b36 = (n, w) => { let s = ''; for (let i = 0; i < w; i++) { s = B36[n % 36] + s; n = Math.floor(n / 36); } return s; };
+const un36 = (s) => { let n = 0; for (const c of s) { const v = B36.indexOf(c); if (v < 0) return NaN; n = n * 36 + v; } return n; };
+function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+const crc2 = (body) => b36(fnv(body) % 1296, 2);
+const ACK_SLOT = 1500; // one ack chirp (~1.15 s) plus a gap
+
+// ---------- actions ----------
+const LEN = { r: 1, s: 3, c: 3, d: 3, b: 1, k: 1, o: 4, y: 3, m: 2, g: 1, t: 3, T: 12, O: 12, Y: 1, N: 1, X: 6, e: 1 };
+const cnt5 = (a) => a.map((n) => B36[Math.min(35, n)]).join('');
+const un5 = (s) => [...s].map((c) => B36.indexOf(c));
+const A = {
+  roll: () => 'r', settle: (v) => 's' + b36(v, 2), city: (v) => 'c' + b36(v, 2), road: (e) => 'd' + b36(e, 2), buy: () => 'b',
+  knight: () => 'k', robber: (h, victim) => 'o' + b36(h, 2) + (victim >= 0 ? victim : '-'), yop: (a, b) => 'y' + a + b, mono: (r) => 'm' + r,
+  roadBuilding: () => 'g', bank: (g, w) => 't' + g + w, botTrade: (q, give, get) => 'T' + q + cnt5(give) + cnt5(get),
+  offer: (q, give, get) => 'O' + q + cnt5(give) + cnt5(get), accept: () => 'Y', decline: () => 'N', discard: (c) => 'X' + cnt5(c), end: () => 'e',
+};
+function splitActs(payload) {
+  const out = []; let i = 0;
+  while (i < payload.length) { const L = LEN[payload[i]]; if (!L || i + L > payload.length) return null; out.push(payload.slice(i, i + L)); i += L; }
+  return out;
+}
+// Applies one human decision. Returns extra info for the UI (e.g. the dev card drawn, trade outcome).
+function applyAction(s, a, p) {
+  const k = a[0];
+  switch (k) {
+    case 'r': return E.roll(s, p);
+    case 's': return E.placeSettlement(s, p, un36(a.slice(1)));
+    case 'c': return E.buildCity(s, p, un36(a.slice(1)));
+    case 'd': return E.placeRoad(s, p, un36(a.slice(1)));
+    case 'b': return E.buyDev(s, p);
+    case 'k': return E.playKnight(s, p);
+    case 'o': return E.moveRobber(s, p, un36(a.slice(1, 3)), a[3] === '-' ? -1 : +a[3]);
+    case 'y': return E.playYearOfPlenty(s, p, +a[1], +a[2]);
+    case 'm': return E.playMonopoly(s, p, +a[1]);
+    case 'g': return E.playRoadBuilding(s, p);
+    case 't': return E.bankTrade(s, p, +a[1], +a[2]);
+    case 'T': { const q = +a[1], g = un5(a.slice(2, 7)), w = un5(a.slice(7, 12)); const ok = s.phase === 'main' && E.canAfford(s.players[q].hand, w) && E.canAfford(s.players[p].hand, g) && AI.respondTrade(s, q, p, g, w); if (ok) E.playerTrade(s, p, q, g, w); s.tradeResult = { q, ok, give: g, get: w }; return ok; }
+    case 'O': s.offer = { from: p, to: +a[1], give: un5(a.slice(2, 7)), get: un5(a.slice(7, 12)) }; return null;
+    case 'Y': { const o = s.offer; s.offer = null; const ok = !!o && E.canAfford(s.players[o.from].hand, o.give) && E.canAfford(s.players[o.to].hand, o.get); if (ok) E.playerTrade(s, o.from, o.to, o.give, o.get); s.tradeResult = o ? { q: o.to, ok, give: o.give, get: o.get, human: true } : null; return ok; }
+    case 'N': { const o = s.offer; s.offer = null; s.tradeResult = o ? { q: o.to, ok: false, give: o.give, get: o.get, human: true } : null; return false; }
+    case 'X': return E.discard(s, p, un5(a.slice(1)));
+    case 'e': return E.endTurn(s);
+  }
+  throw new Error('bad action ' + a);
+}
+// Whose decision the game is waiting on (-1 when over). Discards are taken one at a time in seat order, bots first.
+function decider(s) {
+  if (s.phase === 'over') return -1;
+  if (s.offer) return s.offer.to;
+  if (s.phase === 'discard') { const b = s.pendingDiscard.find((i) => s.players[i].isBot); return b !== undefined ? b : s.pendingDiscard[0]; }
+  return s.cur;
+}
+function stateHash(s) {
+  const parts = [s.cur, s.phase, s.turn, s.robber, s.devDeck.length, s.longestOwner, s.armyOwner, s.rngState, s.offer ? 1 : 0];
+  s.players.forEach((P) => parts.push(P.hand.join(''), P.devs.map((d) => d.type).join(''), P.knights));
+  s.verts.forEach((v) => parts.push(v.owner < 0 ? '.' : v.owner + '' + v.type));
+  s.edges.forEach((e) => parts.push(e.owner < 0 ? '.' : e.owner));
+  return b36(fnv(parts.join('|')) % 46656, 3);
+}
+// Rebuild a game from its seed and the log of human decisions (bots replay themselves).
+function replay(cfg, log, upto = log.length) {
+  const s = E.newGame(cfg);
+  let i = 0, guard = 0;
+  while (guard++ < 100000) {
+    const d = decider(s); if (d < 0) break;
+    if (s.players[d].isBot) { AI.step(s); continue; }
+    if (i < upto && log[i].au === d) { applyAction(s, log[i].a, d); i++; continue; }
+    break;
+  }
+  return { s, applied: i };
+}
+
+// ---------- frames ----------
+// D gid(2) seq(3) au(1) payload ~ hash(3|---) crc(2)   data: human decisions starting at log index seq
+// A gid seat upto(3) crc                               ack: "I hold the log up to upto"
+// R gid seat from(3) crc                               resend request
+// I gid seed(7) n kinds level joinedMask names crc     invite (lobby)
+// J gid seat crc                                       join
+function mk(body) { return body + crc2(body); }
+function parse(f) {
+  if (f.length < 5) return null;
+  const body = f.slice(0, -2); if (crc2(body) !== f.slice(-2)) return null;
+  const t = body[0], gid = body.slice(1, 3), r = body.slice(3);
+  if (t === 'D') { const i = r.indexOf('~'); if (i < 4) return null; const acts = splitActs(r.slice(4, i)); if (!acts) return null; return { t, gid, seq: un36(r.slice(0, 3)), au: +r[3], acts, h: r.slice(i + 1, i + 4) }; }
+  if (t === 'A') return { t, gid, seat: +r[0], upto: un36(r.slice(1, 4)) };
+  if (t === 'R') return { t, gid, seat: +r[0], from: un36(r.slice(1, 4)) };
+  if (t === 'J') return { t, gid, seat: +r[0] };
+  if (t === 'I') {
+    const seed = un36(r.slice(0, 7)), n = +r[7], kinds = r.slice(8, 8 + n), level = r[8 + n] === 'c' ? 'casual' : 'strong', mask = un36(r[9 + n]), names = r.slice(10 + n).split(',');
+    if (!(n >= 2 && n <= 4) || names.length !== n) return null;
+    return { t, gid, seed, n, kinds, level, mask, names };
+  }
+  return null;
+}
+
+// ---------- session ----------
+// Protocol: silence means "fine". New moves are chirped once by the phone holding the talking stick (latest author).
+// Phones that spot a gap ask for exactly what they missed (R). The phone whose turn it now is chirps one short
+// "I'm up" (A); until it's heard, the stick-holder repeats the tail of its turn. No per-move ack storms.
+// transport: { send(text) -> Promise (resolves when done playing), heardAt }   clock: { now(), later(fn, ms) }
+class Net {
+  constructor(o) {
+    Object.assign(this, { log: [], acks: {}, sentUpTo: 0, lastRange: null, rq: [], ackQ: null, ackedLen: -1, busyUntil: 0, sending: false, reqAt: -1e9, maxSeen: 0,
+      waitingOn: -1, repeatAt: 0, repeats: 0, onEntries: null, onLobby: null, lobby: null, stats: { tx: 0, rx: 0, bad: 0 } }, o);
+    this.peers = (this.humanSeats || []).filter((x) => x !== this.seat);
+  }
+  rand() { return Math.random(); }
+  talker() { return this.log.length > 0 && this.log[this.log.length - 1].au === this.seat && this.log.length >= this.maxSeen; }
+  // --- local decisions ---
+  author(a, hash) { this.log.push({ a, au: this.seat, h: hash }); this.acks[this.seat] = this.log.length; this.repeats = 0; this.pump(); }
+  // controller tells us whose decision the game now waits on, after applying everything it can
+  setDecider(d, upToDate) {
+    if (d === this.seat && upToDate) { if (this.ackedLen !== this.log.length && this.log.length && this.log[this.log.length - 1].au !== this.seat) { this.ackedLen = this.log.length; this.ackQ = mk('A' + this.gid + this.seat + b36(this.log.length, 3)); } this.waitingOn = -1; }
+    else if (d < 0) {
+      if (this.waitingOn !== 'end') { this.waitingOn = 'end'; this.repeats = 0; this.repeatAt = this.clock.now() + 2600; }
+      // everyone confirms they saw the final move, so the winner's phone knows when to stop
+      if (upToDate && this.ackedLen !== this.log.length && this.log.length && this.log[this.log.length - 1].au !== this.seat) { this.ackedLen = this.log.length; this.ackQ = mk('A' + this.gid + this.seat + b36(this.log.length, 3)); }
+    }
+    else if (d !== this.seat) { if (this.waitingOn !== d) { this.waitingOn = d; this.repeats = 0; this.repeatAt = this.clock.now() + 2600; } }
+    this.pump();
+  }
+  synced() { if (this.waitingOn === 'end') return this.peers.every((p) => (this.acks[p] || 0) >= this.log.length); return this.waitingOn === -1 || (this.acks[this.waitingOn] || 0) >= this.log.length; }
+  seen(n) { if (n > this.maxSeen) this.maxSeen = n; if (n > this.log.length) this.requestResend(); }
+  // --- receiving ---
+  receive(text) {
+    const f = parse(text); if (!f) { this.stats.bad++; return; }
+    if (f.gid !== this.gid && f.t !== 'I') return;
+    this.stats.rx++;
+    if (f.t === 'I' || f.t === 'J') { this.onLobby && this.onLobby(f); return; }
+    if (f.t === 'A') { this.acks[f.seat] = Math.max(this.acks[f.seat] || 0, f.upto); this.seen(f.upto); this.pump(); return; }
+    if (f.t === 'R') {
+      this.seen(f.from);
+      if (this.talker() && f.from < this.log.length) { if (!this.rq.includes(f.from)) this.rq.push(f.from); this.rq.sort((a, b) => a - b); this.holdUntil = this.clock.now() + 200 + this.humanSeats.length * 1400; this.wake(this.holdUntil - this.clock.now()); }
+      return;
+    }
+    if (f.t === 'D') {
+      this.acks[f.au] = Math.max(this.acks[f.au] || 0, f.seq + f.acts.length);
+      if (f.seq > this.log.length) { this.seen(f.seq + f.acts.length); return; }
+      let added = 0;
+      f.acts.forEach((a, i) => { const idx = f.seq + i; if (idx >= this.log.length) { this.log.push({ a, au: f.au, h: i === f.acts.length - 1 && f.h !== '---' ? f.h : null }); added++; } });
+      this.acks[this.seat] = this.log.length; this.sentUpTo = Math.max(this.sentUpTo, this.log.length); // others' moves were already chirped by their author
+      this.seen(f.seq + f.acts.length);
+      if (!added && (this.waitingOn === -1 || this.waitingOn === 'end') && this.ackedLen === this.log.length) { this.ackQ = mk('A' + this.gid + this.seat + b36(this.log.length, 3)); this.pump(); } // our "I'm up" was missed
+      if (added && this.onEntries) this.onEntries();
+    }
+  }
+  requestResend() {
+    const t = this.clock.now(); if (t - this.reqAt < 3500) return; this.reqAt = t;
+    // each phone asks in its own time slot so several lagging phones don't talk over each other
+    const rank = this.humanSeats.indexOf(this.seat);
+    this.clock.later(() => { if (this.maxSeen > this.log.length) { this.rqOut = mk('R' + this.gid + this.seat + b36(this.log.length, 3)); this.pump(); } }, 200 + rank * 1400 + this.rand() * 300);
+  }
+  // --- transmitting ---
+  dataFrame(lo) {
+    const au = this.log[lo].au; let hi = lo, len = 0;
+    while (hi < this.log.length && this.log[hi].au === au && len + this.log[hi].a.length <= 40) { len += this.log[hi].a.length; hi++; }
+    const acts = this.log.slice(lo, hi), h = acts[acts.length - 1].h || '---';
+    return { frame: mk('D' + this.gid + b36(lo, 3) + au + acts.map((e) => e.a).join('') + '~' + h), lo, hi };
+  }
+  wake(ms) { const at = this.clock.now() + ms; if (this.wakeAt && this.wakeAt <= at && this.wakeAt > this.clock.now()) return; this.wakeAt = at; this.clock.later(() => { if (this.wakeAt === at) this.wakeAt = 0; this.pump(); }, ms); }
+  pump() {
+    if (this.sending || !this.peers.length) return;
+    const t = this.clock.now();
+    if (t < this.busyUntil || t - (this.transport.heardAt || -1e9) < 400) { this.wake(Math.max(this.busyUntil - t, 400 - (t - (this.transport.heardAt || -1e9))) + 20 + this.rand() * 200); return; }
+    let frame = null;
+    if (this.ackQ) { frame = this.ackQ; this.ackQ = null; }
+    else if (this.rqOut) { frame = this.rqOut; this.rqOut = null; }
+    else if (this.rq.length && this.talker() && t < (this.holdUntil || 0)) { this.wake(this.holdUntil - t + 5); return; }
+    else if (this.rq.length && this.talker()) { const from = this.rq.shift(); const d = this.dataFrame(from); frame = d.frame; if (d.hi < this.log.length) this.rq.unshift(d.hi); }
+    else if (this.talker() && this.sentUpTo < this.log.length) {
+      const d = this.dataFrame(Math.max(this.sentUpTo, this.log.findIndex((e, i) => i >= this.sentUpTo)));
+      frame = d.frame; this.sentUpTo = d.hi; this.lastRange = [d.lo, d.hi];
+      this.repeatAt = t + 3000 + this.rand() * 1500;
+    } else if (this.talker() && !this.synced() && this.repeats < 400) {
+      if (t < this.repeatAt) { this.wake(this.repeatAt - t); return; }
+      // repeat the tail of what we said (the part the waited-on phone may have missed)
+      // repeat our own latest run of moves (anything older that someone lacks, they'll ask for by gap)
+      let lo = this.log.length - 1; while (lo > 0 && this.log[lo - 1].au === this.seat) lo--;
+      const known = this.waitingOn === 'end' ? Math.min(...this.peers.map((p) => this.acks[p] || 0)) : (this.acks[this.waitingOn] || 0);
+      if (known > lo && known < this.log.length) lo = known;
+      let fr = this.dataFrame(lo); while (fr.hi < this.log.length) fr = this.dataFrame(fr.hi); // the very end, which reveals any gap
+      frame = fr.frame;
+      this.repeats++; this.repeatAt = t + Math.min(9000, 3200 + 700 * this.repeats) + this.rand() * 1800;
+    }
+    if (!frame) return;
+    this.sending = true; this.stats.tx++;
+    this.transport.send(frame).then(() => { this.sending = false; this.busyUntil = this.clock.now() + 150 + Math.floor(this.rand() * 300); this.wake(this.busyUntil - this.clock.now() + 10); });
+  }
+}
+
+// ---------- lobby helpers ----------
+const Lobby = {
+  invite(gid, seed, kinds, level, mask, names) { return mk('I' + gid + b36(seed, 7) + kinds.length + kinds + (level === 'casual' ? 'c' : 's') + B36[mask] + names.join(',')); },
+  join(gid, seat) { return mk('J' + gid + seat); },
+  newGid() { return b36(Math.floor(Math.random() * 1296), 2); },
+  newSeed() { return Math.floor(Math.random() * 2147483000); },
+};
+
+const NetLib = { A, applyAction, decider, stateHash, replay, parse, mk, Net, Lobby, splitActs, b36, un36 };
+if (typeof module !== 'undefined') module.exports = NetLib; else window.NetLib = NetLib;
+})();
+
+</script>
+<script>
 {
-const E = window.Engine, AI = window.AI;
+const E = window.Engine, AI = window.AI, NL = window.NetLib, A = NL.A;
 const { RES, COST, sum } = E;
 const SC = 50;
 const $ = (id) => document.getElementById(id);
@@ -1421,17 +1655,34 @@ function buildingSVG(v, cls) {
 }
 const robberSVG = () => `<ellipse cy="12" rx="10" ry="3.2" fill="#000" opacity=".4"/><path d="M-8.5 12 C-8.5 3 -6.5 -1 -4 -3.5 A7 7 0 1 1 4 -3.5 C6.5 -1 8.5 3 8.5 12Z" fill="#2b2d33" stroke="#0e0f12" stroke-width="1.4"/><path d="M-4 -3.5 A7 7 0 0 1 -1 -14.5 A6 6 0 0 0 -4.5 -6 C-6 -2 -7 3 -7 11 H-8.5 C-8.5 3 -6.5 -1 -4 -3.5Z" fill="#fff" opacity=".18"/><circle cx="-2.4" cy="-9" r="1" fill="#ffd27a"/><circle cx="2.4" cy="-9" r="1" fill="#ffd27a"/>`;
 
+// =============== SOUND GAME STATE ===============
+let net = null;
+const SG = { on: false, seat: -1, gid: '', cfg: null, humanSeats: [], applied: 0 };
+const caughtUp = () => !SG.on || SG.applied >= net.log.length;
+function actorNow() { return NL.decider(s); }
+// every human decision goes through here: applied locally, and chirped to the other phones in a sound game
+function doAct(code) {
+  const who = SG.on ? SG.seat : actorNow();
+  const r = NL.applyAction(s, code, who);
+  if (SG.on) { net.author(code, NL.stateHash(s)); SG.applied = net.log.length; }
+  return r;
+}
+
 // =============== HELPERS ===============
-const humans = () => s.players.filter((p) => !p.isBot).map((p) => p.id);
-const multiHuman = () => humans().length > 1;
+const humans = () => SG.on ? [SG.seat] : s.players.filter((p) => !p.isBot).map((p) => p.id);
+const multiHuman = () => !SG.on && humans().length > 1;
 function needsViewer() {
   if (!s || s.phase === 'over') return -1;
   if (s.phase === 'discard') { const h = s.pendingDiscard.find((i) => !s.players[i].isBot); return h ?? -1; }
   return s.players[s.cur].isBot ? -1 : s.cur;
 }
-function shownHand() { if (!multiHuman()) { const h = humans(); return h.length ? h[0] : -1; } return ui.viewer; }
-function save() { if (s && s.phase !== 'over') store.set(SAVE, { s }); else store.del(SAVE); }
-const humanActing = () => s && !s.players[s.cur].isBot && s.phase !== 'discard' && s.phase !== 'over';
+function shownHand() { if (SG.on) return SG.seat; if (!multiHuman()) { const h = humans(); return h.length ? h[0] : -1; } return ui.viewer; }
+function save() {
+  if (!s || s.phase === 'over') { store.del(SAVE); return; }
+  if (SG.on) store.set(SAVE, { sg: { seat: SG.seat, gid: SG.gid, cfg: SG.cfg, humanSeats: SG.humanSeats, log: net.log.map((e) => [e.a, e.au, e.h]), proto: Link.proto } });
+  else store.set(SAVE, { s });
+}
+const humanActing = () => s && s.phase !== 'discard' && s.phase !== 'over' && !s.offer && (SG.on ? s.cur === SG.seat && caughtUp() : !s.players[s.cur].isBot);
 function boardToScreen(x, y) {
   const svg = $('board'), m = svg.getScreenCTM(); if (!m) return { x: 0, y: 0 };
   const p = svg.createSVGPoint(); p.x = x; p.y = y; const qq = p.matrixTransform(m); return { x: qq.x, y: qq.y };
@@ -1520,6 +1771,12 @@ function renderHand() {
 function hintText() {
   const P = s.players[s.cur];
   if (s.phase === 'over') return `<b>${esc(s.players[s.winner].name)}</b> won the game`;
+  if (SG.on) {
+    const d = NL.decider(s);
+    if (s.offer && s.offer.from === SG.seat) return `Waiting for <b>${esc(s.players[s.offer.to].name)}</b> to answer your trade…`;
+    if (d >= 0 && d !== SG.seat && !s.players[d].isBot) return s.phase === 'discard' ? `<b>${esc(s.players[d].name)}</b> is choosing what to discard…` : s.offer ? `<b>${esc(s.players[d].name)}</b> is considering a trade…` : `<b>${esc(s.players[d].name)}</b>'s turn — watching for their moves`;
+    if (!caughtUp()) return 'Catching up on moves…';
+  }
   if (P.isBot) return `<b>${esc(P.name)}</b> is taking their turn…`;
   switch (s.phase) {
     case 'setupSettlement': return s.setupIdx < s.players.length ? 'Place your <b>first settlement</b>' : 'Place your <b>second settlement</b> — it pays out now';
@@ -1537,7 +1794,7 @@ function hintText() {
   return '';
 }
 function renderDock() {
-  setHTML($('hint'), ui.rolling ? (s.players[s.cur].isBot ? `<b>${esc(s.players[s.cur].name)}</b> is rolling…` : 'Rolling…') : hintText());
+  { const h = ui.rolling ? (s.players[s.cur].isBot ? `<b>${esc(s.players[s.cur].name)}</b> is rolling…` : 'Rolling…') : hintText(); const i = h.indexOf('<button'); setHTML($('hint'), i < 0 ? `<span>${h}</span>` : `<span>${h.slice(0, i)}</span>${h.slice(i)}`); }
   const cm = $('cancelMode'); if (cm) cm.onclick = () => { Snd.tap(); ui.mode = null; render(); };
   const P = s.players[s.cur], me = s.cur, mine = humanActing() && !ui.rolling, main = mine && s.phase === 'main';
   const can = (c) => E.canAfford(P.hand, c);
@@ -1552,7 +1809,7 @@ function renderDock() {
   if (mine && s.phase === 'roll') cta = `<button class="ab cta pulse" id="aRoll">${icon('dice', 22, 'style="color:#fff6e6"')}Roll</button>`;
   else if (main) cta = `<button class="ab cta" id="aEnd">End turn${icon('next', 20)}</button>`;
   else if (ui.rolling) cta = `<button class="ab cta" disabled>${icon('dice', 22)}Rolling…</button>`;
-  else cta = `<button class="ab cta" disabled>${s.phase === 'over' ? 'Game over' : P.isBot ? 'Waiting…' : ({ robber: 'Move robber', roadBuilding: 'Place roads', discard: 'Discarding…' }[s.phase] || 'Place pieces')}</button>`;
+  else cta = `<button class="ab cta" disabled>${s.phase === 'over' ? 'Game over' : P.isBot || (SG.on && NL.decider(s) !== SG.seat) ? 'Waiting…' : ({ robber: 'Move robber', roadBuilding: 'Place roads', discard: 'Discarding…' }[s.phase] || 'Place pieces')}</button>`;
   setHTML($('acts'),
     `<button class="ab" id="aTrade" ${main ? '' : 'disabled'}>${icon('trade', 20)}Trade</button>` +
     `<button class="ab" id="aCards" ${mine && P.devs.length && (s.phase === 'main' || s.phase === 'roll') ? '' : 'disabled'}>${icon('play', 20)}Cards${playable ? `<span class="badge">${playable}</span>` : ''}</button>` + cta);
@@ -1708,14 +1965,14 @@ function discardSheet(pid) {
     const n = sum(vals), b = $('dOk');
     b.disabled = n !== need; b.textContent = n === need ? `Discard ${need}` : n < need ? `Select ${need - n} more` : `Remove ${n - need}`;
   });
-  $('dOk').onclick = () => { E.discard(s, pid, vals.slice()); Snd.place(); closeSheet(); tick(); };
+  $('dOk').onclick = () => { doAct(A.discard(vals.slice())); Snd.place(); closeSheet(); tick(); };
 }
 function victimSheet(h) {
   const vs = E.robberVictims(s, s.cur, h);
-  if (vs.length <= 1) { E.moveRobber(s, s.cur, h, vs[0] ?? -1); Snd.place(); tick(); return; }
+  if (vs.length <= 1) { doAct(A.robber(h, vs[0] ?? -1)); Snd.place(); tick(); return; }
   sheet(`<h2>Steal a card</h2><p class="sub">Take one random card from a player on that tile.</p>
     <div class="who" style="margin-top:16px">${vs.map((v) => `<button data-v="${v}">${crest(s.players[v])}${esc(s.players[v].name)}<span style="color:var(--ink3);font-size:12px">${sum(s.players[v].hand)} cards</span></button>`).join('')}</div>`, { dismiss: false });
-  qa('button[data-v]').forEach((b) => b.onclick = () => { closeSheet(); E.moveRobber(s, s.cur, h, +b.dataset.v); Snd.steal(); tick(); });
+  qa('button[data-v]').forEach((b) => b.onclick = () => { closeSheet(); doAct(A.robber(h, +b.dataset.v)); Snd.steal(); tick(); });
 }
 const DEVINFO = [
   { ic: 'knight', t: 'Knight', d: 'Move the robber and steal a card. Play 3 to claim Largest Army.' },
@@ -1735,10 +1992,10 @@ function devSheet() {
   $('dx').onclick = () => closeSheet();
   qa('button[data-k]').forEach((b) => b.onclick = () => {
     const k = +b.dataset.k; Snd.card();
-    if (k === 0) { E.playKnight(s, me); closeSheet(); tick(); }
-    else if (k === 2) { E.playRoadBuilding(s, me); closeSheet(); tick(); }
-    else if (k === 3) pickSheet('Year of Plenty', 'Pick any 2 resources from the bank.', 2, (rs) => { E.playYearOfPlenty(s, me, rs[0], rs[1]); toast(ricon(rs[0], 20) + ricon(rs[1], 20), 'Taken from the bank'); Snd.gain(); tick(); });
-    else if (k === 4) pickSheet('Monopoly', 'Everyone hands you all of this resource.', 1, (rs) => { E.playMonopoly(s, me, rs[0]); Snd.gain(); tick(); });
+    if (k === 0) { doAct(A.knight()); closeSheet(); tick(); }
+    else if (k === 2) { doAct(A.roadBuilding()); closeSheet(); tick(); }
+    else if (k === 3) pickSheet('Year of Plenty', 'Pick any 2 resources from the bank.', 2, (rs) => { doAct(A.yop(rs[0], rs[1])); toast(ricon(rs[0], 20) + ricon(rs[1], 20), 'Taken from the bank'); Snd.gain(); tick(); });
+    else if (k === 4) pickSheet('Monopoly', 'Everyone hands you all of this resource.', 1, (rs) => { doAct(A.mono(rs[0])); Snd.gain(); tick(); });
   });
 }
 function pickSheet(title, sub, n, cb) {
@@ -1774,7 +2031,7 @@ function tradeSheet(tab = 'bank', keep) {
     qa('button[data-w]').forEach((b) => b.onclick = () => { Snd.tap(); st.w = +b.dataset.w; st.msg = ''; tradeSheet('bank', st); });
     const ok = $('bOk'); if (ok) ok.onclick = () => {
       const g = st.g, w = st.w, rr = ratios[g];
-      E.bankTrade(s, me, g, w); Snd.place(); render();
+      doAct(A.bank(g, w)); Snd.place(); render();
       tradeSheet('bank', { g: P.hand[g] >= rr ? g : -1, w: -1, give: [0, 0, 0, 0, 0], get: [0, 0, 0, 0, 0], msg: `Traded ${rr} ${RNAME[g].toLowerCase()} for 1 ${RNAME[w].toLowerCase()}`, ok: true });
     };
   } else {
@@ -1787,8 +2044,10 @@ function tradeSheet(tab = 'bank', keep) {
       const g = st.give.slice(), w = st.get.slice();
       if (Q.isBot) {
         if (!E.canAfford(Q.hand, w)) { Snd.bad(); setMsg(`${crest(Q)}${esc(Q.name)} doesn't have that`, false); return; }
-        if (AI.respondTrade(s, qi, me, g, w)) { E.playerTrade(s, me, qi, g, w); Snd.gain(); render(); tradeSheet('players', { give: [0, 0, 0, 0, 0], get: [0, 0, 0, 0, 0], msg: `${crest(Q)}${esc(Q.name)} accepted`, ok: true }); }
+        if (doAct(A.botTrade(qi, g, w))) { Snd.gain(); render(); tradeSheet('players', { give: [0, 0, 0, 0, 0], get: [0, 0, 0, 0, 0], msg: `${crest(Q)}${esc(Q.name)} accepted`, ok: true }); }
         else { Snd.bad(); setMsg(`${crest(Q)}${esc(Q.name)} declined`, false); }
+      } else if (SG.on) {
+        doAct(A.offer(qi, g, w)); closeSheet(); render(); tick();
       } else {
         const offer = `<span class="ics" style="display:flex">${g.map((n, i) => n ? ricon(i, 22).repeat(n) : '').join('')}</span><span style="opacity:.6;font-weight:600">for</span><span style="display:flex">${w.map((n, i) => n ? ricon(i, 22).repeat(n) : '').join('')}</span>`;
         sheet(`<div style="text-align:center">${crest(Q, 'width:56px;height:56px;margin:4px auto 12px;font-size:22px')}<h2>${esc(Q.name)}, accept?</h2>
@@ -1838,9 +2097,9 @@ function menuSheet() {
   qa('[data-sn]').forEach((b) => b.onclick = () => { ui.sound = b.dataset.sn === '1'; saveCfg(); Snd.init(); Snd.tap(); menuSheet(); });
   $('mRules').onclick = rulesSheet; $('mLog').onclick = logSheet;
   $('mNew').onclick = () => {
-    sheet(`<h2>Quit this game?</h2><p class="sub">This game will be lost.</p><div class="btns"><button class="btn" id="qn">Keep playing</button><button class="btn cta" id="qy">Quit</button></div>`);
+    sheet(`<h2>${SG.on ? 'Leave this sound game?' : 'Quit this game?'}</h2><p class="sub">${SG.on ? "The other phones can't continue without you. You can rejoin later from Resume." : 'This game will be lost.'}</p><div class="btns"><button class="btn" id="qn">Keep playing</button><button class="btn cta" id="qy">Quit</button></div>`);
     $('qn').onclick = () => closeSheet();
-    $('qy').onclick = () => { clearTimeout(ui.timer); store.del(SAVE); s = null; closeSheet(true); titleScreen(); };
+    $('qy').onclick = () => { clearTimeout(ui.timer); if (!SG.on) store.del(SAVE); endSoundGame(); s = null; closeSheet(true); titleScreen(); };
   };
 }
 
@@ -1848,14 +2107,14 @@ function menuSheet() {
 function winScreen() {
   if (!s || $('full')) return;
   const W = s.players[s.winner], order = s.players.map((P, i) => i).sort((a, b) => E.vp(s, b) - E.vp(s, a));
-  const youWon = !W.isBot && humans().length === 1;
+  const youWon = SG.on ? s.winner === SG.seat : !W.isBot && humans().length === 1;
   Snd.win();
   full(`<canvas id="cf"></canvas><div class="trophy">${icon('trophy', 104)}</div>
     <h1>${youWon || W.name === 'You' ? 'You win!' : esc(W.name) + ' wins'}</h1><div class="sub">${plural(Math.ceil(s.turn / s.players.length), 'round')} · ${W.isBot ? 'better luck next time' : 'well played'}</div>
     <div class="rank">${order.map((i) => { const P = s.players[i], v = E.vp(s, i); return `<div class="r ${i === s.winner ? 'w' : ''}" style="--pc:${P.color}">${crest(P)}<b>${esc(P.name)}</b><div class="bar"><i style="width:${Math.min(100, v * 10)}%"></i></div><span class="v">${v} pt</span></div>`; }).join('')}</div>
     <div class="btns"><button class="btn" id="wBoard">View board</button><button class="btn cta" id="wNew">Play again</button></div>`, 'win', W.color);
-  $('wBoard').onclick = () => { Snd.tap(); closeFull(); $('hint').innerHTML = hintText() + '<button class="x" id="again">New game</button>'; $('again').onclick = () => { s = null; titleScreen(); }; };
-  $('wNew').onclick = () => { Snd.tap(); s = null; closeFull(); titleScreen(); };
+  $('wBoard').onclick = () => { Snd.tap(); closeFull(); $('hint').innerHTML = hintText() + '<button class="x" id="again">New game</button>'; $('again').onclick = () => { if (SG.on) endSoundGame(); s = null; titleScreen(); }; };
+  $('wNew').onclick = () => { Snd.tap(); if (SG.on) endSoundGame(); s = null; closeFull(); titleScreen(); };
   confetti($('cf'), W.color);
 }
 function confetti(cv, color) {
@@ -1889,7 +2148,7 @@ function titleScreen() {
     $('tw').innerHTML = `
       <div class="logo"><svg class="mk" viewBox="-30 -30 60 60">${[[0, 0, 3], [17, 0, 4], [8.5, 14.7, 2], [-8.5, 14.7, 1], [-17, 0, 3], [-8.5, -14.7, 0], [8.5, -14.7, 0]].map(([x, y, k]) => `<polygon points="${hexPts(x, y, 9.4)}" fill="${TER[k].a}" stroke="#f3e6c2" stroke-width="1.4"/>`).join('')}</svg>
         <h1>Hexlands</h1><p>Settle. Trade. Build. Anywhere.</p></div>
-      ${saved ? `<button class="btn cta resume" id="res">${icon('play', 20)}Resume game</button>` : ''}
+      ${saved ? `<button class="btn cta resume" id="res">${icon('play', 20)}${saved.sg ? 'Rejoin sound game' : 'Resume game'}</button>` : ''}
       <div class="panel">
         <h3>PLAYERS</h3>
         <div class="seg"><button data-n="3" class="${n === 3 ? 'on' : ''}">3 players</button><button data-n="4" class="${n === 4 ? 'on' : ''}">4 players</button></div>
@@ -1901,12 +2160,25 @@ function titleScreen() {
         <p class="fine">Seat 1 goes first. With two or more humans, pass the phone around — hands stay hidden between turns.</p>
         <div class="btns"><button class="btn cta" id="go">Start game</button></div>
       </div>
-      <div class="btns"><button class="btn" id="linkTest">${icon('sound', 20)}Sound link test <span style="font-size:11px;font-weight:800;color:var(--gold);margin-left:2px">BETA</span></button></div>
+      <div class="panel" style="margin-top:12px"><h3>PLAY ON SEPARATE PHONES — NO WI-FI</h3><p class="fine" style="margin:0 0 4px">Phones pass moves to each other by sound. Keep them on the same tray table.</p>
+        <div class="btns"><button class="btn" id="sgHost">${icon('sound', 20)}Host</button><button class="btn" id="sgJoin">${icon('sound', 20)}Join</button></div>
+        <div class="btns" style="margin-top:8px"><button class="btn" id="linkTest" style="height:42px;font-size:14px">Sound link test</button></div></div>
       <div style="flex:1"></div>
       <p class="fine" style="text-align:center;margin-top:22px">Works offline from your Home Screen</p>`;
     $('linkTest').onclick = () => { Snd.tap(); linkTest(); };
+    $('sgHost').onclick = () => { Snd.tap(); hostScreen(); };
+    $('sgJoin').onclick = () => { Snd.tap(); joinScreen(); };
     const grab = () => seats.slice(0, n).forEach((st, i) => { const x = $('nm' + i); if (x) st.name = x.value.replace(/[<>"'&`]/g, '').trim(); });
-    if (saved) $('res').onclick = () => { Snd.turn(); s = saved.s; startPlay(); el.remove(); tick(); };
+    if (saved) $('res').onclick = async () => {
+      Snd.turn();
+      if (saved.sg) {
+        $('res').disabled = true; $('res').textContent = 'Reconnecting sound…';
+        try { await Link.start(); } catch (e) { $('res').disabled = false; $('res').innerHTML = `${icon('play', 20)}Resume game`; toast('', micError(e), 5000); return; }
+        if (saved.sg.proto) Link.proto = saved.sg.proto;
+        el.remove(); beginSoundGame(saved.sg); return;
+      }
+      s = saved.s; startPlay(); el.remove(); tick();
+    };
     el.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { grab(); Snd.tap(); n = +b.dataset.n; draw(); });
     el.querySelectorAll('[data-h]').forEach((b) => b.onclick = () => { grab(); Snd.tap(); seats[+b.dataset.h].bot = false; draw(); });
     el.querySelectorAll('[data-b]').forEach((b) => b.onclick = () => { grab(); Snd.tap(); seats[+b.dataset.b].bot = true; draw(); });
@@ -1921,7 +2193,7 @@ function titleScreen() {
   draw();
 }
 function startPlay() {
-  ui.viewer = -1; ui.mode = null; ui.staticSeed = null; ui.rolling = false; ui.pending = [0, 0, 0, 0, 0]; ui.pendingFor = -1; ui.prevShown = null; ui.plKey = '';
+  ui.viewer = -1; ui.mode = null; ui.staticSeed = null; ui.rolling = false; ui.wonShown = false; ui.pending = [0, 0, 0, 0, 0]; ui.pendingFor = -1; ui.prevShown = null; ui.plKey = '';
   ['hand', 'build', 'acts', 'hint', 'gDyn', 'gTgt'].forEach((id) => ($(id)._h = null));
   ui.lastRollAnim = Math.max(0, ...(s.events || []).filter((e) => e.type === 'roll').map((e) => e.id));
   $('toasts').innerHTML = ''; $('dice').dataset.k = '';
@@ -1958,7 +2230,7 @@ const Link = {
         let j = 0;
         for (; j + 1024 <= buf.length; j += 1024) {
           const r = this.gg.decode(this.rx, new Int8Array(buf.slice(j, j + 1024).buffer));
-          if (r && r.length) { const text = new TextDecoder().decode(r); this.onMsg && this.onMsg(text); }
+          if (r && r.length) { const text = new TextDecoder().decode(r); this.heardAt = performance.now(); this.onMsg && this.onMsg(text); }
         }
         this.carry = buf.slice(j);
       } catch (err) {}
@@ -1981,7 +2253,7 @@ const Link = {
     this.proc = null; this.stream = null; this.listening = false;
   },
   send(text) {
-    const wav = this.gg.encode(this.tx, text, this.protoId(), 50);
+    const wav = this.gg.encode(this.tx, text, this.protoId(), 70);
     const f = new Float32Array(wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength));
     const buf = this.ctx.createBuffer(1, f.length, 48000); buf.copyToChannel(f, 0);
     const node = this.ctx.createBufferSource(); node.buffer = buf; node.connect(this.ctx.destination);
@@ -2071,6 +2343,223 @@ function linkTest() {
   };
 }
 
+// =============== SOUND GAME: LOBBY ===============
+const netClock = { now: () => performance.now(), later: (fn, ms) => setTimeout(fn, ms) };
+const transport = { send: (txt) => Link.send(txt), get heardAt() { return Link.heardAt || -1e9; } };
+function micError(e) { return `Couldn't open the microphone (${esc(e && (e.message || e.name) || e)}). Allow microphone access for Hexlands, then try again.`; }
+function lobbyShell(title, body) {
+  const old = $('lt'); if (old) old.remove();
+  const el = document.createElement('div'); el.className = 'lt'; el.id = 'lt';
+  el.innerHTML = `<div class="in"><div class="shd"><h2 class="grow">${title}</h2><button class="pill" id="lbx">Close</button></div>${body}</div>`;
+  document.body.appendChild(el);
+  return el;
+}
+function stopLobby() { clearTimeout(ui.lobbyTimer); ui.lobbyTimer = null; ui.lobby = null; }
+function hostScreen() {
+  const cfg = store.get(CFG) || {};
+  const seats = (cfg.sgSeats || [{ name: 'You', kind: 'me' }, { name: 'Friend 1', kind: 'phone' }, { name: 'Bot', kind: 'bot' }, { name: 'Bot 2', kind: 'bot' }]).map((x, i) => ({ ...x, kind: i === 0 ? 'me' : x.kind }));
+  let n = cfg.sgN || 3, level = cfg.level || 'strong';
+  const draw = () => {
+    const el = lobbyShell('Host a sound game', `
+      <p>Set up the table, then tap <b>Open the table</b>. Friends tap <b>Join</b> on their phones and pick their seat.</p>
+      <div class="card"><div class="seg" style="margin-bottom:6px">${[2, 3, 4].map((k) => `<button data-n="${k}" class="${n === k ? 'on' : ''}">${k} players</button>`).join('')}</div>
+        ${seats.slice(0, n).map((st, i) => `<div class="seatrow"><span class="crest" style="--pc:${COLORS[i]}">${i + 1}</span><input class="nm" id="snm${i}" value="${esc(st.name)}" maxlength="12" autocomplete="off" spellcheck="false">
+          ${i === 0 ? '<span class="chip ok">This phone</span>' : `<div class="seg sm"><button data-k="${i}" data-v="phone" class="${st.kind === 'phone' ? 'on' : ''}">Phone</button><button data-k="${i}" data-v="bot" class="${st.kind === 'bot' ? 'on' : ''}">Bot</button></div>`}</div>`).join('')}
+        <h3 style="margin:12px 0 6px;font-size:12px;color:var(--ink3);font-weight:800">BOT DIFFICULTY</h3>
+        <div class="seg"><button data-l="casual" class="${level === 'casual' ? 'on' : ''}">Casual</button><button data-l="strong" class="${level === 'strong' ? 'on' : ''}">Strong</button></div></div>
+      <div class="btns"><button class="btn cta" id="hOpen">Open the table</button></div>`);
+    const grab = () => seats.slice(0, n).forEach((st, i) => { const x = $('snm' + i); if (x) st.name = x.value.replace(/[<>"'&`,~]/g, '').trim() || CNAMES[i]; });
+    $('lbx').onclick = () => { grab(); el.remove(); };
+    el.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { grab(); n = +b.dataset.n; draw(); });
+    el.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { grab(); seats[+b.dataset.k].kind = b.dataset.v; draw(); });
+    el.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { grab(); level = b.dataset.l; draw(); });
+    $('hOpen').onclick = async () => {
+      grab();
+      const c = store.get(CFG) || {}; Object.assign(c, { sgSeats: seats, sgN: n, level }); store.set(CFG, c);
+      const use = seats.slice(0, n);
+      if (!use.some((x) => x.kind === 'phone')) { toast('', 'Set at least one seat to Phone — or play solo from the title screen'); return; }
+      $('hOpen').disabled = true; $('hOpen').textContent = 'Starting microphone…';
+      try { await Link.start(); } catch (e) { $('hOpen').disabled = false; $('hOpen').textContent = 'Open the table'; toast('', micError(e), 5000); return; }
+      openTable(use, level);
+    };
+  };
+  draw();
+}
+function openTable(use, level) {
+  const gid = NL.Lobby.newGid(), seed = NL.Lobby.newSeed();
+  const kinds = use.map((x) => (x.kind === 'bot' ? 'B' : 'H')).join(''), names = use.map((x) => x.name);
+  const L = ui.lobby = { gid, seed, kinds, names, level, mask: 1 };
+  const phoneSeats = use.map((x, i) => (x.kind === 'phone' ? i : -1)).filter((i) => i > 0);
+  const el = lobbyShell('Waiting for friends', `
+    <p>Friends: open Hexlands, tap <b>Join</b> and pick your seat. Keep phones close with volume up.</p>
+    <div class="card"><div class="st"><span class="dot on"></span><span>Inviting by sound…</span><span style="margin-left:auto;color:var(--ink3);font-size:12px">Table ${gid.toUpperCase()}</span></div><div class="meter"><i id="ltm"></i></div>
+      <div id="hseats" style="margin-top:8px"></div></div>
+    <div class="btns"><button class="btn cta" id="hStart" disabled>Start game</button></div>
+    <p class="fine" style="text-align:center">Tip: the joining phones should hear a chirp from this phone every few seconds.</p>`);
+  const drawSeats = () => {
+    $('hseats').innerHTML = use.map((x, i) => `<div class="seatrow"><span class="crest" style="--pc:${COLORS[i]}">${i + 1}</span><b>${esc(x.name)}</b>${i === 0 ? '<span class="chip ok">This phone</span>' : x.kind === 'bot' ? '<span class="chip">Bot</span>' : (L.mask >> i) & 1 ? '<span class="chip ok">✓ Joined</span>' : '<span class="chip wait">Waiting…</span>'}</div>`).join('');
+    const all = phoneSeats.every((i) => (L.mask >> i) & 1);
+    $('hStart').disabled = !all; $('hStart').textContent = all ? 'Start game' : `Waiting for ${phoneSeats.filter((i) => !((L.mask >> i) & 1)).length} phone(s)…`;
+  };
+  drawSeats();
+  let raf; const meter = () => { const m = $('ltm'); if (!m) return; m.style.width = (Link.level * 100).toFixed(0) + '%'; raf = requestAnimationFrame(meter); }; meter();
+  Link.onMsg = (text) => {
+    const f = NL.parse(text); if (!f || f.gid !== gid || f.t !== 'J') return;
+    if (use[f.seat] && use[f.seat].kind === 'phone' && !((L.mask >> f.seat) & 1)) { L.mask |= 1 << f.seat; drawSeats(); Snd.init(); }
+    clearTimeout(ui.lobbyTimer); ui.lobbyTimer = setTimeout(sendInvite, 500 + Math.random() * 400); // confirm quickly
+  };
+  const sendInvite = async () => {
+    if (ui.lobby !== L) return;
+    if (performance.now() - (Link.heardAt || 0) < 600 || Link.sendingNow) { ui.lobbyTimer = setTimeout(sendInvite, 400 + Math.random() * 500); return; }
+    Link.sendingNow = true; await Link.send(NL.Lobby.invite(gid, seed, kinds, level, L.mask, names)); Link.sendingNow = false;
+    if (ui.lobby === L) ui.lobbyTimer = setTimeout(sendInvite, 2600 + Math.random() * 1800);
+  };
+  sendInvite();
+  $('lbx').onclick = () => { cancelAnimationFrame(raf); stopLobby(); Link.stop(); Link.onMsg = null; el.remove(); };
+  $('hStart').onclick = async () => {
+    cancelAnimationFrame(raf); stopLobby();
+    $('hStart').disabled = true; $('hStart').textContent = 'Telling everyone…';
+    // one last invite carrying every confirmed seat, so phones that missed their "you're in" chirp still get it
+    while (Link.sendingNow) await new Promise((r) => setTimeout(r, 100));
+    Link.sendingNow = true; await Link.send(NL.Lobby.invite(gid, seed, kinds, level, L.mask, names)); Link.sendingNow = false;
+    const cfg = { seed, players: use.map((x, i) => ({ name: x.name, color: COLORS[i], isBot: x.kind === 'bot', level })) };
+    beginSoundGame({ gid, seat: 0, cfg, humanSeats: use.map((x, i) => (x.kind !== 'bot' ? i : -1)).filter((i) => i >= 0), log: [] });
+    el.remove();
+  };
+}
+function joinScreen() {
+  const el = lobbyShell('Join a sound game', `
+    <p>Hold this phone near the host's phone with volume up and the silent switch off.</p>
+    <div class="card"><div class="st"><span class="dot" id="jdot"></span><span id="jst">Microphone off</span></div><div class="meter"><i id="ltm"></i></div>
+      <div class="btns"><button class="btn cta" id="jGo">Start listening</button></div></div>
+    <div class="card" id="jtab" style="display:none"></div>`);
+  let raf, mine = -1, table = null;
+  const meter = () => { const m = $('ltm'); if (!m) return; m.style.width = (Link.level * 100).toFixed(0) + '%'; raf = requestAnimationFrame(meter); }; meter();
+  const close = () => { cancelAnimationFrame(raf); stopLobby(); Link.stop(); Link.onMsg = null; el.remove(); };
+  $('lbx').onclick = close;
+  const drawTable = () => {
+    const box = $('jtab'); box.style.display = '';
+    if (mine >= 0 && (table.mask >> mine) & 1) {
+      box.innerHTML = `<div style="text-align:center"><span class="crest" style="--pc:${COLORS[mine]};width:54px;height:54px;font-size:22px;margin:4px auto 10px">${mine + 1}</span><h2 style="font-size:20px">You're ${esc(table.names[mine])}</h2><p>Starting the game…</p></div>`;
+      return;
+    }
+    box.innerHTML = `<h3 style="margin:0 0 4px;font-size:12px;color:var(--ink3);font-weight:800">FOUND TABLE ${table.gid.toUpperCase()} — WHICH SEAT IS YOURS?</h3>
+      <div class="pick-seat">${table.names.map((nm, i) => `<button data-s="${i}" ${i === 0 || table.kinds[i] !== 'H' || ((table.mask >> i) & 1) ? 'disabled' : ''}><span class="crest" style="--pc:${COLORS[i]}">${i + 1}</span>${esc(nm)}<span style="margin-left:auto;font-size:12px;color:var(--ink3)">${i === 0 ? 'Host' : table.kinds[i] !== 'H' ? 'Bot' : (table.mask >> i) & 1 ? 'Taken' : mine === i ? 'Joining…' : 'Open'}</span></button>`).join('')}</div>`;
+    box.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { mine = +b.dataset.s; Snd.tap(); drawTable(); sendJoin(); });
+  };
+  const sendJoin = async () => {
+    if (mine < 0 || !table) return;
+    if ((table.mask >> mine) & 1) return;
+    if (performance.now() - (Link.heardAt || 0) < 500 || Link.sendingNow) { ui.lobbyTimer = setTimeout(sendJoin, 300 + Math.random() * 600); return; }
+    Link.sendingNow = true; await Link.send(NL.Lobby.join(table.gid, mine)); Link.sendingNow = false;
+    ui.lobbyTimer = setTimeout(sendJoin, 3000 + Math.random() * 2500);
+  };
+  $('jGo').onclick = async () => {
+    $('jGo').disabled = true; $('jGo').textContent = 'Starting…';
+    try { await Link.start(); } catch (e) { $('jGo').disabled = false; $('jGo').textContent = 'Start listening'; $('jst').textContent = 'Microphone blocked'; toast('', micError(e), 5000); return; }
+    $('jGo').remove(); $('jst').textContent = 'Listening for a host…'; $('jdot').className = 'dot on';
+    const enter = (f, firstFrame) => {
+      stopLobby(); cancelAnimationFrame(raf);
+      const cfg = { seed: table.seed, players: table.names.map((nm, i) => ({ name: nm, color: COLORS[i], isBot: table.kinds[i] === 'B', level: table.level })) };
+      el.remove();
+      beginSoundGame({ gid: table.gid, seat: mine, cfg, humanSeats: [...table.kinds].map((k, i) => (k === 'H' ? i : -1)).filter((i) => i >= 0), log: [] });
+      if (firstFrame) net.receive(firstFrame);
+    };
+    Link.onMsg = (text) => {
+      const f = NL.parse(text); if (!f) return;
+      // the host's first game move also confirms our seat, in case its "you're in" chirp was missed
+      if (f.t === 'D' && table && mine >= 0 && f.gid === table.gid) { enter(f, text); return; }
+      if (f.t === 'I') {
+        if (table && table.gid !== f.gid && mine >= 0) return;
+        table = f; $('jst').textContent = 'Heard the host';
+        drawTable();
+        if (mine >= 0 && (f.mask >> mine) & 1) { stopLobby(); setTimeout(() => { if ($('lt') === el) enter(f, null); }, 900); }
+      }
+    };
+  };
+}
+
+// =============== SOUND GAME: RUNNING ===============
+function beginSoundGame(o) {
+  const t = $('title'); if (t) t.remove();
+  closeSheet(true); closeFull();
+  Object.assign(SG, { on: true, seat: o.seat, gid: o.gid, cfg: o.cfg, humanSeats: o.humanSeats });
+  net = new NL.Net({ transport, clock: netClock, seat: o.seat, gid: o.gid, humanSeats: o.humanSeats, onEntries: () => { if (!ui.rolling) tick(); } });
+  (o.log || []).forEach((e) => net.log.push({ a: e[0], au: e[1], h: e[2] }));
+  net.sentUpTo = net.log.length; net.acks[o.seat] = net.log.length; net.maxSeen = net.log.length;
+  const r = NL.replay(o.cfg, net.log);
+  s = r.s; SG.applied = r.applied;
+  s.seenEvt = s.evtId || 0;
+  Link.onMsg = (text) => net && net.receive(text);
+  ui.sgSound = ui.sound; ui.sound = false; // game sound effects would talk over the chirps
+  startPlay();
+  ui.lastRollAnim = Math.max(0, ...(s.events || []).filter((e) => e.type === 'roll').map((e) => e.id));
+  clearInterval(ui.pillTimer); ui.pillTimer = setInterval(renderPill, 400);
+  tick();
+}
+function endSoundGame() {
+  clearInterval(ui.pillTimer); $('linkPill').style.display = 'none';
+  if (net) { net.peers = []; }
+  net = null; SG.on = false; Link.stop(); Link.onMsg = null;
+  if (ui.sgSound !== undefined) { ui.sound = ui.sgSound; ui.sgSound = undefined; }
+}
+function resync(why) {
+  console.warn('resync', why);
+  const r = NL.replay(SG.cfg, net.log);
+  s = r.s; SG.applied = r.applied; s.seenEvt = s.evtId || 0; ui.staticSeed = null;
+  ui.lastRollAnim = Math.max(0, ...(s.events || []).filter((e) => e.type === 'roll').map((e) => e.id));
+  toast('', 'Re-synced with the other phones');
+}
+function pillState() {
+  if (!SG.on || !net) return null;
+  if (!Link.listening) return { c: 'bad', t: 'Microphone off — tap to reconnect' };
+  if (Link.sendingNow || performance.now() < Link.muteUntil) return { c: 'tx', t: 'Sending…' };
+  const d = NL.decider(s);
+  if (s.phase === 'over') return net.synced() ? { c: 'ok', t: 'All phones have the result' } : { c: 'warn', t: 'Telling the others…' };
+  if (d >= 0 && !s.players[d].isBot && d !== SG.seat) {
+    const quiet = (performance.now() - (Link.heardAt || 0)) / 1000;
+    if (net.talker() && !net.synced() && net.repeats >= 3) return { c: 'warn', t: `${s.players[d].name}'s phone hasn't heard you — move closer` };
+    if (quiet > 25) return { c: 'warn', t: `Waiting for ${s.players[d].name} · quiet ${Math.floor(quiet)}s` };
+    return { c: 'ok', t: `Waiting for ${s.players[d].name}` };
+  }
+  if (!caughtUp()) return { c: 'tx', t: 'Receiving moves…' };
+  if (net.talker() && net.sentUpTo < net.log.length) return { c: 'tx', t: 'Queued to send…' };
+  return { c: 'ok', t: d === SG.seat ? 'Your move · linked' : 'Linked' };
+}
+function renderPill() {
+  const p = $('linkPill'), st = pillState();
+  if (!st) { p.style.display = 'none'; return; }
+  p.style.display = 'flex'; p.className = st.c; const tx = $('linkTxt'); if (tx.textContent !== st.t) tx.textContent = st.t;
+}
+$('linkPill').onclick = async () => {
+  if (!SG.on) return;
+  if (!Link.listening) { try { await Link.start(); toast('', 'Sound link back on'); net.pump(); } catch (e) { toast('', micError(e), 5000); } return; }
+  linkSheet();
+};
+function linkSheet() {
+  const names = SG.humanSeats.filter((x) => x !== SG.seat).map((x) => s.players[x].name);
+  sheet(`<div class="shd"><h2 class="grow">Sound link</h2><button class="pill" id="lkx">Close</button></div>
+    <p class="sub">Linked with ${names.map(esc).join(', ')}. Moves sent: ${net.log.filter((e) => e.au === SG.seat).length} · chirps sent ${net.stats.tx} · heard ${net.stats.rx}${net.stats.bad ? ` · garbled ${net.stats.bad}` : ''}</p>
+    <h3>CHIRP SOUND (this phone)</h3><div class="seg"><button data-pp="audible" class="${Link.proto === 'audible' ? 'on' : ''}">Audible</button><button data-pp="ultra" class="${Link.proto === 'ultra' ? 'on' : ''}">Near-ultrasonic</button></div>
+    <p class="sub" style="margin-top:8px">Phones understand both — switch if one works better at your table.</p>
+    <div class="btns col"><button class="btn" id="lkRe">Re-send my last moves</button><button class="btn" id="lkSync">Rebuild game from move history</button></div>
+    <p class="sub" style="margin-top:12px">If a phone falls behind it asks for what it missed automatically. Keep phones within about a metre, screens on, volume up.</p>`);
+  $('lkx').onclick = () => closeSheet();
+  qa('[data-pp]').forEach((b) => b.onclick = () => { Link.proto = b.dataset.pp; save(); linkSheet(); });
+  $('lkRe').onclick = () => { net.repeats = 0; net.repeatAt = 0; net.sentUpTo = Math.max(0, net.log.length - 1); while (net.sentUpTo > 0 && net.log[net.sentUpTo - 1].au === SG.seat) net.sentUpTo--; if (net.log.length && net.log[net.log.length - 1].au !== SG.seat) net.sentUpTo = net.log.length; net.pump(); toast('', 'Re-sending'); closeSheet(); };
+  $('lkSync').onclick = () => { closeSheet(); resync('manual'); tick(); };
+}
+function offerSheet() {
+  const o = s.offer, P = s.players[o.from];
+  const show = (arr) => arr.map((n, i) => (n ? ricon(i, 22).repeat(n) : '')).join('');
+  sheet(`<div style="text-align:center">${crest(P, 'width:56px;height:56px;margin:4px auto 12px;font-size:22px')}<h2>${esc(P.name)} offers a trade</h2>
+    <p class="sub">You give</p><div style="display:flex;justify-content:center;gap:4px;margin:8px 0">${show(o.get)}</div>
+    <p class="sub">You get</p><div style="display:flex;justify-content:center;gap:4px;margin:8px 0">${show(o.give)}</div></div>
+    <div class="btns"><button class="btn" id="ofN">Decline</button><button class="btn cta" id="ofY" ${E.canAfford(s.players[SG.seat].hand, o.get) ? '' : 'disabled'}>${E.canAfford(s.players[SG.seat].hand, o.get) ? 'Accept' : "You don't have that"}</button></div>`, { dismiss: false });
+  $('ofN').onclick = () => { closeSheet(); doAct(A.decline()); tick(); };
+  $('ofY').onclick = () => { closeSheet(); doAct(A.accept()); Snd.gain(); tick(); };
+}
+
 // =============== LOOP ===============
 function fallback() {
   const p = s.cur, any = (a) => a[Math.floor(Math.random() * a.length)];
@@ -2103,6 +2592,7 @@ function tick() {
     });
     return;
   }
+  if (SG.on) return tickSound();
   if (s.phase === 'over') { ui.viewer = -1; render(); ui.timer = setTimeout(winScreen, 700); return; }
   if (s.phase !== 'main') ui.mode = null;
   if (s.phase === 'discard' && s.pendingDiscard.some((i) => s.players[i].isBot)) { AI.step(s); return tick(); }
@@ -2129,6 +2619,39 @@ function tick() {
   if (s.phase === 'discard') discardSheet(need);
 }
 
+function tickSound() {
+  if (s.phase !== 'main') ui.mode = null;
+  const d = NL.decider(s);
+  if (d < 0) { net.setDecider(-1, caughtUp()); render(); if (!ui.wonShown) { ui.wonShown = true; ui.timer = setTimeout(winScreen, 700); } return; }
+  if (s.players[d].isBot) {
+    render();
+    ui.timer = setTimeout(() => { if (!s || !SG.on) return; try { AI.step(s); } catch (e) { console.error(e); resync('bot error'); } tick(); }, [950, 520, 170][ui.speed]);
+    return;
+  }
+  if (SG.applied < net.log.length) {
+    const e = net.log[SG.applied];
+    if (e.au !== d) { resync('order'); return tick(); }
+    try { NL.applyAction(s, e.a, d); } catch (err) { console.error(err); resync('apply ' + e.a); return tick(); }
+    SG.applied++;
+    if (e.h && e.h !== NL.stateHash(s)) { resync('hash'); return tick(); }
+    if (/^[sdc]/.test(e.a)) Snd.place();
+    if (e.a === 'O' || e.a[0] === 'O') { /* offer arrives; target handles below */ }
+    if ((e.a === 'Y' || e.a === 'N') && s.tradeResult && s.tradeResult.human && s.players[s.tradeResult.q]) {
+      const tr = s.tradeResult; if (e.au !== SG.seat && (tr.q === SG.seat || NL.decider(s) === SG.seat || s.cur === SG.seat)) toast('', `${esc(s.players[tr.q].name)} ${tr.ok ? 'accepted' : 'declined'} the trade`);
+    }
+    if (e.a[0] === 'T' && s.tradeResult) { const tr = s.tradeResult; if (tr.q === SG.seat) {} }
+    save();
+    ui.timer = setTimeout(tick, /^[re]/.test(e.a) ? 120 : 380);
+    return;
+  }
+  net.setDecider(d, true);
+  render(); save();
+  if (d === SG.seat) {
+    if (s.phase === 'discard') discardSheet(SG.seat);
+    else if (s.offer && s.offer.to === SG.seat) offerSheet();
+  }
+}
+
 // =============== INPUT ===============
 $('board').addEventListener('click', (ev) => {
   if (!s || !humanActing() || ui.rolling) return;
@@ -2136,10 +2659,10 @@ $('board').addEventListener('click', (ev) => {
   try {
     if (t.dataset.v !== undefined) {
       const v = +t.dataset.v;
-      if (s.phase === 'setupSettlement' || ui.mode === 'settlement') { E.placeSettlement(s, me, v); ui.mode = null; Snd.place(); }
-      else if (ui.mode === 'city') { E.buildCity(s, me, v); ui.mode = null; Snd.place(); }
+      if (s.phase === 'setupSettlement' || ui.mode === 'settlement') { doAct(A.settle(v)); ui.mode = null; Snd.place(); }
+      else if (ui.mode === 'city') { doAct(A.city(v)); ui.mode = null; Snd.place(); }
       tick();
-    } else if (t.dataset.e !== undefined) { E.placeRoad(s, me, +t.dataset.e); if (s.phase === 'main') ui.mode = null; Snd.place(); tick(); }
+    } else if (t.dataset.e !== undefined) { doAct(A.road(+t.dataset.e)); if (s.phase === 'main') ui.mode = null; Snd.place(); tick(); }
     else if (t.dataset.h !== undefined) victimSheet(+t.dataset.h);
   } catch (e) { console.warn(e); Snd.bad(); render(); }
 });
@@ -2149,12 +2672,12 @@ $('build').addEventListener('click', (ev) => {
   if (b.id === 'bRoad') toggle('road');
   else if (b.id === 'bSett') toggle('settlement');
   else if (b.id === 'bCity') toggle('city');
-  else if (b.id === 'bDev') { ui.mode = null; const t = E.buyDev(s, s.cur); tick(); if (s.phase !== 'over') revealCard(t); }
+  else if (b.id === 'bDev') { ui.mode = null; const t = doAct(A.buy()); tick(); if (s.phase !== 'over') revealCard(t); }
 });
 $('acts').addEventListener('click', (ev) => {
   const b = ev.target.closest('button'); if (!b || b.disabled || !s || ui.rolling) return;
-  if (b.id === 'aRoll') { ui.mode = null; E.roll(s, s.cur); tick(); }
-  else if (b.id === 'aEnd') { ui.mode = null; Snd.tap(); E.endTurn(s); tick(); }
+  if (b.id === 'aRoll') { ui.mode = null; doAct(A.roll()); tick(); }
+  else if (b.id === 'aEnd') { ui.mode = null; Snd.tap(); doAct(A.end()); tick(); }
   else if (b.id === 'aTrade') { ui.mode = null; Snd.tap(); render(); tradeSheet('bank'); }
   else if (b.id === 'aCards') { Snd.tap(); devSheet(); }
 });
