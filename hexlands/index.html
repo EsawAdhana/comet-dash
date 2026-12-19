@@ -1562,15 +1562,18 @@ function encode(text, volume = 1) {
   const hdr = rsEncode([bytes.length], 4); // length byte protected on its own
   const syms = PRE.slice();
   for (const b of hdr.concat(cw)) syms.push(b >> 4, b & 15);
-  const lead = 480, out = new Float32Array(lead * 2 + syms.length * S);
+  // One unbroken tone that glides between frequencies: constant loudness, continuous phase, no gaps.
+  // Chopping the tone on and off is what makes high tones audible as a buzz/tick, so we never do that;
+  // the only fades are a slow 20 ms fade-in at the start and fade-out at the end.
+  const F = 960, total = F + syms.length * S + F, out = new Float32Array(total), amp = 0.9 * volume;
   let phase = 0;
-  syms.forEach((k, si) => {
-    const w = 2 * Math.PI * freq(k) / FS, base = lead + si * S;
-    for (let i = 0; i < S; i++) {
-      const env = i < G ? 0.5 - 0.5 * Math.cos(Math.PI * i / G) : i >= S - G ? 0.5 - 0.5 * Math.cos(Math.PI * (S - i) / G) : 1;
-      out[base + i] = Math.sin(phase) * env * 0.9 * volume; phase += w;
-    }
-  });
+  for (let i = 0; i < total; i++) {
+    const si = Math.min(syms.length - 1, Math.max(0, Math.floor((i - F) / S))), within = i - F - si * S;
+    let f = freq(syms[si]);
+    if (i >= F && si > 0 && within < G) { const t = 0.5 - 0.5 * Math.cos(Math.PI * within / G), f0 = freq(syms[si - 1]); f = f0 + (f - f0) * t; } // smooth glide
+    const env = i < F ? 0.5 - 0.5 * Math.cos(Math.PI * i / F) : i >= total - F ? 0.5 - 0.5 * Math.cos(Math.PI * (total - i) / F) : 1;
+    out[i] = Math.sin(phase) * env * amp; phase += 2 * Math.PI * f / FS; if (phase > 1e4) phase -= 2 * Math.PI * Math.floor(phase / (2 * Math.PI));
+  }
   return out;
 }
 
@@ -1637,7 +1640,7 @@ class Decoder {
   }
   abort() { const f = this.frame; this.frame = null; this.pos = Math.max(this.pos, f.at); }
 }
-const Hush = { encode, Decoder, FS, band: [freq(0), freq(NT - 1)], durationFor: (len) => (480 * 2 + (PRE.length + 10 + 2 * (len + paritySize(len))) * S) / FS, _rs: { rsEncode, rsDecode } };
+const Hush = { encode, Decoder, FS, band: [freq(0), freq(NT - 1)], durationFor: (len) => (960 * 2 + (PRE.length + 10 + 2 * (len + paritySize(len))) * S) / FS, _rs: { rsEncode, rsDecode } };
 if (typeof module !== 'undefined') module.exports = Hush; else window.Hush = Hush;
 })();
 
@@ -1654,7 +1657,7 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
 const SAVE = 'hexlands-save-v1', CFG = 'hexlands-cfg-v1';
-const VERSION = 'v13';
+const VERSION = 'v14';
 const COLORS = ['#e2493c', '#3b74e0', '#f2a23a', '#efe8d8'];
 const CNAMES = ['Red', 'Blue', 'Amber', 'Ivory'];
 const RNAME = ['Lumber', 'Brick', 'Wool', 'Grain', 'Ore'];
@@ -2361,7 +2364,6 @@ function titleScreen() {
   document.body.appendChild(el);
   const draw = () => {
     $('tw').innerHTML = `
-      <a href="../games/" style="position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:12px;color:#9fb6cc;font-weight:600;font-size:14px;text-decoration:none;padding:8px 6px;z-index:2">‹ All games</a>
       <div class="logo"><svg class="mk" viewBox="-30 -30 60 60">${[[0, 0, 3], [17, 0, 4], [8.5, 14.7, 2], [-8.5, 14.7, 1], [-17, 0, 3], [-8.5, -14.7, 0], [8.5, -14.7, 0]].map(([x, y, k]) => `<polygon points="${hexPts(x, y, 9.4)}" fill="${TER[k].a}" stroke="#f3e6c2" stroke-width="1.4"/>`).join('')}</svg>
         <h1>Hexlands</h1><p>Settle. Trade. Build. Anywhere.</p></div>
       <div id="upd"></div>
@@ -2395,7 +2397,6 @@ function titleScreen() {
       if (saved.sg) {
         $('res').disabled = true; $('res').textContent = '…';
         try { await Link.start(); } catch (e) { $('res').disabled = false; $('res').textContent = 'Rejoin'; toast('', micError(e), 5000); return; }
-        if (saved.sg.proto) Link.proto = saved.sg.proto;
         el.remove(); beginSoundGame(saved.sg); return;
       }
       s = saved.s; startPlay(); el.remove(); tick();
@@ -2422,7 +2423,7 @@ function startPlay() {
 
 // =============== SOUND LINK (data over audio) ===============
 const Link = {
-  gg: null, rx: null, tx: null, ctx: null, stream: null, proc: null, listening: false, muteUntil: 0, proto: 'audible', level: 0, onMsg: null,
+  gg: null, rx: null, tx: null, ctx: null, stream: null, proc: null, listening: false, muteUntil: 0, proto: 'hush', level: 0, onMsg: null,
   async init() {
     if (this.gg) return;
     this.gg = await ggwave_factory();
@@ -2500,11 +2501,11 @@ const Link = {
     try { this.stream && this.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
     this.proc = null; this.stream = null; this.listening = false;
   },
-  // level ladder: 0 = 19 kHz "hush" (above what even young ears notice), 1 = 15 kHz (a faint hiss to young ears), 2-5 = audible chirps from a whisper to loud
-  LADDER: [['hush', 100], ['ultra', 100], ['audible', 12], ['audible', 28], ['audible', 55], ['audible', 100]],
+  // level ladder: 0-3 = the 19 kHz tone from very soft to medium (it only gets louder if messages aren't getting through), 4-5 = audible chirps, only if the player allows an audible backup
+  LADDER: [['hush', 15], ['hush', 28], ['hush', 48], ['hush', 75], ['audible', 28], ['audible', 70]],
   send(text, level) {
     this.sentN = (this.sentN || 0) + 1;
-    let kind = this.proto, vol = 70;
+    let kind = this.proto, vol = this.proto === 'hush' ? 30 : 70;
     if (level !== undefined) { const L = this.LADDER[Math.max(0, Math.min(this.LADDER.length - 1, level))]; kind = L[0]; vol = L[1]; this.lastLevel = level; }
     let f;
     if (kind === 'hush') f = Hush.encode(text, vol / 100);
@@ -2532,7 +2533,7 @@ function linkTest() {
     <p>Checks whether phones can pass game moves by sound. Open this on <b>two phones</b>, tap <b>Start listening</b> on both, hold them about an arm's length apart with volume up and the silent switch off, then run the test on one.</p>
     <div class="card"><div class="st"><span class="dot" id="ltdot"></span><span id="ltst">Microphone off</span><span style="margin-left:auto;color:var(--ink3);font-size:12px">This phone: ${id}</span></div><div class="meter"><i id="ltm"></i></div><p class="fine" id="diag" style="margin-top:6px"></p>
       <div class="btns"><button class="btn cta" id="ltgo">Start listening</button></div></div>
-    <div class="card"><h3 style="margin:0 0 8px;font-size:12px;color:var(--ink3);font-weight:800">SOUND</h3><div class="seg" id="ltp"><button data-p="audible" class="on">Audible</button><button data-p="ultra">15 kHz</button><button data-p="hush">19 kHz</button></div>
+    <div class="card"><h3 style="margin:0 0 8px;font-size:12px;color:var(--ink3);font-weight:800">SOUND</h3><div class="seg" id="ltp"><button data-p="hush" class="on">Silent (19 kHz)</button><button data-p="audible">Audible</button></div>
       <div class="btns"><button class="btn" id="lthi" disabled>Send hello</button><button class="btn" id="ltrun" disabled>Run 10-ping test</button></div></div>
     <div class="card" id="ltres" style="display:none;text-align:center"><div class="big" id="ltscore"></div><p id="ltsum"></p></div>
     <div class="card"><h3 style="margin:0 0 8px;font-size:12px;color:var(--ink3);font-weight:800">ACTIVITY</h3><ol id="ltlog"><li>Nothing yet.</li></ol></div>
@@ -2604,9 +2605,9 @@ function linkTest() {
 // =============== SOUND GAME: LOBBY ===============
 const netClock = { now: () => performance.now(), later: (fn, ms) => setTimeout(fn, ms) };
 const transport = { send: (txt, level) => Link.send(txt, level), get heardAt() { return Link.heardAt || -1e9; } };
-const SOUND_MODES = { auto: [0, 5], ultra: [0, 1], audible: [2, 5] };
-const soundMode = () => (store.get(CFG) || {}).sgMode || 'auto';
-function lobbyLevel(k) { const [lo, hi] = SOUND_MODES[soundMode()]; return Math.max(lo, Math.min(hi, [0, 0, 1, 0, 0, 3, 0, 0, 5][k % 9])); }
+const SOUND_MODES = { quiet: [0, 3], backup: [0, 5] };
+const soundMode = () => ((store.get(CFG) || {}).sgMode === 'backup' ? 'backup' : 'quiet');
+function lobbyLevel(k) { const [lo, hi] = SOUND_MODES[soundMode()]; return Math.max(lo, Math.min(hi, [0, 1, 0, 2, 1, 3][k % 6])); }
 function micError(e) { return `<b>Couldn't start sound</b> at step “${esc(e && e.step || '?')}”: ${esc(e && (e.message || e.name) || e)}`; }
 function lobbyShell(title, body) {
   const old = $('lt'); if (old) old.remove();
@@ -2638,9 +2639,8 @@ function showUpdate() {
 }
 async function forceUpdate() {
   const b = $('doUpd'); if (b) { b.disabled = true; b.textContent = 'Updating…'; }
-  // only Hexlands' own service worker and caches: the other games on this site share Cache Storage
-  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.filter((r) => /\/hexlands\/$/.test(r.scope)).map((r) => r.unregister())); } catch (e) {}
-  try { const ks = await caches.keys(); await Promise.all(ks.filter((k) => k.startsWith('hexlands-')).map((k) => caches.delete(k))); } catch (e) {}
+  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((r) => r.unregister())); } catch (e) {}
+  try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) {}
   location.replace(location.pathname + '?u=' + Date.now());
 }
 function stopLobby() { clearTimeout(ui.lobbyTimer); ui.lobbyTimer = null; ui.lobby = null; }
@@ -2861,7 +2861,7 @@ $('linkPill').onclick = async () => {
   linkSheet();
 };
 function linkSheet() {
-  const lvlName = ['near-silent (ultrasonic)', 'whisper', 'soft', 'medium', 'loud'][net.level] || '?';
+  const lvlName = ['silent tone, very soft', 'silent tone, soft', 'silent tone, medium', 'silent tone, strongest', 'audible backup, quiet', 'audible backup, loud'][net.level] || '?';
   const rows = SG.humanSeats.filter((p) => p !== SG.seat).map((p) => {
     const x = net.peerStatus(p), P = s.players[p];
     const lab = x.state === 'ok' ? '<span class="chip ok">✓ In sync</span>' : x.state === 'behind' ? `<span class="chip wait">⏳ Catching up</span>` : '<span class="chip wait">⚠️ Not heard</span>';
@@ -2870,8 +2870,8 @@ function linkSheet() {
   const mode = soundMode();
   sheet(`<div class="shd"><h2 class="grow">Sound link</h2><button class="pill" id="lkx">Close</button></div>
     <div style="margin-top:10px">${rows}</div>
-    <h3>SOUND</h3><div class="seg"><button data-sm="auto" class="${mode === 'auto' ? 'on' : ''}">Auto</button><button data-sm="ultra" class="${mode === 'ultra' ? 'on' : ''}">Inaudible only</button><button data-sm="audible" class="${mode === 'audible' ? 'on' : ''}">Audible only</button></div>
-    <p class="sub" style="margin-top:8px">Auto uses near-silent ultrasonic and only gets audible — as quietly as works — when messages aren't getting through. This phone right now: <b>${lvlName}</b>.</p>
+    <h3>SOUND</h3><div class="seg"><button data-sm="quiet" class="${mode === 'quiet' ? 'on' : ''}">Silent</button><button data-sm="backup" class="${mode === 'backup' ? 'on' : ''}">Allow audible backup</button></div>
+    <p class="sub" style="margin-top:8px">Silent sends moves on a 19 kHz tone you shouldn't hear, starting very soft and only turning up if moves aren't getting through. Audible backup also lets it fall back to chirps you can hear. This phone right now: <b>${lvlName}</b>.</p>
     <p class="sub">Chirps sent ${net.stats.tx} · heard ${net.stats.rx} · re-sent ${net.stats.repeats}${net.stats.bad ? ` · garbled ${net.stats.bad}` : ''} · ${VERSION}</p>
     <div class="btns col"><button class="btn" id="lkRe">Re-send my last moves now</button><button class="btn" id="lkSync">Rebuild game from move history</button></div>
     <p class="sub" style="margin-top:12px">Every turn hand-off is confirmed by every phone, and idle phones check in every few seconds, so anyone who misses something catches up automatically.</p>`);
