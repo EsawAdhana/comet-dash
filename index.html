@@ -427,12 +427,13 @@ function winCheck(){if(!RACE||state!=='play'||won)return;const os=inRace();if(!o
  if(score>hi.sc){won=true;showBanner({s:'You won!',sub:'Keep flying for score, or end the run'});$('endb').style.display='';[784,988,1175,1568].forEach((f,i)=>tone(f,.16,'triangle',.1,0,i*.07));buzz([20,40,20])}
  else if(!behindSaid){behindSaid=true;showBanner({s:'Everyone else is out',sub:'Beat '+hi.n+'\u2019s '+fmt(hi.sc)+' to win'})}}
 setInterval(()=>{const n=Date.now();let ch=false;for(const k in peers)if(n-peers[k].seen>7000){finish(peers[k]);delete peers[k];dropPC(k);ch=true}if(ch||state!=='play')roomRender();if(state!=='play')send()},1500);
-function ghostAt(o,w){const b=o.buf;if(!b||!b.length)return null;if(w<=b[0].w)return b[0];const L=b[b.length-1];if(w>=L.w){let P=null;for(let i=b.length-2;i>=0;i--)if(b[i].w<=L.w-6){P=b[i];break}if(!P)return L;const e=Math.min(w-L.w,12),k=e*(1-e/30)/(L.w-P.w);return{x:cl(L.x+(L.x-P.x)*k,8,W-8),y:cl(L.y+(L.y-P.y)*k,60,H-8)}}
+function ghostAt(o,w){const b=o.buf;if(!b||!b.length)return null;if(w<=b[0].w)return b[0];const L=b[b.length-1];if(w>=L.w){let P=null;for(let i=b.length-2;i>=0;i--)if(b[i].w<=L.w-6){P=b[i];break}if(!P)return L;const e=Math.min(w-L.w,90),k=10*(1-Math.exp(-e/10))/(L.w-P.w);return{x:cl(L.x+(L.x-P.x)*k,8,W-8),y:cl(L.y+(L.y-P.y)*k,60,H-8)}}
  for(let i=b.length-1;i>0;i--)if(b[i-1].w<=w){const a=b[i-1],c=b[i],k=(w-a.w)/Math.max(1,c.w-a.w);return{x:a.x+(c.x-a.x)*k,y:a.y+(c.y-a.y)*k}}return L}
-function viewW(o){const want=o.lagE==null?0:cl(o.lagE+3*o.lagJ,0,120);o.D=o.D==null?want:o.D+(want-o.D)*.03;return tt-o.D}
-function drawGhosts(){if(!RACE)return;for(const o of inRace()){const vw=viewW(o),gone=o.dieW!=null&&vw>=o.dieW;
- if(gone){if(!o.poof){o.poof=1;const S=COMETS.find(c=>c.id===o.k)||COMETS[0],q=ghostAt(o,o.dieW);if(q){burst(q.x,q.y,trailCol(S,false,0,0),18,4,3);ring(q.x,q.y,'rgba(255,255,255,.5)')}}continue}
- if(o.st!=='play'&&o.dieW==null)continue;const q=ghostAt(o,vw);if(!q)continue;if(o.dx===undefined||Math.abs(o.dx-q.x)>160){o.dx=q.x;o.dy=q.y}o.dx+=(q.x-o.dx)*.3;o.dy+=(q.y-o.dy)*.3;const S=COMETS.find(c=>c.id===o.k)||COMETS[0];
+/* a friend who is still flying can't be inside a rock: the course is the same on every phone, so keep the drawn ghost clear of it */
+function clear(o){for(let it=0;it<3;it++){let hit=false;for(const r of rocks){if(r.dead)continue;const dx=o.dx-r.x,dy=o.dy-r.y,need=r.r*.82+10,d=Math.hypot(dx,dy);if(d<need){hit=true;const ux=d>.01?dx/d:(o.dx<W/2?-1:1),uy=d>.01?dy/d:0;o.dx=r.x+ux*need;o.dy=r.y+uy*need}}if(!hit)break}o.dx=cl(o.dx,8,W-8);o.dy=cl(o.dy,60,H-8)}
+function drawGhosts(){if(!RACE)return;for(const o of inRace()){const gone=o.dieW!=null&&tt>=o.dieW;
+ if(gone){if(!o.poof){o.poof=1;const S=COMETS.find(c=>c.id===o.k)||COMETS[0],q=o.dx!==undefined?{x:o.dx,y:o.dy}:ghostAt(o,o.dieW);if(q){burst(q.x,q.y,trailCol(S,false,0,0),18,4,3);ring(q.x,q.y,'rgba(255,255,255,.5)')}}continue}   // the crash shows where you saw them, against the rock that got them
+ if(o.st!=='play'&&o.dieW==null)continue;const q=ghostAt(o,o.dieW!=null?Math.min(tt,o.dieW):tt);if(!q)continue;if(o.dx===undefined||Math.abs(o.dx-q.x)>160){o.dx=q.x;o.dy=q.y}o.dx+=(q.x-o.dx)*.5;o.dy+=(q.y-o.dy)*.5;if(o.dieW==null)clear(o);const S=COMETS.find(c=>c.id===o.k)||COMETS[0];
  x.globalAlpha=.3;x.drawImage(glowOf(S.glow),o.dx-30,o.dy-30,60,60);x.globalAlpha=.5;x.save();x.translate(o.dx,o.dy);drawBody(x,S,13,0,false,false,performance.now());x.restore();
  x.globalAlpha=.65;x.font='500 11px Fredoka,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(o.n,o.dx,o.dy-25);x.globalAlpha=1}}
 let cdLast=0;function drawCount(){const n=Math.max(1,Math.ceil((cdAt-performance.now())/1000));if(n!==cdLast){cdLast=n;tone(660,.12,'triangle',.12);buzz(8)}
@@ -769,7 +770,7 @@ function hero(now){if(state!=='menu'||ov.classList.contains('skins')||ov.style.d
  hx.globalAlpha=1;hx.drawImage(glowOf(SK.glow),px-34,py-34,68,68);const vx=Math.cos(t)*2;hx.save();hx.translate(px,py);hx.rotate(cl(vx*.06,-.3,.3));drawBody(hx,SK,13,vx,blink>0,true,now);hx.restore()}
 /* leaderboards: one board per game version. Kept as saved messages on every public relay and cached on each phone,
    so whichever copy survives fills the others back in. */
-const GV='2026-12-18',BUILD='20261219a',LBN=50;
+const GV='2026-12-18',BUILD='20261219b',LBN=50;
 const ldj=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}},svj=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const pid=(()=>{try{let v=localStorage.getItem('cd-pid');if(!v){v=Math.random().toString(36).slice(2,12);localStorage.setItem('cd-pid',v)}return v}catch(e){return myId}})();
 let LB=ldj('cd-lb'),LBme=ldj('cd-lbme'),lbV=GV,lbC=[],lbT=0,lbPend=0,lbAnn=false,lbHeard=false;
