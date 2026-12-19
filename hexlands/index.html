@@ -2366,6 +2366,7 @@ function titleScreen() {
   document.body.appendChild(el);
   const draw = () => {
     $('tw').innerHTML = `
+      <a href="../games/" style="position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:12px;color:#9fb6cc;font-weight:600;font-size:14px;text-decoration:none;padding:8px 6px;z-index:2">‹ All games</a>
       <div class="logo"><svg class="mk" viewBox="-30 -30 60 60">${[[0, 0, 3], [17, 0, 4], [8.5, 14.7, 2], [-8.5, 14.7, 1], [-17, 0, 3], [-8.5, -14.7, 0], [8.5, -14.7, 0]].map(([x, y, k]) => `<polygon points="${hexPts(x, y, 9.4)}" fill="${TER[k].a}" stroke="#f3e6c2" stroke-width="1.4"/>`).join('')}</svg>
         <h1>Hexlands</h1><p>Settle. Trade. Build. Anywhere.</p></div>
       <div id="upd"></div>
@@ -2648,8 +2649,9 @@ function showUpdate() {
 }
 async function forceUpdate() {
   const b = $('doUpd'); if (b) { b.disabled = true; b.textContent = 'Updating…'; }
-  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((r) => r.unregister())); } catch (e) {}
-  try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) {}
+  // only Hexlands' own service worker and caches: the other games on this site share Cache Storage
+  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.filter((r) => /\/hexlands\/$/.test(r.scope)).map((r) => r.unregister())); } catch (e) {}
+  try { const ks = await caches.keys(); await Promise.all(ks.filter((k) => k.startsWith('hexlands-')).map((k) => caches.delete(k))); } catch (e) {}
   location.replace(location.pathname + '?u=' + Date.now());
 }
 function stopLobby() { clearTimeout(ui.lobbyTimer); ui.lobbyTimer = null; ui.lobby = null; }
