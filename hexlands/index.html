@@ -278,6 +278,7 @@ svg{display:block}
 .lt .ok{color:var(--good)}.lt .no{color:var(--bad)}
 .lt .big{font-size:30px;font-weight:900}
 .lt p{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.45}
+.lt .silent{background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.35);border-radius:12px;padding:9px 11px;color:#f3e2b3}.lt .silent b{color:#ffe7a3}
 .lt .lerr{color:var(--bad);font-weight:600}.lt .lerr:empty{display:none}.lt .lerr b{color:var(--bad)}
 #linkPill{position:absolute;left:10px;top:8px;z-index:6;display:none;align-items:center;gap:6px;height:30px;padding:0 11px 0 9px;border-radius:999px;background:rgba(9,22,36,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);font-size:12.5px;font-weight:700;max-width:70%}
 #linkPill .ld{width:9px;height:9px;border-radius:50%;background:#7f93a7;flex:none}
@@ -1441,7 +1442,7 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
 const SAVE = 'hexlands-save-v1', CFG = 'hexlands-cfg-v1';
-const VERSION = 'v9';
+const VERSION = 'v10';
 const COLORS = ['#e2493c', '#3b74e0', '#f2a23a', '#efe8d8'];
 const CNAMES = ['Red', 'Blue', 'Amber', 'Ivory'];
 const RNAME = ['Lumber', 'Brick', 'Wool', 'Grain', 'Ore'];
@@ -2298,6 +2299,7 @@ function linkTest() {
   const add = (h) => { log.unshift(h); if (log.length > 40) log.pop(); const o = $('ltlog'); if (o) o.innerHTML = log.map((x) => `<li>${x}</li>`).join(''); };
   el.innerHTML = `<div class="in">
     <div class="shd"><h2 class="grow">Sound link test</h2><button class="pill" id="ltx">Close</button></div>
+    <p class="silent">🔔 <b>Silent mode must be off on every phone.</b> iPhones mute web sounds in silent mode but keep the mic on — so a silenced phone can hear others, but nobody can hear it.</p>
     <p>Checks whether phones can pass game moves by sound. Open this on <b>two phones</b>, tap <b>Start listening</b> on both, hold them about an arm's length apart with volume up and the silent switch off, then run the test on one.</p>
     <div class="card"><div class="st"><span class="dot" id="ltdot"></span><span id="ltst">Microphone off</span><span style="margin-left:auto;color:var(--ink3);font-size:12px">This phone: ${id}</span></div><div class="meter"><i id="ltm"></i></div><p class="fine" id="diag" style="margin-top:6px"></p>
       <div class="btns"><button class="btn cta" id="ltgo">Start listening</button></div></div>
@@ -2429,6 +2431,7 @@ function openTable(use, level) {
   const phoneSeats = use.map((x, i) => (x.kind === 'phone' ? i : -1)).filter((i) => i > 0);
   const el = lobbyShell('Waiting for friends', `
     <p>Friends: open Hexlands, tap <b>Join</b> and pick your seat. Keep phones close with volume up.</p>
+    <p class="silent">🔔 <b>Silent mode must be off on every phone.</b> iPhones mute web sounds in silent mode but keep the mic on — so a silenced phone can hear others, but nobody can hear it.</p>
     <div class="card"><div class="st"><span class="dot on"></span><span>Inviting by sound…</span><span style="margin-left:auto;color:var(--ink3);font-size:12px">Table ${gid.toUpperCase()}</span></div><div class="meter"><i id="ltm"></i></div>
       <p class="fine" id="diag" style="margin-top:6px"></p>
       <div id="hseats" style="margin-top:8px"></div></div>
@@ -2467,7 +2470,8 @@ function openTable(use, level) {
 }
 function joinScreen() {
   const el = lobbyShell('Join a sound game', `
-    <p>Hold this phone near the host's phone with volume up and the silent switch off.</p>
+    <p>Hold this phone near the host's phone with volume up.</p>
+    <p class="silent">🔔 <b>Silent mode must be off on every phone.</b> iPhones mute web sounds in silent mode but keep the mic on — so a silenced phone can hear others, but nobody can hear it.</p>
     <div class="card"><div class="st"><span class="dot" id="jdot"></span><span id="jst">Microphone off</span></div><div class="meter"><i id="ltm"></i></div><p class="fine" id="diag" style="margin-top:6px"></p>
       <p class="lerr" id="jErr"></p>
       <div class="btns"><button class="btn cta" id="jGo">Start listening</button></div></div>
@@ -2491,6 +2495,8 @@ function joinScreen() {
     if ((table.mask >> mine) & 1) return;
     if (performance.now() - (Link.heardAt || 0) < 500 || Link.sendingNow) { ui.lobbyTimer = setTimeout(sendJoin, 300 + Math.random() * 600); return; }
     Link.sendingNow = true; await Link.send(NL.Lobby.join(table.gid, mine)); Link.sendingNow = false;
+    ui.joinTries = (ui.joinTries || 0) + 1;
+    if (ui.joinTries >= 4 && $('jErr')) $('jErr').innerHTML = "The host hasn't heard this phone yet. Check <b>silent mode is off</b> on this phone and the volume is up, and hold the phones bottom edge to bottom edge.";
     ui.lobbyTimer = setTimeout(sendJoin, 3000 + Math.random() * 2500);
   };
   $('jGo').onclick = async () => {
