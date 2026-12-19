@@ -127,12 +127,14 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh}
 #mb{position:fixed;top:58px;right:10px;z-index:1;pointer-events:none;font:500 13px Fredoka,sans-serif;font-variant-numeric:tabular-nums;background:#0b0722c4;border:1px solid #ffffff1c;border-radius:12px;padding:5px 10px;min-width:128px;box-shadow:0 4px 14px #0006;display:none}
 #mb.on{display:block}#mb div{display:flex;align-items:center;gap:7px;line-height:22px;white-space:nowrap}#mb i{font-style:normal;opacity:.45;width:11px;font-size:11px}#mb span{flex:1;max-width:84px;overflow:hidden;text-overflow:ellipsis}#mb b{font-weight:600}#mb .me{color:#ffd23f}#mb .me b{font-weight:700}#mb .out{opacity:.42}
 #spb{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;display:none;align-items:center;gap:12px;background:#0b061de0;border:1px solid #ffffff1f;border-radius:999px;padding:6px 6px 6px 16px;font:500 14px Fredoka,sans-serif;white-space:nowrap;max-width:calc(100% - 24px)}
-#spb.on{display:flex}#spt{overflow:hidden;text-overflow:ellipsis}#spr{font:600 14px Fredoka,sans-serif;background:var(--hot);color:#fff;border:0;border-radius:999px;padding:8px 16px;min-height:36px;cursor:pointer;flex:none}
+#spb.on{display:flex}#upd{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:9;display:none;font:600 14px Fredoka,sans-serif;background:var(--acc);color:#1a0f3a;border:0;border-radius:999px;padding:9px 18px;min-height:40px;box-shadow:0 6px 18px #0008;cursor:pointer}#upd.on{display:block}
+#ver{position:fixed;left:10px;bottom:calc(8px + env(safe-area-inset-bottom));font:500 11px Fredoka,sans-serif;opacity:.32;pointer-events:none;z-index:2;display:none}body.menu #ver{display:block}#spt{overflow:hidden;text-overflow:ellipsis}#spr{font:600 14px Fredoka,sans-serif;background:var(--hot);color:#fff;border:0;border-radius:999px;padding:8px 16px;min-height:36px;cursor:pointer;flex:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="mb"></div>
+<button id="upd">New version · tap to update</button><div id="ver"></div>
 <div id="spb"><span id="spt"></span><button id="spr">Results</button></div>
 <div id="hud" class="idle"><div id="left"><span id="sc">0</span><span id="hb"></span></div><div id="mid"><span id="combo"></span><i id="cm"><b id="cmf"></b></i><span id="stk"></span><span id="pw"></span></div><div id="rt"><button id="endb" style="display:none" aria-label="End run">End</button><button id="pz" aria-label="Pause">II</button><button id="mute" aria-label="Sound" aria-pressed="true">♪</button></div></div>
 <div id="ov" class="menu"><div id="box">
@@ -367,7 +369,7 @@ function handle(kind,id,d){
  if(kind==='s'&&id&&id!==myId){if(d.gone){if(peers[id])finish(peers[id]);delete peers[id];dropPC(id);roomRender();return}
   const o=peers[id]||(peers[id]={q:-1,id});if(typeof d.q==='number'){if(d.q<=o.q)return;o.q=d.q}if(!pcs[id])p2pFor(id);o.n=String(d.n||'Player').replace(/[\u0000-\u001f]/g,'').slice(0,16)||'Player';o.k=typeof d.k==='string'?d.k:'classic';o.st=['lobby','count','play','dead'].includes(d.st)?d.st:'lobby';
   if(RACE&&o.race===RACE.id&&d.race!==RACE.id&&o.st==='dead')finish(o);if(RACE&&d.race===RACE.id&&d.st==='dead'&&RACE.fin[id])delete RACE.fin[id];
-  o.x=num(d.x,-60,450,195);o.y=num(d.y,-60,1400,500);o.w=Math.floor(num(d.w,0,1e7,0));if(o.st!==undefined&&d.st==='play'&&(state==='play'||spec)){const lg=tt-o.w;if(o.lagE==null){o.lagE=lg;o.lagJ=4}else{o.lagJ+=(Math.abs(lg-o.lagE)-o.lagJ)*.08;o.lagE+=(lg-o.lagE)*.08}}o.buf=o.buf||[];if(o.st==='play'){if(!o.buf.length||o.w>o.buf[o.buf.length-1].w){o.buf.push({w:o.w,x:o.x,y:o.y});if(o.buf.length>240)o.buf.shift()}o.dieW=null;o.poof=0}else if(o.st==='dead'&&o.dieW==null&&d.race===(RACE&&RACE.id)){o.dieW=o.w;o.buf.push({w:o.w,x:o.x,y:o.y})}else if(o.st!=='dead'){o.buf=[]}o.v=typeof d.v==='string'?d.v.slice(0,16):'';o.t=num(d.t,0,1e5,0);o.sc=Math.floor(num(d.sc,0,1e9,0));o.race=typeof d.race==='string'?d.race.slice(0,12):null;o.seen=Date.now();
+  o.x=num(d.x,-60,450,195);o.y=num(d.y,-60,1400,500);o.w=Math.floor(num(d.w,0,1e7,0));o.buf=o.buf||[];if(o.st==='play'){const an=performance.now();if(o.la&&an-o.la<4000)gapMx=Math.max(gapMx,(an-o.la)/16.667);o.la=an;if(!o.buf.length||o.w>o.buf[o.buf.length-1].w){o.buf.push({w:o.w,x:o.x,y:o.y});if(o.buf.length>240)o.buf.shift()}o.dieW=null;o.poof=0}else if(o.st==='dead'&&o.dieW==null&&d.race===(RACE&&RACE.id)){o.dieW=o.w;o.buf.push({w:o.w,x:o.x,y:o.y})}else if(o.st!=='dead'){o.buf=[]}o.v=typeof d.v==='string'?d.v.slice(0,16):'';o.t=num(d.t,0,1e5,0);o.sc=Math.floor(num(d.sc,0,1e9,0));o.race=typeof d.race==='string'?d.race.slice(0,12):null;o.seen=Date.now();
   if(o.dx===undefined){o.dx=o.x;o.dy=o.y}if(state!=='play'&&!spec)roomRender()}
  else if(kind==='go'&&typeof d.rid==='string'&&typeof d.seed==='number')raceGo(d)
 }
@@ -397,7 +399,7 @@ function startRace(){if(!mqOk)return;const d={at:Date.now()+4000,rid:Date.now().
 function inRace(){if(!RACE)return[];if(irF===fc&&irV.r===RACE.id&&irV.n===Object.keys(peers).length)return irV;const on=Object.values(peers).filter(o=>o.race===RACE.id),ids=new Set(on.map(o=>o.id));irV=on.concat(Object.values(RACE.fin).filter(f=>!ids.has(f.id)));irV.r=RACE.id;irV.n=Object.keys(peers).length;irF=fc;return irV}
 function finish(o){if(RACE&&o.race===RACE.id&&!RACE.fin[o.id])RACE.fin[o.id]={id:o.id,n:o.n,k:o.k,sc:o.sc,st:'dead',race:RACE.id,dieW:o.dieW!=null?o.dieW:o.w,w:o.w,buf:o.buf,poof:o.poof}}
 function specBar(){const b=$('spb');if(!spec){b.classList.remove('on');if(lbAnn)setTimeout(lbPush,1200);return}b.classList.add('on');const al=inRace().filter(o=>o.st==='play').sort((a,c)=>c.sc-a.sc);
- $('spt').textContent='You\u2019re out · '+fmt(score)+(al.length?' · watching '+al[0].n:'');hud(0)}
+ $('spt').textContent='You\u2019re out · '+fmt(score)+(al.length?' · replay of '+al[0].n:'');hud(0)}
 function endSpec(){if(!spec)return;spec=false;specBar();const e=specEnd;specEnd=null;if(e)e()}
 function specStep(){wtick();for(const r of rocks){r.y+=r.vy;r.x+=r.vx+(r.wb?Math.cos(r.y*.022+r.ph)*r.wb:0);r.a+=r.va}
  for(const st of stars){st.y+=st.vy;st.a+=.06}for(const u of pups){u.y+=u.vy;u.t+=1;u.x+=Math.sin(u.t*.05)*.8}rocks=rocks.filter(r=>r.y<H+70);stars=stars.filter(q=>!q.got&&q.y<H+30);pups=pups.filter(u=>u.y<H+30)}
@@ -432,8 +434,9 @@ function ghostAt(o,w){const b=o.buf;if(!b||!b.length)return null;if(w<=b[0].w)re
 /* a friend who is still flying can't be inside a rock: the course is the same on every phone, so keep the drawn ghost clear of it */
 function clear(o){for(let it=0;it<3;it++){let hit=false;for(const r of rocks){if(r.dead)continue;const dx=o.dx-r.x,dy=o.dy-r.y,need=r.r*.82+10,d=Math.hypot(dx,dy);if(d<need){hit=true;const ux=d>.01?dx/d:(o.dx<W/2?-1:1),uy=d>.01?dy/d:0;o.dx=r.x+ux*need;o.dy=r.y+uy*need}}if(!hit)break}o.dx=cl(o.dx,8,W-8);o.dy=cl(o.dy,60,H-8)}
 function drawGhosts(){if(!RACE)return;for(const o of inRace()){const gone=o.dieW!=null&&tt>=o.dieW;
- if(gone){if(!o.poof){o.poof=1;const S=COMETS.find(c=>c.id===o.k)||COMETS[0],q=o.dx!==undefined?{x:o.dx,y:o.dy}:ghostAt(o,o.dieW);if(q){burst(q.x,q.y,trailCol(S,false,0,0),18,4,3);ring(q.x,q.y,'rgba(255,255,255,.5)')}}continue}   // the crash shows where you saw them, against the rock that got them
- if(o.st!=='play'&&o.dieW==null)continue;const q=ghostAt(o,o.dieW!=null?Math.min(tt,o.dieW):tt);if(!q)continue;if(o.dx===undefined||Math.abs(o.dx-q.x)>160){o.dx=q.x;o.dy=q.y}o.dx+=(q.x-o.dx)*.5;o.dy+=(q.y-o.dy)*.5;if(o.dieW==null)clear(o);const S=COMETS.find(c=>c.id===o.k)||COMETS[0];
+ if(gone){if(!o.poof){o.poof=1;const S=COMETS.find(c=>c.id===o.k)||COMETS[0],q=spec||o.dx===undefined?ghostAt(o,o.dieW):{x:o.dx,y:o.dy};if(q){burst(q.x,q.y,trailCol(S,false,0,0),18,4,3);ring(q.x,q.y,'rgba(255,255,255,.5)')}}continue}   // the crash shows where you saw them, against the rock that got them
+ if(o.st!=='play'&&o.dieW==null)continue;const q=ghostAt(o,o.dieW!=null?Math.min(tt,o.dieW):tt);if(!q)continue;
+ if(spec){o.dx=q.x;o.dy=q.y}else{if(o.dx===undefined||Math.abs(o.dx-q.x)>160){o.dx=q.x;o.dy=q.y}o.dx+=(q.x-o.dx)*.5;o.dy+=(q.y-o.dy)*.5;if(o.dieW==null)clear(o)}const S=COMETS.find(c=>c.id===o.k)||COMETS[0];
  x.globalAlpha=.3;x.drawImage(glowOf(S.glow),o.dx-30,o.dy-30,60,60);x.globalAlpha=.5;x.save();x.translate(o.dx,o.dy);drawBody(x,S,13,0,false,false,performance.now());x.restore();
  x.globalAlpha=.65;x.font='500 11px Fredoka,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(o.n,o.dx,o.dy-25);x.globalAlpha=1}}
 let cdLast=0;function drawCount(){const n=Math.max(1,Math.ceil((cdAt-performance.now())/1000));if(n!==cdLast){cdLast=n;tone(660,.12,'triangle',.12);buzz(8)}
@@ -575,7 +578,10 @@ function update(rd){
  if(state==='dead'&&fx)updFx(rd);
  bt-=rd;ts=state==='dead'?Math.min(1,ts+.004*rd):RACE&&state==='play'?1:slowT>0?.5:bt>0?.55:1;
  const dt=rd*ts,mdt=spec?0:dt;
- if(spec){const al=inRace().filter(o=>o.st==='play');if(!al.length){const e=specEnd;spec=false;specEnd=null;specBar();setTimeout(()=>{if(state==='dead'&&e)e()},900)}else{const tg=Math.floor((performance.now()-raceT0)/16.667),lag=tg-tt;specAcc+=rd;let n=Math.floor(specAcc);specAcc-=n;if(lag>n+2)n+=Math.min(lag-n,Math.max(1,Math.ceil(lag*.08)));while(n-->0&&tt<tg)specStep()}}
+ if(spec){const rs=inRace(),al=rs.filter(o=>o.st==='play'),lastDie=Math.max(0,...rs.map(o=>o.dieW!=null?o.dieW:0));
+  if(!al.length&&tt>=lastDie+30){const e=specEnd;spec=false;specEnd=null;specBar();setTimeout(()=>{if(state==='dead'&&e)e()},700)}
+  else{const known=al.length?Math.min(...al.map(o=>o.buf&&o.buf.length?o.buf[o.buf.length-1].w:0)):lastDie+30,goal=known-Math.min(120,gapMx*1.3+8);   // cushion = the longest recent gap between friends' updates, so a typical stall doesn't freeze the replay   // play up to just before the newest moment everyone has sent
+   specAcc+=rd*cl(1+(goal-tt)*.03,.75,2.2);let n=Math.floor(specAcc);specAcc-=n;const lim=known-2;while(n-->0&&tt<lim)specStep();if(tt>=lim)specAcc=Math.min(specAcc,1)}}   // aim to sit a cushion behind, only stop at the newest real data
  for(const s of sky){s.y+=.0007*s.z*(state==='play'?Math.min(lvl,6):.6)*dt;if(s.y>1){s.y=0;s.x=R()}}
  gOff+=dt*(state==='play'?Math.min(lvl,6):.6)*1.3;
  if(state==='menu'||state==='dead'&&!spec&&!RACE){
@@ -770,7 +776,7 @@ function hero(now){if(state!=='menu'||ov.classList.contains('skins')||ov.style.d
  hx.globalAlpha=1;hx.drawImage(glowOf(SK.glow),px-34,py-34,68,68);const vx=Math.cos(t)*2;hx.save();hx.translate(px,py);hx.rotate(cl(vx*.06,-.3,.3));drawBody(hx,SK,13,vx,blink>0,true,now);hx.restore()}
 /* leaderboards: one board per game version. Kept as saved messages on every public relay and cached on each phone,
    so whichever copy survives fills the others back in. */
-const GV='2026-12-18',BUILD='20261219b',LBN=50;
+const GV='2026-12-18',BUILD='20261219c',LBN=50;
 const ldj=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}},svj=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const pid=(()=>{try{let v=localStorage.getItem('cd-pid');if(!v){v=Math.random().toString(36).slice(2,12);localStorage.setItem('cd-pid',v)}return v}catch(e){return myId}})();
 let LB=ldj('cd-lb'),LBme=ldj('cd-lbme'),lbV=GV,lbC=[],lbT=0,lbPend=0,lbAnn=false,lbHeard=false;
@@ -805,12 +811,15 @@ $('lbx').onclick=()=>{ov.classList.remove('lbv');ov.scrollTop=0;buzz(6);lbSync()
 $('lbn').addEventListener('change',()=>{const v=$('lbn').value.trim().slice(0,16);if(!v)return;myName=v;try{localStorage.setItem('cd-name',v)}catch(e){}for(const c of lbC)c.sig={};lbRender();lbSync(true)});
 if(Object.keys(LBme).length)setTimeout(()=>lbSync(),3000);   // make sure this phone's bests are on the boards
 /* phones hold on to old copies of the page; load the newest one when sitting on the menu */
-function chkUpd(){if(state!=='menu'||RACE)return;fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/,BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD||state!=='menu'||RACE)return;
+let newB='';const goNew=()=>{const q=new URLSearchParams(location.search);q.set('u',newB||'1');if(roomC)q.set('r',roomC);location.replace(location.pathname+'?'+q)};$('upd').onclick=goNew;
+$('ver').textContent='Version '+BUILD.slice(4,6)+'/'+BUILD.slice(6,8)+BUILD.slice(8);
+setInterval(()=>{document.body.classList.toggle('menu',state==='menu'&&!roomC);$('upd').classList.toggle('on',!!newB&&state!=='play'&&state!=='count'&&!spec)},500);
+function chkUpd(){if(state==='play'||state==='count')return;fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/,BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD)return;newB=m[1];if(state!=='menu'||RACE)return;
  const k='cd-upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}const q=new URLSearchParams(location.search);q.set('u',m[1]);location.replace(location.pathname+'?'+q)}).catch(()=>{})}
 try{const q=new URLSearchParams(location.search);if(q.has('u')){q.delete('u');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}}catch(e){}
-setTimeout(chkUpd,800);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
-let raceT0=0,raceWT=0,specAcc=0;
-function loop(now){requestAnimationFrame(loop);hero(now);if(RACE&&(state==='play'||spec)&&now-mbT>250){mbT=now;mbRender()}let rd=Math.min(2.5,(now-last)/16.667||1);last=now;
+setTimeout(chkUpd,800);setInterval(chkUpd,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkUpd()});
+let raceT0=0,raceWT=0,specAcc=0,gapMx=6;
+function loop(now){requestAnimationFrame(loop);hero(now);if(RACE&&(state==='play'||spec)&&now-mbT>250){mbT=now;mbRender()}gapMx=Math.max(6,gapMx-.0015*(now-last||16));let rd=Math.min(2.5,(now-last)/16.667||1);last=now;
  if(RACE&&state==='play'){const d=(now-raceT0)/16.667-raceWT-rd;rd=Math.max(0,rd+(d>0?Math.min(d,Math.max(rd*.5,d*.08)):Math.max(d,-rd*.5)));raceWT+=rd}   // after a hiccup, catch up by running a bit faster instead of jumping   // races run on the shared clock: a stutter is caught up, not lost, so everyone stays on the same moment
  if(state==='paused'){draw();return}
  if(state==='count'){if(performance.now()>=cdAt){GR=mul32(RACE.seed);startRun();raceT0=cdAt;raceWT=0}else{update(rd);draw();drawCount()}return}
