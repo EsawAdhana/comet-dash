@@ -1,0 +1,1 @@
+{"name":"Chess","short_name":"Chess","description":"Chess for one phone: a friend or a bot. Works offline.","start_url":"./","scope":"../","display":"standalone","orientation":"portrait","background_color":"#1b1712","theme_color":"#1b1712","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]}

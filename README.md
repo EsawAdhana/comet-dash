@@ -4,11 +4,17 @@ All the games in one place: **https://esawadhana.github.io/comet-dash/games/**
 
 Add that page to your Home Screen once (Share → Add to Home Screen) and open it once while online. Every game is then saved on the phone and works with no signal. Each game has an "All games" link back to the hub.
 
-Names: a game that copies a branded game is called "<that game> Dupe" (Monopoly Dupe, Catan Dupe, Uno Dupe, Yahtzee Dupe, Connect 4 Dupe, Othello Dupe, Codenames Dupe); a classic with no owner keeps its plain name (Poker, Blackjack, Hearts, Battleship, Mancala, Farkle, Liar's Dice, Dots & Boxes, Imposter). Use the same name on the hub, the game's title screen, its `<title>`, `apple-mobile-web-app-title` and `manifest.json`. Folder names and save keys keep the old names (`tycoon/`, `hexlands/`, `tycoon-save-v1`…) so links and saved games keep working.
+Names: a game that copies a branded game is called "<that game> Dupe" (Monopoly Dupe, Catan Dupe, Uno Dupe, Yahtzee Dupe, Connect 4 Dupe, Othello Dupe, Codenames Dupe); a classic with no owner keeps its plain name (Chess, Poker, Blackjack, Hearts, Battleship, Mancala, Farkle, Liar's Dice, Dots & Boxes, Imposter). Use the same name on the hub, the game's title screen, its `<title>`, `apple-mobile-web-app-title` and `manifest.json`. Folder names and save keys keep the old names (`tycoon/`, `hexlands/`, `tycoon-save-v1`…) so links and saved games keep working.
 
 Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in a Home Screen app there is no browser back button, so a rebuilt game page must keep it.
 
 Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`. Never delete other prefixes' caches or unregister other service workers (Hexlands' update button and service worker once wiped every game's offline copy this way); the hub also refills anything missing from `games-` whenever it is opened online.
+
+## Chess
+
+Full chess for one phone: a friend (the board can turn to face whoever is moving) or a bot at Easy, Normal or Hard. Every rule is in: castling, en passant, promotion with a piece picker, check, checkmate, stalemate, and automatic draws by threefold repetition, the 50-move rule or too little material to mate. Tap a piece to see its moves, undo, a hint, offer a draw or resign. The bot thinks in the background so the screen never freezes; the move generator is checked against the standard perft counts.
+
+**Play:** https://esawadhana.github.io/comet-dash/chess/
 
 ## Farkle
 
