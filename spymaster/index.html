@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spymaster">
+<meta name="theme-color" content="#101826">
+<title>Spymaster</title>
+<meta name="description" content="Team word game for 4+ players on one phone: spymasters give one-word clues, teams find their agents and avoid the assassin. Works offline.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-700.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#f2f5fb;--ink2:#a9b6cc;--ink3:#6c7a92;--line:rgba(255,255,255,.09);
+  --r:#f0505f;--rd:#a8202f;--b:#3d8bfd;--bd:#1d4fb0;--n:#d9cdb3;--nd:#9c8f74;--x:#22252b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;min-width:0}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation}
+body{color:var(--ink);font:500 15px/1.3 var(--font);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;background:radial-gradient(120% 60% at 50% -10%,#24344f 0%,#141e30 55%,#0a0f19 100%) fixed #101826;transition:background .3s}
+body.tr{background:radial-gradient(120% 60% at 50% -10%,#5a2230 0%,#2a1219 55%,#12080b 100%) fixed #1c0d12}
+body.tb{background:radial-gradient(120% 60% at 50% -10%,#1d3a6e 0%,#111f3a 55%,#080e1c 100%) fixed #0d1630}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+input{font:inherit;color:inherit;user-select:text;-webkit-user-select:text}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 2px;min-height:44px}
+.top a,.iconbtn{color:var(--ink2);text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:4px;min-height:40px;min-width:40px;justify-content:center;border-radius:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 14px;border-radius:16px;font-weight:600;font-size:17px;background:rgba(255,255,255,.08);border:1px solid var(--line);flex:1;transition:transform .08s,opacity .15s}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.35}
+.btn.r{background:linear-gradient(180deg,#ff6b78,#d6384a);border:0;color:#fff}
+.btn.b{background:linear-gradient(180deg,#5da0ff,#2f6fe0);border:0;color:#fff}
+.btn.pri{background:linear-gradient(180deg,#ffd27a,#f0a530);color:#2b1700;border:0}
+.btn.hold{background:#2a3347;border:2px dashed rgba(255,255,255,.35);touch-action:none}
+.btn.hold.on{background:#fff;color:#101826;border-style:solid}
+.row{display:flex;gap:8px}
+.dim{color:var(--ink3)}.muted{color:var(--ink2)}
+.score{display:flex;justify-content:center;gap:10px;padding:2px 10px 6px}
+.score .t{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-weight:700;font-size:15px;background:rgba(255,255,255,.06);border:2px solid transparent}
+.score .t.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,transparent)}
+.score .t i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.score .t b{font-size:19px}
+.banner{margin:0 10px;padding:9px 12px;border-radius:14px;text-align:center;font-weight:600;font-size:15.5px;background:rgba(255,255,255,.06);min-height:42px;display:flex;align-items:center;justify-content:center;gap:8px}
+.banner .clue{font-size:19px;font-weight:700;letter-spacing:.5px}
+#grid{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr;gap:6px;padding:10px;min-height:0}
+.w{border-radius:12px;background:#ece5d6;color:#2a2418;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px;position:relative;overflow:hidden;box-shadow:0 3px 0 #b8ad96;transition:transform .1s,background .25s;font-size:var(--fs,14px);letter-spacing:.2px;line-height:1.05;word-break:break-word}
+.w:active{transform:scale(.96)}
+.w.sel{box-shadow:0 0 0 3px #fff,0 3px 0 #b8ad96;transform:scale(1.04);z-index:2}
+.w.rev{box-shadow:none;transform:none}
+.w.k-r{background:var(--r);color:#fff}.w.k-b{background:var(--b);color:#fff}.w.k-n{background:var(--n);color:#5d5440}.w.k-x{background:var(--x);color:#fff}
+.w.rev.k-r{background:var(--rd)}.w.rev.k-b{background:var(--bd)}.w.rev.k-n{background:#776d57;color:#cfc4a8}.w.rev.k-x{background:#000}
+.w.rev span{opacity:.75}
+.w.rev::after{content:attr(data-m);position:absolute;right:4px;bottom:2px;font-size:10px;opacity:.8}
+.w.key{outline:3px solid rgba(255,255,255,.0)}
+.w.key.k-n{background:#f3ead6;color:#7d735c}
+.w.key:not(.rev){box-shadow:inset 0 0 0 3px rgba(0,0,0,.15)}
+.w.flip{animation:flip .35s}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+#panel{flex:none;padding:6px 10px 12px;display:flex;flex-direction:column;gap:8px}
+.keyhint{font-size:12.5px;text-align:center;color:var(--ink3)}
+#layer{position:fixed;inset:0;z-index:50;display:none}#layer.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(3,6,12,.7)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);background:#18233a;border:1px solid var(--line);border-radius:22px;padding:18px 16px 14px;max-height:88dvh;overflow-y:auto}
+.modal h3{margin:0 0 8px;font-size:20px}.modal p{margin:0 0 12px;color:var(--ink2)}
+.modal input{width:100%;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:20px;font-weight:700;text-transform:uppercase;outline:none;letter-spacing:1px;text-align:center}
+.nums{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
+.nums button{min-height:44px;border-radius:12px;background:rgba(255,255,255,.08);font-weight:700;font-size:18px;border:2px solid transparent}
+.nums button.on{border-color:#fff;background:rgba(255,255,255,.2)}
+.menu .btn{width:100%;margin-top:8px;justify-content:flex-start;flex:none}
+.help p{color:var(--ink2);margin:0 0 10px;font-size:14.5px;line-height:1.4}.help b{color:var(--ink)}
+.cover{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:radial-gradient(100% 70% at 50% 30%,color-mix(in srgb,var(--c) 45%,#101826) 0%,#0a0f19 75%)}
+.cover h2{margin:0;font-size:30px}.cover p{margin:0;color:var(--ink2);max-width:310px}
+.cover .btn{flex:none;width:min(320px,90vw)}
+.cover .big{font-size:60px}
+.hist div{padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hist .chip{display:inline-block;font-size:12px;padding:1px 7px;border-radius:999px;margin:2px 2px 0 0;font-weight:600}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 54px);transform:translateX(-50%);background:#24314f;border:1px solid var(--line);padding:9px 16px;border-radius:14px;font-size:14.5px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
+#toast.on{opacity:1}
+.title{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
+.title img{width:86px;height:86px;border-radius:22px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+.title h1{margin:0;font-size:42px;background:linear-gradient(90deg,#ff8f9a,#fff,#8fbaff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.title p{margin:0;color:var(--ink2);max-width:320px}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="layer"></div><div id="toast"></div>
+<script>
+// Spymaster word list: common, family-friendly words, many with more than one meaning.
+var SPY_WORDS = ('ACID ACTOR ADVICE AGENT AIRPORT ALARM ALIEN ALLEY ANCHOR ANGEL ANKLE APPLE APRON ARCH ARMOR ARROW ATLAS ATTIC AVOCADO '
++ 'BABY BACKPACK BADGE BAKERY BALLOON BAMBOO BANANA BAND BANK BARK BARREL BASKET BAT BATTERY BEACH BEAN BEAR BEARD BED BEE BELL BELT BENCH BERRY BIKE BILL BIRD BLADE BLANKET BLOCK BOARD BOAT BOLT BOMB BONE BOOK BOOT BOTTLE BOW BOWL BOX BRAIN BRANCH BREAD BRICK BRIDGE BROOM BRUSH BUBBLE BUCKET BUG BULB BULL BUTTER BUTTON '
++ 'CABLE CACTUS CAGE CAKE CALENDAR CAMEL CAMERA CAMP CANDLE CANDY CANNON CANVAS CAP CAPTAIN CARD CARPET CARROT CASTLE CAT CAVE CELL CHAIN CHAIR CHALK CHARGE CHART CHECK CHEESE CHEF CHERRY CHEST CHICKEN CHIMNEY CHIP CIRCLE CIRCUS CLIFF CLOCK CLOUD CLOWN CLUB COACH COAST COAT COBRA CODE COIN COLD COMET COMPASS CONCERT COOKIE COPPER CORAL CORN COTTON COUCH COURT COWBOY CRAB CRANE CRASH CROWN CRYSTAL CUBE CUP CURTAIN CYCLE '
++ 'DAIRY DANCE DART DECK DESERT DESK DIAMOND DICE DINOSAUR DISH DIVER DOCTOR DOG DOLL DOLPHIN DOOR DRAFT DRAGON DRAIN DREAM DRESS DRILL DRUM DUCK DUST '
++ 'EAGLE EAR EARTH EGG ELBOW ELEPHANT ENGINE EYE '
++ 'FACE FAIR FAN FARM FEATHER FENCE FIELD FIGURE FILE FILM FIRE FISH FLAG FLAME FLASH FLOOR FLUTE FOG FOOT FORCE FOREST FORK FORT FOUNTAIN FOX FRAME FROG FROST FUEL '
++ 'GALAXY GAME GARDEN GAS GATE GEM GHOST GIANT GIFT GLACIER GLASS GLOBE GLOVE GLUE GOAL GOLD GOLF GRAPE GRASS GRAVE GRID GUARD GUITAR '
++ 'HAIR HAMMER HAND HARBOR HAT HAWK HEART HELMET HERO HIVE HOLE HONEY HOOK HORN HORSE HOSE HOSPITAL HOTEL HOUSE '
++ 'ICE ICEBERG INK IRON ISLAND IVORY '
++ 'JACKET JAM JAR JAZZ JELLY JET JEWEL JOKER JUDGE JUICE JUNGLE '
++ 'KANGAROO KETCHUP KEY KING KITE KNIFE KNIGHT KNOT '
++ 'LAB LADDER LAKE LAMP LAP LASER LAVA LEAD LEAF LEMON LENS LETTER LEVER LIBRARY LIGHT LINE LINK LION LOCK LOG '
++ 'MAGNET MAIL MAP MARBLE MARCH MARKET MASK MATCH MAZE MEDAL MERMAID METAL MICROSCOPE MILK MILL MINE MINT MIRROR MISSILE MODEL MOLE MONKEY MOON MOUSE MOUTH MUD MUG MUMMY MUSHROOM '
++ 'NAIL NEEDLE NEST NET NIGHT NINJA NOSE NOTE NURSE NUT '
++ 'OAK OCEAN OCTOPUS OFFICE OIL OLIVE ONION ORANGE ORCHESTRA ORGAN OWL '
++ 'PAD PAINT PALM PAN PANDA PAPER PARACHUTE PARK PARROT PASS PASTE PATCH PEACH PEARL PEN PENGUIN PEPPER PIANO PICNIC PIE PILOT PIN PINE PIPE PIRATE PIT PITCH PIZZA PLANE PLANET PLATE PLAY PLOT POCKET POINT POLE POOL POP PORT POST POT POTATO PRESS PRINCE PUMPKIN PUPPET PYRAMID '
++ 'QUEEN QUILT '
++ 'RABBIT RACE RADIO RAIL RAIN RAINBOW RAKE RAY RECORD RING RIVER ROBOT ROCK ROCKET ROLL ROOF ROOT ROPE ROSE RULER '
++ 'SAIL SALAD SALT SAND SATURN SAW SCALE SCARF SCHOOL SCIENCE SCREEN SCREW SEA SEAL SEED SHADOW SHARK SHEEP SHELL SHIELD SHIP SHOE SHOT SHOWER SILK SINK SKATE SKELETON SKI SKY SLIDE SLIP SNAKE SNOW SOAP SOCK SOLDIER SOUP SPACE SPADE SPARK SPELL SPIDER SPIKE SPINE SPOON SPRING SPY SQUARE STADIUM STAFF STAMP STAR STATION STEAM STICK STONE STORM STRAW STREAM STRING SUB SUGAR SUIT SUN SWAN SWING SWORD '
++ 'TABLE TABLET TAG TAIL TANK TAP TAPE TEA TEACHER TEAM TEETH TELESCOPE TENT THREAD THRONE THUMB THUNDER TICK TIGER TIME TIRE TOAST TOMATO TONGUE TOOTH TORCH TOWER TOY TRACK TRAIN TRAP TREASURE TREE TRIANGLE TROPHY TRUCK TRUNK TUBE TURKEY TURTLE '
++ 'UMBRELLA UNICORN UNIFORM '
++ 'VACUUM VALLEY VAMPIRE VAN VASE VEST VIOLIN VIRUS VOLCANO '
++ 'WAGON WALL WALLET WAND WAR WASH WATCH WATER WAVE WEB WELL WHALE WHEEL WHIP WHISTLE WIND WINDOW WING WINTER WITCH WIZARD WOLF WOOD WOOL WORM '
++ 'YARD YOGURT ZEBRA ZERO ZOO').split(' ');
+if (typeof module !== 'undefined') module.exports = SPY_WORDS;
+
+</script>
+<script>
+'use strict';
+const SAVE = 'spymaster-save-v1';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const TEAM = { r: 'Red', b: 'Blue' }, OTHER = { r: 'b', b: 'r' };
+let G = load(SAVE), keyView = false, sel = null, layerKind = null;
+const app = $('#app'), layer = $('#layer');
+function rnd(n) { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; } catch (e) { return Math.floor(Math.random() * n); } }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let AC = null, sound = true;
+function ac() { if (!sound) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } return AC; }
+function tone(f, d, type, vol, at) { const c = ac(); if (!c) return; const t = c.currentTime + (at || 0); const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }
+function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2000); }
+const save = () => store(SAVE, G);
+
+function newGame() {
+  const start = G && G.nextStart ? G.nextStart : (rnd(2) ? 'r' : 'b');
+  const recent = (G && G.recent) || [];
+  let pool = SPY_WORDS.filter((w) => !recent.includes(w)); if (pool.length < 25) pool = SPY_WORDS.slice();
+  const words = shuffle(pool.slice()).slice(0, 25);
+  const key = shuffle([...Array(start === 'r' ? 9 : 8).fill('r'), ...Array(start === 'b' ? 9 : 8).fill('b'), ...Array(7).fill('n'), 'x']);
+  G = { v: 1, words, key, revealed: Array(25).fill(false), start, turn: start, phase: 'clue', clue: null, guesses: 0, log: [], winner: null, reason: '',
+    score: (G && G.score) || { r: 0, b: 0 }, nextStart: OTHER[start], recent: recent.concat(words).slice(-150) };
+  save();
+}
+function left(t) { return G.key.filter((k, i) => k === t && !G.revealed[i]).length; }
+function maxGuesses() { if (!G.clue) return 0; return G.clue.n === 0 || G.clue.n === 99 ? 99 : G.clue.n + 1; }
+
+function renderTitle() {
+  const saved = G && G.v === 1 && !G.winner && G.revealed.some(Boolean);
+  document.body.className = '';
+  app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" id="help">How to play</button></div>
+    <div class="title"><img src="icon.png" alt=""><h1>Spymaster</h1><p>Two teams, one phone. Spymasters give one-word clues; teams find their agents and avoid the assassin.</p>
+    <p class="dim" style="font-size:13.5px">4 or more players: split into Red and Blue, and pick one spymaster per team.</p>
+    ${G && (G.score.r || G.score.b) ? `<p style="font-weight:700"><span style="color:var(--r)">Red ${G.score.r}</span> · <span style="color:var(--b)">Blue ${G.score.b}</span></p>` : ''}</div>
+    <div style="padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px">${saved ? '<button class="btn pri" id="cont" style="flex:none">Continue game</button>' : ''}<button class="btn ${saved ? '' : 'pri'}" id="new" style="flex:none">New game</button></div>`;
+  $('#help').onclick = openHelp;
+  if ($('#cont')) $('#cont').onclick = () => enterGame(false);
+  $('#new').onclick = () => { ac(); if (saved) return confirmBox('Start a new game?', 'The current board will be replaced.', 'New game', () => { newGame(); enterGame(true); }); newGame(); enterGame(true); };
+}
+function enterGame(fresh) {
+  app.innerHTML = `<div class="top"><button class="iconbtn" id="menuBtn" style="font-size:22px" aria-label="Menu">☰</button><div id="sc" class="score" style="padding:0;flex:1"></div><button class="iconbtn" id="histBtn" style="font-size:19px" aria-label="Clues so far">📜</button></div>
+    <div class="banner" id="banner"></div><div id="grid"></div><div id="panel"></div>`;
+  $('#menuBtn').onclick = openMenu; $('#histBtn').onclick = openHistory;
+  render();
+  if (fresh || (G.phase === 'clue' && !G.winner)) showHandoff();
+}
+function fitFont(w) { const n = w.length; return n <= 4 ? 15 : n <= 6 ? 14 : n <= 8 ? 12.5 : 11; }
+function render() { renderView(); renderPanel(); }
+function renderView() {
+  document.body.className = G.winner ? '' : G.turn === 'r' ? 'tr' : 'tb';
+  $('#sc').innerHTML = ['r', 'b'].map((t) => `<div class="t ${!G.winner && G.turn === t ? 'on' : ''}" style="--c:var(--${t})"><i></i>${TEAM[t]} <b>${left(t)}</b></div>`).join('');
+  const T = TEAM[G.turn], c = `var(--${G.turn})`;
+  let ban;
+  if (G.winner) ban = `<span style="color:var(--${G.winner})">${TEAM[G.winner]} team wins!</span> <span class="dim" style="font-size:13.5px">${esc(G.reason)}</span>`;
+  else if (keyView) ban = `🕵️ Spymaster view. Keep the screen hidden!`;
+  else if (G.phase === 'clue') ban = `<span style="color:${c}">${T} spymaster</span>, give your clue`;
+  else { const m = maxGuesses(); ban = `<span class="clue" style="color:${c}">${G.clue.w ? esc(G.clue.w) + ' · ' : ''}${G.clue.n === 99 ? '∞' : G.clue.n}</span><span class="dim" style="font-size:13.5px">${m >= 99 ? `${G.guesses} guessed` : `${m - G.guesses} guess${m - G.guesses === 1 ? '' : 'es'} left`}</span>`; }
+  $('#banner').innerHTML = ban;
+  const showKey = keyView || G.winner;
+  $('#grid').innerHTML = G.words.map((w, i) => { const k = G.key[i], rev = G.revealed[i]; return `<button class="w ${rev || showKey ? 'k-' + k : ''} ${rev ? 'rev' : ''} ${showKey && !rev ? 'key' : ''} ${sel === i ? 'sel' : ''}" data-i="${i}" data-m="${rev && k === 'x' ? '☠' : ''}" style="--fs:${fitFont(w)}px"><span>${esc(w)}</span></button>`; }).join('');
+}
+// the key is shown only while the button is physically held; it updates in place so the press is never lost
+let keyTimer = null;
+function setKey(on) {
+  if (keyView === on) return;
+  keyView = on; if (on) sel = null;
+  clearTimeout(keyTimer); if (on) keyTimer = setTimeout(() => setKey(false), 20000);
+  renderView();
+  const h = $('#hold'); if (h) { h.classList.toggle('on', on); h.textContent = on ? 'Release to hide' : '🕵️ Hold to see the key'; }
+  if (!on && G.phase === 'guess' && $('#endTurn') == null) renderPanel();
+}
+function renderPanel() {
+  const el = $('#panel');
+  if (G.winner) { el.innerHTML = `<div class="row"><button class="btn" id="toTitle">Home</button><button class="btn pri" id="again" style="flex:1.5">New game</button></div>`; $('#again').onclick = () => { newGame(); enterGame(true); }; $('#toTitle').onclick = renderTitle; return; }
+  const t = G.turn;
+  const hold = `<button class="btn hold ${keyView ? 'on' : ''}" id="hold">${keyView ? 'Release to hide' : '🕵️ Hold to see the key'}</button>`;
+  if (G.phase === 'clue') {
+    el.innerHTML = `${hold}<button class="btn ${t}" id="clueBtn">Enter the clue</button><div class="keyhint">Spymaster only: press and hold to peek at the key. Everyone else, look away.</div>`;
+    $('#clueBtn').onclick = openClue;
+  } else if (sel != null) {
+    el.innerHTML = `<div class="row"><button class="btn" id="cancel">Cancel</button><button class="btn ${t}" id="guess" style="flex:1.5">Guess ${esc(G.words[sel])}</button></div><div class="keyhint">Tap another word to change your pick.</div>`;
+    $('#cancel').onclick = () => { sel = null; render(); };
+    $('#guess').onclick = () => guess(sel);
+  } else {
+    el.innerHTML = `<div class="row">${hold}<button class="btn" id="endTurn" ${G.guesses ? '' : 'disabled'}>End turn</button></div><div class="keyhint">${G.guesses ? 'Tap a word to guess, or end your turn.' : `${TEAM[t]} team: tap a word to guess. You must make at least one guess.`}</div>`;
+    $('#endTurn').onclick = () => confirmBox('End your turn?', `${TEAM[OTHER[t]]} team goes next.`, 'End turn', () => endTurn('ended their turn'));
+  }
+  const h = $('#hold');
+  if (h) {
+    h.addEventListener('pointerdown', (e) => { e.preventDefault(); try { h.setPointerCapture(e.pointerId); } catch (x) {} setKey(true); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => h.addEventListener(ev, () => setKey(false)));
+    h.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+}
+['pointerup', 'touchend', 'touchcancel'].forEach((ev) => document.addEventListener(ev, () => setKey(false), true));
+document.addEventListener('visibilitychange', () => setKey(false));
+window.addEventListener('blur', () => setKey(false));
+app.addEventListener('click', (e) => {
+  const w = e.target.closest('.w'); if (!w || !G || G.winner || keyView) return;
+  const i = +w.dataset.i;
+  if (G.phase !== 'guess') { toast('Waiting for the spymaster\u2019s clue'); return; }
+  if (G.revealed[i]) return;
+  ac(); sel = sel === i ? null : i; tone(700, 0.04, 'triangle', 0.03); render();
+});
+function guess(i) {
+  if (G.revealed[i] || G.phase !== 'guess') return;
+  const t = G.turn, k = G.key[i];
+  G.revealed[i] = true; G.guesses++; sel = null;
+  G.log[G.log.length - 1].g.push({ w: G.words[i], k });
+  if (k === 'x') { G.winner = OTHER[t]; G.reason = `${TEAM[t]} found the assassin.`; G.score[G.winner]++; tone(140, 0.5, 'sawtooth', 0.05); }
+  else if (left('r') === 0) { G.winner = 'r'; G.reason = 'Every red agent found.'; G.score.r++; }
+  else if (left('b') === 0) { G.winner = 'b'; G.reason = 'Every blue agent found.'; G.score.b++; }
+  save(); render();
+  const tile = document.querySelector(`.w[data-i="${i}"]`); if (tile) tile.classList.add('flip');
+  if (G.winner) { [523, 659, 784, 1046].forEach((f, j) => tone(f, 0.2, 'sine', 0.05, j * 0.1)); return; }
+  if (k === t) { tone(880, 0.12, 'sine', 0.05); if (G.guesses >= maxGuesses()) setTimeout(() => endTurn('used every guess'), 700); }
+  else { tone(260, 0.2, 'triangle', 0.05); setTimeout(() => endTurn(k === 'n' ? 'hit a bystander' : `found a ${TEAM[k].toLowerCase()} agent`), 900); }
+}
+function endTurn(why) {
+  if (G.winner) return;
+  toast(`${TEAM[G.turn]} ${why}.`);
+  G.turn = OTHER[G.turn]; G.phase = 'clue'; G.clue = null; G.guesses = 0; sel = null; save(); render(); showHandoff();
+}
+function showHandoff() {
+  if (G.winner || G.phase !== 'clue') return;
+  document.querySelectorAll('.cover').forEach((c) => c.remove());
+  const t = G.turn, c = document.createElement('div'); c.className = 'cover'; c.style.setProperty('--c', `var(--${t})`);
+  c.innerHTML = `<div class="big">🕵️</div><h2 style="color:var(--${t})">${TEAM[t]} team's turn</h2><p>Hand the phone to the <b>${TEAM[t]} spymaster</b>. They hold the key button to see which words are theirs, then give a one-word clue and a number.</p><p class="dim" style="font-size:13.5px">${TEAM[t]} needs ${left(t)} more · ${TEAM[OTHER[t]]} needs ${left(OTHER[t])}</p><button class="btn ${t}" id="go">I'm the ${TEAM[t]} spymaster</button>`;
+  document.body.appendChild(c);
+  $('#go').onclick = () => { ac(); c.remove(); };
+}
+function openClue() {
+  let n = 1;
+  const draw = () => {
+    openLayer('clue', `<div class="modal"><h3 style="color:var(--${G.turn})">${TEAM[G.turn]} clue</h3><p>Say it out loud, and type it here so your team can see it (optional).</p>
+      <input id="cw" maxlength="20" placeholder="ONE WORD" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" value="${esc(draw.w || '')}">
+      <div class="dim" style="font-size:13px;margin-top:12px">How many words does it point to?</div>
+      <div class="nums">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((k) => `<button data-n="${k}" class="${n === k ? 'on' : ''}">${k}</button>`).join('')}<button data-n="99" class="${n === 99 ? 'on' : ''}">∞</button></div>
+      <div class="dim" style="font-size:12.5px;margin:-4px 0 12px">Your team gets that many guesses plus one. 0 or ∞ means unlimited guesses.</div>
+      <div class="row"><button class="btn" data-c="no">Cancel</button><button class="btn ${G.turn}" data-c="yes" style="flex:1.5">Start guessing</button></div></div>`, (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.n != null) { draw.w = $('#cw').value; n = +b.dataset.n; draw(); return; }
+      if (b.dataset.c === 'no') { closeLayer(); return; }
+      if (b.dataset.c === 'yes') {
+        const w = ($('#cw').value || '').trim().toUpperCase().replace(/\s+/g, ' ');
+        if (w && G.words.some((x, i) => !G.revealed[i] && x === w)) { toast('The clue can\u2019t be a word on the board.'); return; }
+        G.clue = { w, n }; G.phase = 'guess'; G.guesses = 0; G.log.push({ t: G.turn, w, n, g: [] }); save(); closeLayer(); render();
+        toast(`${TEAM[G.turn]} team, start guessing!`);
+      }
+    });
+  };
+  draw.w = ''; draw();
+}
+function openLayer(kind, html, onclick) { layerKind = kind; layer.className = 'on'; layer.innerHTML = `<div class="scrim"></div>${html}`; layer.onclick = (e) => { if (e.target.classList.contains('scrim')) { closeLayer(); return; } onclick && onclick(e); }; }
+function closeLayer() { layerKind = null; layer.className = ''; layer.innerHTML = ''; }
+function confirmBox(title, text, yes, fn) { openLayer('confirm', `<div class="modal"><h3>${esc(title)}</h3><p>${text}</p><div class="row"><button class="btn" data-c="no">Cancel</button><button class="btn pri" data-c="yes">${esc(yes)}</button></div></div>`, (e) => { const b = e.target.closest('[data-c]'); if (!b) return; closeLayer(); if (b.dataset.c === 'yes') fn(); }); }
+function openMenu() {
+  openLayer('menu', `<div class="modal menu"><h3>Menu</h3><button class="btn" data-m="resume">▶ Resume</button><button class="btn" data-m="help">❔ How to play</button>
+    <button class="btn" data-m="new">🔄 New board</button><button class="btn" data-m="reset">🧮 Reset the score (${G.score.r}–${G.score.b})</button><button class="btn" data-m="home">🏠 Home</button></div>`, (e) => {
+    const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
+    if (m === 'resume') return closeLayer(); if (m === 'help') return openHelp();
+    if (m === 'new') return confirmBox('New board?', 'This board is thrown away and doesn\u2019t count.', 'New board', () => { newGame(); enterGame(true); });
+    if (m === 'reset') return confirmBox('Reset the score?', 'Both teams go back to 0.', 'Reset', () => { G.score = { r: 0, b: 0 }; save(); render(); });
+    if (m === 'home') { closeLayer(); renderTitle(); }
+  });
+}
+function openHistory() {
+  const rows = G.log.slice().reverse().map((l) => `<div><b style="color:var(--${l.t})">${TEAM[l.t]}</b>: ${l.w ? `<b>${esc(l.w)}</b> ` : ''}${l.n === 99 ? '∞' : l.n}<br>${l.g.map((g) => `<span class="chip" style="background:${g.k === 'r' ? 'var(--rd)' : g.k === 'b' ? 'var(--bd)' : g.k === 'x' ? '#000' : '#776d57'};color:#fff">${esc(g.w)}${g.k === 'x' ? ' ☠' : ''}</span>`).join('') || '<span class="dim">no guesses yet</span>'}</div>`).join('');
+  openLayer('hist', `<div class="modal"><h3>Clues so far</h3><div class="hist">${rows || '<p class="dim">No clues yet.</p>'}</div><button class="btn" style="width:100%;margin-top:10px;flex:none" data-x>Close</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
+}
+function openHelp() {
+  openLayer('help', `<div class="modal help"><h3>How to play</h3>
+  <p>Split into <b style="color:var(--r)">Red</b> and <b style="color:var(--b)">Blue</b> teams. Each team picks a <b>spymaster</b>. Among the 25 words, 9 belong to the team that starts and 8 to the other. 7 are bystanders, and 1 is the <b>assassin</b>.</p>
+  <p>On your team's turn, your spymaster <b>holds the key button</b> (privately) to see which words are which, then says <b>one word and a number</b>, like “OCEAN 2”. The number is how many words the clue points to.</p>
+  <p>The team discusses, then taps a word and confirms. Your own agent? Keep going, up to the number plus one. A bystander or the other team's agent ends your turn. The <b>assassin loses the game</b> instantly.</p>
+  <p>First team to find all its agents wins. Clues can't be words on the board, and spymasters can only give the clue: no hints, faces or gestures!</p>
+  <button class="btn" style="width:100%;flex:none" data-x>Got it</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
+}
+renderTitle();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));
+</script>
+</body>
+</html>

@@ -8,6 +8,12 @@ Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in 
 
 Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`.
 
+## Spymaster
+
+Codenames-style team word game for 4+ players on one phone. The spymaster presses and holds to see the secret key (it hides the moment they let go), types the clue for the team, and the team guesses with a confirm step. Guess limits, assassin, running score, clue history, 560-word list.
+
+**Play:** https://esawadhana.github.io/comet-dash/spymaster/
+
 ## Last Card
 
 Uno-style shedding card game for 2–6 players with the standard 108-card deck: Skip, Reverse, Draw Two, Wild, Wild Draw Four. Private pass-and-play hands, bots, scoring to 200/500 or a single round, optional stacking and "+4 any time" house rules.
