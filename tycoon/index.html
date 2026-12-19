@@ -1101,6 +1101,28 @@ function buildPlan(st, p) {
     if (lv[best.j] === 4) { hotels--; houses += 4; } else houses--;
     lv[best.j]++; plan.lv[best.j] = lv[best.j];
   }
+  // Housing shortage stalemate: the bank is out of houses and none of our sets can grow. Sell the houses off our
+  // weakest sets and put them into one strong set all the way to hotels; each hotel hands 4 houses back to the bank,
+  // so the game can move again (otherwise rich players can circle the board forever).
+  if (!Object.keys(plan.lv).length && houses === 0 && hotels > 0) {
+    const ranked = buildable.slice().sort((x, y) => PRIORITY.indexOf(x) - PRIORITY.indexOf(y));
+    const hasHouses = (g) => GROUPS[g].some((j) => lv[j] > 0 && lv[j] < 5);
+    for (const g of ranked) {
+      const lots = GROUPS[g]; if (lots.every((j) => lv[j] >= 5)) continue;
+      const need = lots.reduce((n, j) => n + (lv[j] < 4 ? 4 - lv[j] : 0), 0);
+      const hotelsNeeded = lots.filter((j) => lv[j] < 5).length; if (hotelsNeeded > hotels) continue;
+      const donors = ranked.filter((d) => d !== g && hasHouses(d) && GROUPS[d].every((j) => lv[j] <= 4)).reverse(); // weakest first
+      let freed = 0, refund = 0; const sold = [];
+      for (const d of donors) { if (freed >= need) break; GROUPS[d].forEach((j) => { freed += lv[j]; refund += lv[j] * BOARD[j].house / 2; }); sold.push(d); }
+      if (freed < need) continue;
+      const cost = lots.reduce((c, j) => c + (5 - lv[j]) * BOARD[j].house, 0);
+      if (cash + refund - cost < R + 200) continue;
+      sold.forEach((d) => GROUPS[d].forEach((j) => { if (lv[j]) { lv[j] = 0; plan.lv[j] = 0; } }));
+      lots.forEach((j) => { if (lv[j] < 5) { lv[j] = 5; plan.lv[j] = 5; } });
+      cash += refund - cost;
+      break;
+    }
+  }
   // spare cash: unmortgage anything else
   OWNABLE.forEach((j) => { if (st.own[j].o === p && mort[j] && plan.m[j] === undefined) { const c = T.unmortgageCost(j); if (cash - c >= R + 250) { cash -= c; mort[j] = false; plan.m[j] = false; } } });
   if (!Object.keys(plan.lv).length && !Object.keys(plan.m).length) return null;
