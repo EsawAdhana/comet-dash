@@ -4,7 +4,7 @@ All the games in one place: **https://esawadhana.github.io/comet-dash/games/**
 
 Add that page to your Home Screen once (Share → Add to Home Screen) and open it once while online. Every game is then saved on the phone and works with no signal. Each game has an "All games" link back to the hub.
 
-Names: a game that copies a branded game is called "<that game> Dupe" (Monopoly Dupe, Catan Dupe, Uno Dupe, Yahtzee Dupe, Connect 4 Dupe, Othello Dupe, Codenames Dupe, Heads Up Dupe); a classic with no owner keeps its plain name (Chess, Checkers, Poker, Blackjack, Hearts, Battleship, Mancala, Farkle, Liar's Dice, Dots & Boxes, Imposter). Use the same name on the hub, the game's title screen, its `<title>`, `apple-mobile-web-app-title` and `manifest.json`. Folder names and save keys keep the old names (`tycoon/`, `hexlands/`, `tycoon-save-v1`…) so links and saved games keep working.
+Names: a game that copies a branded game is called "<that game> Dupe" (Monopoly Dupe, Catan Dupe, Uno Dupe, Yahtzee Dupe, Connect 4 Dupe, Othello Dupe, Codenames Dupe, Heads Up Dupe); a classic with no owner keeps its plain name (Chess, Checkers, Poker, Blackjack, Hearts, Spades, Battleship, Mancala, Farkle, Liar's Dice, Dots & Boxes, Imposter). Use the same name on the hub, the game's title screen, its `<title>`, `apple-mobile-web-app-title` and `manifest.json`. Folder names and save keys keep the old names (`tycoon/`, `hexlands/`, `tycoon-save-v1`…) so links and saved games keep working.
 
 Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in a Home Screen app there is no browser back button, so a rebuilt game page must keep it.
 
@@ -63,6 +63,12 @@ Casino blackjack for 1–5 seats on one phone (any can be bots): 6-deck shoe, bl
 Classic Hearts for four: pass left/right/across/hold, 2♣ leads, no points on the first trick, hearts must be broken, queen of spades 13, shooting the moon. Any seats can be bots; private pass-and-play for humans. Play to 50 or 100.
 
 **Play:** https://esawadhana.github.io/comet-dash/hearts/
+
+## Spades
+
+Partnership Spades for four on one phone (any seats can be bots): bid your tricks, Nil for ±100 (can be turned off), spades are trumps and can't be led until broken, 10 a trick for making the team bid plus 1 per bag, every 10 bags −100, missing the bid costs 10 a trick. Play to 250 or 500; a team at −200 loses. Private pass-and-play hands, a suggested bid, and a full breakdown after every hand. Bots make about 80% of their bids.
+
+**Play:** https://esawadhana.github.io/comet-dash/spades/
 
 ## Codenames Dupe
 
