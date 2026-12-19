@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<meta name="theme-color" content="#14213d">
+<title>Sudoku</title>
+<meta name="description" content="Sudoku with endless puzzles that each have one answer: easy to expert, notes, hints, mistake checking, best times. Works offline.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-700.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#eef3ff;--ink2:#aab8d8;--ink3:#7181a6;--line:rgba(255,255,255,.1);--acc:#5b8cff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;min-width:0}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation}
+body{color:var(--ink);font:500 15px/1.3 var(--font);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;background:radial-gradient(120% 70% at 50% 0%,#24386b 0%,#14213d 55%,#0a1124 100%) fixed #14213d}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.scroll{flex:1;overflow-y:auto;padding-bottom:16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 12px;border-radius:16px;font-weight:600;font-size:16.5px;background:rgba(255,255,255,.08);border:1px solid var(--line);flex:1;transition:transform .08s}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.pri{background:linear-gradient(180deg,#6f9bff,#3d6ef0);color:#fff;border:0}
+.btn.sm{min-height:42px;font-size:15px;border-radius:12px}
+.row{display:flex;gap:8px}
+.dim{color:var(--ink3)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 2px;min-height:44px;flex:none}
+.top a,.iconbtn{color:var(--ink2);text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:4px;min-height:40px;min-width:40px;justify-content:center;border-radius:12px}
+.top .ttl{flex:1;text-align:center;font-size:15px;color:var(--ink2);font-weight:600;font-variant-numeric:tabular-nums}
+.ttl .mk{color:#ff8e86}
+.hero{text-align:center;padding:4px 0}
+.hero img{width:78px;height:78px;border-radius:20px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+.hero h1{margin:6px 0 0;font-size:42px;font-weight:700;background:linear-gradient(90deg,#fff,#c9d8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--ink2)}
+.sec{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:20px;padding:12px;margin:12px 14px 0}
+.cont{display:flex;align-items:center;gap:10px;background:rgba(91,140,255,.12);border:1px solid rgba(91,140,255,.4);border-radius:18px;padding:10px 12px;margin:10px 14px 0}
+.cont .t{flex:1}.cont .t b{display:block}.cont .t span{color:var(--ink2);font-size:13px}
+.lv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lv button{padding:12px 8px;border-radius:14px;background:rgba(0,0,0,.2);border:2px solid transparent;text-align:center}
+.lv button b{display:block;font-size:17px}.lv button small{color:var(--ink3);font-size:12.5px}
+.lv button.on{border-color:var(--acc);background:rgba(91,140,255,.16)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
+.opt+.opt{border-top:1px solid var(--line)}
+.opt small{display:block;color:var(--ink3);font-size:12.5px}
+.seg{display:inline-flex;background:rgba(0,0,0,.25);border-radius:11px;padding:3px;flex:none}
+.seg button{padding:7px 11px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink2);min-height:34px}
+.seg button.on{background:rgba(255,255,255,.15);color:var(--ink)}
+.foot{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px;flex:none}
+.gen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink2)}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#fff;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* board */
+.mid{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:4px 8px}
+.board{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);background:#fff;border:3px solid #1d2b4f;border-radius:10px;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,.45)}
+.board.hid .c{color:transparent}
+.c{position:relative;border-right:1px solid #c9d2e6;border-bottom:1px solid #c9d2e6;background:#fff;color:#1d2433;font-size:clamp(17px,6.2vw,30px);font-weight:600;display:flex;align-items:center;justify-content:center;padding:0;font-variant-numeric:tabular-nums}
+.c:nth-child(9n){border-right:0}.c:nth-child(n+73){border-bottom:0}
+.c.br{border-right:2.5px solid #1d2b4f}.c.bb{border-bottom:2.5px solid #1d2b4f}
+.c.g{font-weight:700}
+.c.u{color:#2f63d6}
+.c.peer{background:#eef3fc}
+.c.same{background:#cfe0ff}
+.c.sel{background:#ffe08a}
+.c.bad{color:#d93a2f;background:#ffe3df}
+.c.sel.bad{background:#ffcfc7}
+.nt{position:absolute;inset:6%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+.nt i{font-style:normal;font-size:clamp(8px,2.3vw,12px);font-weight:600;color:#5b6a8c;display:flex;align-items:center;justify-content:center;line-height:1}
+.nt i.hl{color:#fff;background:#5b8cff;border-radius:4px}
+.tools{display:flex;justify-content:space-around;padding:6px 8px 2px;flex:none}
+.tools button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12.5px;color:var(--ink2);padding:4px 10px;border-radius:12px;min-width:64px}
+.tools button b{font-size:22px;color:var(--ink);line-height:1.1}
+.tools button.on{background:rgba(91,140,255,.22);color:#fff}
+.tools button:disabled{opacity:.35}
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;padding:6px 8px 12px;flex:none}
+.pad button{height:58px;border-radius:12px;background:rgba(255,255,255,.1);font-size:26px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.pad button small{font-size:10.5px;color:var(--ink3);font-weight:600;height:12px}
+.pad button.full{opacity:.32}
+.pad button:active{transform:scale(.94);background:rgba(91,140,255,.35)}
+#layer{position:fixed;inset:0;z-index:50;display:none}#layer.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(4,8,20,.66)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);background:#1c2b52;border:1px solid var(--line);border-radius:22px;padding:18px 16px 14px;max-height:86dvh;overflow-y:auto}
+.modal h3{margin:0 0 8px;font-size:21px}.modal p{margin:0 0 12px;color:var(--ink2)}
+.menu .btn{width:100%;margin-top:8px;justify-content:flex-start;flex:none}
+.help p{color:var(--ink2);margin:0 0 10px;font-size:14.5px;line-height:1.4}.help b{color:var(--ink)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 50px);transform:translateX(-50%);background:#2a3c6c;border:1px solid var(--line);padding:9px 16px;border-radius:14px;font-size:14.5px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="layer"></div><div id="toast"></div>
+<script>
+// Sudoku: generator with a guaranteed unique solution, a bitmask solver, and a difficulty grade based on which
+// solving techniques are needed (singles only = easy … needs guessing = expert).
+(function (root) {
+'use strict';
+const ROW = (i) => (i / 9) | 0, COL = (i) => i % 9, BOX = (i) => ((ROW(i) / 3) | 0) * 3 + ((COL(i) / 3) | 0);
+const PEERS = Array.from({ length: 81 }, (_, i) => { const s = new Set(); for (let j = 0; j < 81; j++) if (j !== i && (ROW(j) === ROW(i) || COL(j) === COL(i) || BOX(j) === BOX(i))) s.add(j); return [...s]; });
+const UNITS = []; for (let k = 0; k < 9; k++) { UNITS.push(Array.from({ length: 9 }, (_, j) => k * 9 + j)); UNITS.push(Array.from({ length: 9 }, (_, j) => j * 9 + k)); UNITS.push(Array.from({ length: 9 }, (_, j) => (((k / 3) | 0) * 3 + ((j / 3) | 0)) * 9 + (k % 3) * 3 + (j % 3))); }
+const bits = (m) => { let n = 0; while (m) { m &= m - 1; n++; } return n; };
+const ALL = 0x3fe; // bits 1..9
+function cands(g, i) { let m = ALL; for (const j of PEERS[i]) if (g[j]) m &= ~(1 << g[j]); return m; }
+// count solutions up to `limit` (backtracking, most-constrained cell first)
+function count(g0, limit) {
+  const g = g0.slice(); let n = 0;
+  (function rec() {
+    let best = -1, bm = 0, bc = 10;
+    for (let i = 0; i < 81; i++) if (!g[i]) { const m = cands(g, i), c = bits(m); if (c < bc) { bc = c; best = i; bm = m; if (c <= 1) break; } }
+    if (best < 0) { n++; return; }
+    if (!bc) return;
+    for (let d = 1; d <= 9 && n < limit; d++) if (bm & (1 << d)) { g[best] = d; rec(); g[best] = 0; }
+  })();
+  return n;
+}
+function solve(g0) { const g = g0.slice(); let out = null; (function rec() { if (out) return; let best = -1, bm = 0, bc = 10; for (let i = 0; i < 81; i++) if (!g[i]) { const m = cands(g, i), c = bits(m); if (c < bc) { bc = c; best = i; bm = m; } } if (best < 0) { out = g.slice(); return; } for (let d = 1; d <= 9; d++) if (bm & (1 << d)) { g[best] = d; rec(); if (out) return; g[best] = 0; } })(); return out; }
+function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function fullGrid(r) {
+  const g = new Array(81).fill(0);
+  (function rec(i) {
+    if (i === 81) return true;
+    const ds = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => r() - 0.5), m = cands(g, i);
+    for (const d of ds) if (m & (1 << d)) { g[i] = d; if (rec(i + 1)) return true; g[i] = 0; }
+    return false;
+  })(0);
+  return g;
+}
+// Grade by solving like a person: naked singles, hidden singles, then locked candidates / naked pairs; anything
+// still unsolved needs trial and error.
+function grade(p) {
+  const g = p.slice(), c = new Array(81).fill(0);
+  for (let i = 0; i < 81; i++) if (!g[i]) c[i] = cands(g, i);
+  let level = 0;
+  const place = (i, d) => { g[i] = d; c[i] = 0; for (const j of PEERS[i]) if (!g[j]) c[j] &= ~(1 << d); };
+  for (let guard = 0; guard < 400; guard++) {
+    if (g.every((v) => v)) return level;
+    let moved = false;
+    for (let i = 0; i < 81; i++) if (!g[i] && bits(c[i]) === 1) { place(i, 31 - Math.clz32(c[i])); moved = true; }
+    if (moved) continue;
+    for (const u of UNITS) { for (let d = 1; d <= 9 && !moved; d++) { const where = u.filter((i) => !g[i] && (c[i] & (1 << d))); if (where.length === 1) { place(where[0], d); moved = true; } } if (moved) break; }
+    if (moved) { level = Math.max(level, 1); continue; }
+    // locked candidates (pointing / claiming) and naked pairs remove candidates without placing
+    let elim = false;
+    for (const u of UNITS) for (let d = 1; d <= 9; d++) {
+      const where = u.filter((i) => !g[i] && (c[i] & (1 << d))); if (where.length < 2 || where.length > 3) continue;
+      for (const v of UNITS) { if (v === u) continue; if (where.every((i) => v.includes(i))) for (const j of v) if (!where.includes(j) && !g[j] && (c[j] & (1 << d))) { c[j] &= ~(1 << d); elim = true; } }
+    }
+    for (const u of UNITS) { const open = u.filter((i) => !g[i] && bits(c[i]) === 2); for (let a = 0; a < open.length; a++) for (let b = a + 1; b < open.length; b++) if (c[open[a]] === c[open[b]]) for (const j of u) if (j !== open[a] && j !== open[b] && !g[j] && (c[j] & c[open[a]])) { c[j] &= ~c[open[a]]; elim = true; } }
+    if (elim) { level = Math.max(level, 2); continue; }
+    return 3; // needs guessing / advanced techniques
+  }
+  return 3;
+}
+const TARGET = { easy: { clues: [36, 40], grade: [0, 1] }, medium: { clues: [30, 34], grade: [1, 1] }, hard: { clues: [26, 30], grade: [2, 2] }, expert: { clues: [22, 27], grade: [3, 3] } };
+function generate(level, seed) {
+  const T = TARGET[level] || TARGET.medium;
+  let best = null;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const r = rng((seed || Date.now()) + attempt * 7919), sol = fullGrid(r), p = sol.slice();
+    // remove symmetric pairs while the solution stays unique
+    const order = Array.from({ length: 41 }, (_, i) => i).sort(() => r() - 0.5);
+    let clues = 81;
+    for (const i of order) {
+      if (clues <= T.clues[0]) break;
+      const j = 80 - i, a = p[i], b = p[j];
+      p[i] = 0; p[j] = 0;
+      if (count(p, 2) !== 1) { p[i] = a; p[j] = b; continue; }
+      clues -= i === j ? 1 : 2;
+      if (clues <= T.clues[1]) { const gr = grade(p); if (gr > T.grade[1]) { p[i] = a; p[j] = b; clues += i === j ? 1 : 2; } }
+    }
+    const gr = grade(p), cl = p.filter((v) => v).length;
+    const fit = gr >= T.grade[0] && gr <= T.grade[1] && cl >= T.clues[0] - 1 && cl <= T.clues[1];
+    if (fit) return { puzzle: p, solution: sol, grade: gr, clues: cl };
+    if (!best || Math.abs(gr - T.grade[0]) < Math.abs(best.grade - T.grade[0])) best = { puzzle: p, solution: sol, grade: gr, clues: cl };
+  }
+  return best;
+}
+const api = { generate, solve, count, grade, cands, PEERS, ROW, COL, BOX };
+if (typeof module !== 'undefined') module.exports = api; else root.SU = api;
+})(this);
+
+</script>
+<script>
+'use strict';
+const SAVE = 'sudoku-save-v1', PREFS = 'sudoku-prefs-v1', BEST = 'sudoku-best-v1';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let prefs = Object.assign({ level: 'medium', mistakes: true, sound: true }, load(PREFS) || {});
+let best = load(BEST) || {};
+const LEVELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' };
+// G: { v, level, puzzle, solution, vals, notes (bitmask per cell), time (ms), mistakes, hints, hist: [[vals, notes]], done }
+let G = null, screen = 'title', sel = -1, noteMode = false, tick = null, lastT = 0, paused = false;
+const app = $('#app'), layer = $('#layer');
+let AC = null;
+function ac() { if (!prefs.sound) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } return AC; }
+function tone(f, d, type, vol, at) { const c = ac(); if (!c) return; const t = c.currentTime + (at || 0); const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.04, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }
+function sfx(k) { if (!prefs.sound) return; if (k === 'put') tone(660, 0.05, 'triangle', 0.035); else if (k === 'note') tone(990, 0.03, 'sine', 0.025); else if (k === 'bad') tone(180, 0.15, 'sawtooth', 0.03); else if (k === 'unit') [784, 988].forEach((f, i) => tone(f, 0.1, 'sine', 0.035, i * 0.06)); else if (k === 'win') [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.22, 'sine', 0.05, i * 0.1)); }
+function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 1800); }
+const fmt = (ms) => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+const save = () => { if (G) store(SAVE, G); };
+// ---------- title ----------
+function renderTitle() {
+  screen = 'title'; stopClock(); closeLayer();
+  const saved = load(SAVE), canCont = saved && saved.v === 1 && !saved.done;
+  app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" data-a="help">How to play</button></div>
+  <div class="scroll"><div class="hero"><img src="icon.png" alt=""><h1>Sudoku</h1><p>Every puzzle has exactly one answer.</p></div>
+  ${canCont ? `<div class="cont"><div class="t"><b>Puzzle in progress</b><span>${LEVELS[saved.level]} · ${fmt(saved.time)} · ${saved.vals.filter((v) => v).length}/81 filled</span></div><button class="btn pri sm" data-a="cont" style="flex:none">Continue</button></div>` : ''}
+  <div class="sec"><div class="lv">${Object.keys(LEVELS).map((k) => `<button class="${prefs.level === k ? 'on' : ''}" data-lv="${k}"><b>${LEVELS[k]}</b><small>${best[k] ? 'Best ' + fmt(best[k]) : '—'}</small></button>`).join('')}</div></div>
+  <div class="sec">
+    <div class="opt"><div>Show mistakes<small>${prefs.mistakes ? 'Wrong numbers turn red' : 'No help: find them yourself'}</small></div><div class="seg"><button class="${prefs.mistakes ? 'on' : ''}" data-mk="1">On</button><button class="${prefs.mistakes ? '' : 'on'}" data-mk="0">Off</button></div></div>
+    <div class="opt"><div>Sound</div><div class="seg"><button class="${prefs.sound ? 'on' : ''}" data-snd="1">On</button><button class="${prefs.sound ? '' : 'on'}" data-snd="0">Off</button></div></div>
+  </div></div>
+  <div class="foot"><button class="btn pri" data-a="new">New ${LEVELS[prefs.level].toLowerCase()} puzzle</button></div>`;
+  app.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return; ac();
+    if (b.dataset.lv) prefs.level = b.dataset.lv;
+    else if (b.dataset.mk) prefs.mistakes = b.dataset.mk === '1';
+    else if (b.dataset.snd) prefs.sound = b.dataset.snd === '1';
+    else if (b.dataset.a === 'help') return openHelp();
+    else if (b.dataset.a === 'cont') { G = saved; return enterGame(); }
+    else if (b.dataset.a === 'new') { if (canCont) return confirmBox('Start a new puzzle?', 'The one in progress will be lost.', 'New puzzle', newPuzzle); return newPuzzle(); }
+    else return;
+    store(PREFS, prefs); renderTitle();
+  };
+}
+function newPuzzle() {
+  app.innerHTML = '<div class="gen"><div class="spin"></div>Making a puzzle…</div>';
+  setTimeout(() => {
+    const r = SU.generate(prefs.level, (Math.random() * 4294967296) >>> 0);
+    G = { v: 1, level: prefs.level, puzzle: r.puzzle, solution: r.solution, vals: r.puzzle.slice(), notes: new Array(81).fill(0), time: 0, mistakes: 0, hints: 0, hist: [], done: false };
+    save(); enterGame();
+  }, 30);
+}
+function enterGame() { screen = 'game'; sel = G.vals.findIndex((v) => !v); noteMode = false; paused = false; closeLayer(); render(); startClock(); }
+// ---------- clock ----------
+function startClock() { stopClock(); if (G.done) return; lastT = performance.now(); tick = setInterval(() => { if (paused || document.hidden || screen !== 'game') { lastT = performance.now(); return; } const now = performance.now(); G.time += now - lastT; lastT = now; const el = $('#clock'); if (el) el.textContent = fmt(G.time); }, 250); }
+function stopClock() { clearInterval(tick); tick = null; }
+document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'game') { save(); if (!G.done) pause(true); } });
+function pause(on) { if (screen !== 'game' || G.done) return; paused = on; if (on) openLayer(`<div class="modal" style="text-align:center"><h3>Paused</h3><p>${LEVELS[G.level]} · ${fmt(G.time)}</p><button class="btn pri" style="width:100%;flex:none" data-x>Resume</button></div>`, (e) => { if (e.target.closest('[data-x]')) { closeLayer(); paused = false; lastT = performance.now(); render(); } }, true); render(); }
+// ---------- game ----------
+const wrong = (i) => G.vals[i] && !G.puzzle[i] && G.vals[i] !== G.solution[i];
+function conflicts(i) { const v = G.vals[i]; return v && SU.PEERS[i].some((j) => G.vals[j] === v); }
+function render() {
+  if (screen !== 'game') return;
+  const sv = sel >= 0 ? G.vals[sel] : 0, done = G.done;
+  const left = {}; for (let d = 1; d <= 9; d++) left[d] = 9 - G.vals.filter((v, i) => v === d && v === G.solution[i]).length;
+  let cells = '';
+  for (let i = 0; i < 81; i++) {
+    const v = G.vals[i], given = !!G.puzzle[i], r = SU.ROW(i), c = SU.COL(i);
+    const peer = sel >= 0 && (SU.ROW(sel) === r || SU.COL(sel) === c || SU.BOX(sel) === SU.BOX(i));
+    const bad = (prefs.mistakes && wrong(i)) || (!prefs.mistakes && false);
+    const cls = ['c', given ? 'g' : v ? 'u' : '', i === sel ? 'sel' : peer ? 'peer' : '', sv && v === sv ? 'same' : '', bad ? 'bad' : '', c % 3 === 2 && c < 8 ? 'br' : '', r % 3 === 2 && r < 8 ? 'bb' : ''].join(' ');
+    const inner = paused ? '' : v ? v : G.notes[i] ? `<span class="nt">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<i class="${sv === d ? 'hl' : ''}">${G.notes[i] & (1 << d) ? d : ''}</i>`).join('')}</span>` : '';
+    cells += `<button class="${cls}" data-i="${i}" aria-label="Row ${r + 1} column ${c + 1}${v ? ', ' + v : ''}">${inner}</button>`;
+  }
+  const W = Math.min(innerWidth - 16, 520, innerHeight - 44 - 34 - 64 - 76 - 40);
+  app.innerHTML = `<div class="top"><button class="iconbtn" data-a="menu" style="font-size:22px" aria-label="Menu">☰</button><div class="ttl">${LEVELS[G.level]} · <span id="clock">${fmt(G.time)}</span>${prefs.mistakes && G.mistakes ? ` · <span class="mk">${G.mistakes} mistake${G.mistakes > 1 ? 's' : ''}</span>` : ''}</div><button class="iconbtn" data-a="pause" aria-label="Pause">❚❚</button></div>
+    <div class="mid"><div class="board ${paused ? 'hid' : ''}" style="width:${W}px;height:${W}px">${cells}</div></div>
+    <div class="tools"><button data-a="undo" ${G.hist.length && !done ? '' : 'disabled'}><b>↶</b>Undo</button><button data-a="erase" ${done ? 'disabled' : ''}><b>⌫</b>Erase</button><button data-a="notes" class="${noteMode ? 'on' : ''}" ${done ? 'disabled' : ''}><b>✎</b>Notes ${noteMode ? 'on' : 'off'}</button><button data-a="hint" ${done ? 'disabled' : ''}><b>💡</b>Hint</button></div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-d="${d}" class="${left[d] ? '' : 'full'}" ${done ? 'disabled' : ''}>${d}<small>${left[d] || ''}</small></button>`).join('')}</div>`;
+  app.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return; ac();
+    if (b.dataset.i != null) { if (paused) return; sel = +b.dataset.i; return render(); }
+    if (b.dataset.d) return input(+b.dataset.d);
+    const a = b.dataset.a;
+    if (a === 'menu') return openMenu();
+    if (a === 'pause') return pause(true);
+    if (a === 'undo') return undo();
+    if (a === 'erase') return erase();
+    if (a === 'notes') { noteMode = !noteMode; return render(); }
+    if (a === 'hint') return hint();
+  };
+}
+addEventListener('resize', () => { if (screen === 'game') render(); });
+addEventListener('keydown', (e) => {
+  if (screen !== 'game' || G.done || paused || layer.classList.contains('on')) return;
+  if (/^[1-9]$/.test(e.key)) input(+e.key);
+  else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') erase();
+  else if (e.key === 'n') { noteMode = !noteMode; render(); }
+  else if (e.key.startsWith('Arrow') && sel >= 0) { const r = SU.ROW(sel), c = SU.COL(sel); const [dr, dc] = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]; sel = ((r + dr + 9) % 9) * 9 + ((c + dc + 9) % 9); render(); e.preventDefault(); }
+});
+function snapshot() { G.hist.push([G.vals.slice(), G.notes.slice()]); if (G.hist.length > 300) G.hist.shift(); }
+function input(d) {
+  if (G.done) return;
+  if (sel < 0) return toast('Tap a square first');
+  if (G.puzzle[sel]) return toast('That number is part of the puzzle');
+  if (noteMode) {
+    if (G.vals[sel]) return toast('Erase the number first to add notes');
+    snapshot(); G.notes[sel] ^= 1 << d; sfx('note'); save(); return render();
+  }
+  if (G.vals[sel] === d) return; // already there
+  snapshot();
+  G.vals[sel] = d; G.notes[sel] = 0;
+  for (const j of SU.PEERS[sel]) G.notes[j] &= ~(1 << d); // clear that pencil mark around it
+  if (d !== G.solution[sel]) { G.mistakes++; sfx('bad'); if (prefs.mistakes) toast('That’s not right', 1200); }
+  else { sfx('put'); const done = [SU.ROW, SU.COL, SU.BOX].some((f) => { const k = f(sel); const u = []; for (let j = 0; j < 81; j++) if (f(j) === k) u.push(j); return u.every((j) => G.vals[j] === G.solution[j]); }); if (done) sfx('unit'); }
+  save(); render(); checkWin();
+}
+function erase() {
+  if (sel < 0 || G.puzzle[sel]) return;
+  if (!G.vals[sel] && !G.notes[sel]) return;
+  snapshot(); G.vals[sel] = 0; G.notes[sel] = 0; save(); render();
+}
+function undo() { const h = G.hist.pop(); if (!h) return; G.vals = h[0]; G.notes = h[1]; save(); render(); }
+function hint() {
+  // fix a wrong number first, then fill the selected empty square, else the most constrained empty square
+  let i = G.vals.findIndex((v, k) => v && v !== G.solution[k]);
+  if (i < 0) i = sel >= 0 && !G.vals[sel] ? sel : -1;
+  if (i < 0) { let bc = 10; for (let k = 0; k < 81; k++) if (!G.vals[k]) { const n = (() => { let m = SU.cands(G.vals, k), c = 0; while (m) { m &= m - 1; c++; } return c; })(); if (n < bc) { bc = n; i = k; } } }
+  if (i < 0) return;
+  snapshot(); G.vals[i] = G.solution[i]; G.notes[i] = 0; for (const j of SU.PEERS[i]) G.notes[j] &= ~(1 << G.solution[i]); G.hints++; sel = i; sfx('put'); save(); render(); checkWin();
+}
+function checkWin() {
+  if (G.vals.some((v, i) => v !== G.solution[i])) {
+    if (G.vals.every((v) => v)) toast(prefs.mistakes ? 'Full, but some numbers are wrong (in red)' : 'Full, but something’s not right. Keep looking!', 2600);
+    return;
+  }
+  G.done = true; stopClock(); save(); sfx('win');
+  const clean = !G.hints, prev = best[G.level], isBest = clean && (!prev || G.time < prev);
+  if (isBest) { best[G.level] = G.time; store(BEST, best); }
+  render();
+  setTimeout(() => openLayer(`<div class="modal" style="text-align:center"><div style="font-size:54px">🎉</div><h3>Solved!</h3><p><b style="color:var(--ink);font-size:28px">${fmt(G.time)}</b><br>${LEVELS[G.level]}${isBest ? ' · new best time' : prev ? ` · best ${fmt(prev)}` : ''}</p>
+    <p class="dim" style="font-size:13.5px">${G.mistakes} mistake${G.mistakes === 1 ? '' : 's'} · ${G.hints} hint${G.hints === 1 ? '' : 's'}${G.hints ? ' (best times only count without hints)' : ''}</p>
+    <div class="row"><button class="btn" data-o="menu">Menu</button><button class="btn pri" data-o="new">Next puzzle</button></div></div>`, (e) => { const b = e.target.closest('[data-o]'); if (!b) return; closeLayer(); if (b.dataset.o === 'new') return newPuzzle(); renderTitle(); }, true), 500);
+}
+// ---------- layers ----------
+function openLayer(html, onclick, sticky) { layer.className = 'on'; layer.innerHTML = `<div class="scrim"></div>${html}`; layer.onclick = (e) => { if (e.target.classList.contains('scrim')) { if (!sticky) closeLayer(); return; } onclick && onclick(e); }; }
+function closeLayer() { layer.className = ''; layer.innerHTML = ''; }
+function confirmBox(title, text, yes, fn) { openLayer(`<div class="modal"><h3>${esc(title)}</h3><p>${text}</p><div class="row"><button class="btn" data-c="no">Cancel</button><button class="btn pri" data-c="yes">${esc(yes)}</button></div></div>`, (e) => { const b = e.target.closest('[data-c]'); if (!b) return; closeLayer(); if (b.dataset.c === 'yes') fn(); }); }
+function openMenu() {
+  openLayer(`<div class="modal menu"><h3>Menu</h3><button class="btn" data-m="resume">▶ Resume</button><button class="btn" data-m="help">❔ How to play</button>
+    <button class="btn" data-m="mk">${prefs.mistakes ? '🟥 Mistakes shown' : '⬜ Mistakes hidden'}</button><button class="btn" data-m="sound">${prefs.sound ? '🔊 Sound on' : '🔇 Sound off'}</button>
+    <button class="btn" data-m="restart">🔄 Clear my numbers</button><button class="btn" data-m="quit">🏠 Main menu (saved)</button></div>`, (e) => {
+    const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
+    if (m === 'resume') return closeLayer(); if (m === 'help') return openHelp();
+    if (m === 'mk') { prefs.mistakes = !prefs.mistakes; store(PREFS, prefs); closeLayer(); render(); return openMenu(); }
+    if (m === 'sound') { prefs.sound = !prefs.sound; store(PREFS, prefs); closeLayer(); return openMenu(); }
+    if (m === 'restart') { closeLayer(); return confirmBox('Clear your numbers?', 'The puzzle goes back to its starting numbers. The clock keeps running.', 'Clear', () => { snapshot(); G.vals = G.puzzle.slice(); G.notes = new Array(81).fill(0); save(); render(); }); }
+    if (m === 'quit') { closeLayer(); save(); renderTitle(); }
+  });
+}
+function openHelp() {
+  openLayer(`<div class="modal help"><h3>How to play</h3>
+  <p>Fill every square with a number from 1 to 9 so that each <b>row</b>, each <b>column</b> and each <b>3×3 box</b> has every number exactly once.</p>
+  <p>Tap a square, then a number. Turn on <b>Notes</b> to pencil in possibilities; placing a number clears that pencil mark from its row, column and box. The small number on each key is how many are left to place.</p>
+  <p><b>Hint</b> fixes a wrong number first, otherwise fills the square you picked. Best times only count puzzles solved without hints.</p>
+  <button class="btn" style="width:100%;flex:none" data-x>Got it</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
+}
+renderTitle();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));
+
+</script>
+</body>
+</html>
