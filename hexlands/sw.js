@@ -1,12 +1,19 @@
-// Hexlands offline cache: network-first (3s timeout) so updates arrive, cache fallback when offline.
-const C = 'hexlands-v11';
+// Hexlands offline cache. Always asks the network first (bypassing the browser's HTTP cache) so updates arrive,
+// and falls back to the saved copy when offline or the network is very slow.
+const C = 'hexlands-v12';
 const FILES = ['./', './index.html', './manifest.json', './icon.png'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(FILES))); self.skipWaiting(); });
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(C).then((c) => Promise.all(FILES.map((f) => fetch(new Request(f, { cache: 'reload' })).then((r) => r.ok && c.put(f, r)).catch(() => {})))));
+  self.skipWaiting();
+});
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  const fromCache = () => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'));
-  const net = fetch(e.request).then((res) => { if (res && res.ok) { const cp = res.clone(); caches.open(C).then((c) => c.put(e.request, cp)); } return res; });
-  const timeout = new Promise((res) => setTimeout(res, 10000)).then(fromCache);
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.pathname.endsWith('version.json')) return; // always straight to the network
+  const fromCache = () => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'));
+  const net = fetch(req, { cache: 'no-store' }).then((res) => { if (res && res.ok) { const cp = res.clone(); caches.open(C).then((c) => c.put(req.mode === 'navigate' ? './index.html' : req, cp)); } return res; });
+  const timeout = new Promise((r) => setTimeout(r, 10000)).then(fromCache);
   e.respondWith(Promise.race([net.catch(fromCache), timeout]).then((r) => r || net.catch(fromCache)));
 });

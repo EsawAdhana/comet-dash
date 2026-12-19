@@ -279,6 +279,9 @@ svg{display:block}
 .lt .big{font-size:30px;font-weight:900}
 .lt p{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.45}
 .lt .silent{background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.35);border-radius:12px;padding:9px 11px;color:#f3e2b3}.lt .silent b{color:#ffe7a3}
+.lt .code{display:inline-grid;place-items:center;min-width:46px;height:34px;padding:0 8px;border-radius:9px;background:#fffaf0;color:#1d1d1d;font-weight:900;font-size:17px;letter-spacing:1px;margin-right:4px}
+.lt .code.sm{min-width:0;height:22px;font-size:12px;padding:0 6px;border-radius:6px}
+.lt .code.big{display:block;margin:6px auto 4px;width:max-content;height:auto;padding:6px 18px;font-size:44px;letter-spacing:6px;border-radius:16px}
 .lt .lerr{color:var(--bad);font-weight:600}.lt .lerr:empty{display:none}.lt .lerr b{color:var(--bad)}
 #linkPill{position:absolute;left:10px;top:8px;z-index:6;display:none;align-items:center;gap:6px;height:30px;padding:0 11px 0 9px;border-radius:999px;background:rgba(9,22,36,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);font-size:12.5px;font-weight:700;max-width:70%}
 #linkPill .ld{width:9px;height:9px;border-radius:50%;background:#7f93a7;flex:none}
@@ -1478,7 +1481,8 @@ class Net {
 const Lobby = {
   invite(gid, seed, kinds, level, mask, names) { return mk('I' + gid + b36(seed, 7) + kinds.length + kinds + (level === 'casual' ? 'c' : 's') + B36[mask] + names.join(',')); },
   join(gid, seat) { return mk('J' + gid + seat); },
-  newGid() { return b36(Math.floor(Math.random() * 1296), 2); },
+  // room codes avoid look-alike characters (0/O, 1/I/L, 5/S, 8/B)
+  newGid() { const ok = '234679acdefghjkmnpqrtuvwxyz'; return ok[Math.floor(Math.random() * ok.length)] + ok[Math.floor(Math.random() * ok.length)]; },
   newSeed() { return Math.floor(Math.random() * 2147483000); },
 };
 
@@ -1499,7 +1503,7 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
 const SAVE = 'hexlands-save-v1', CFG = 'hexlands-cfg-v1';
-const VERSION = 'v11';
+const VERSION = 'v12';
 const COLORS = ['#e2493c', '#3b74e0', '#f2a23a', '#efe8d8'];
 const CNAMES = ['Red', 'Blue', 'Amber', 'Ivory'];
 const RNAME = ['Lumber', 'Brick', 'Wool', 'Grain', 'Ore'];
@@ -2209,7 +2213,8 @@ function titleScreen() {
       <a href="../games/" style="position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:12px;color:#9fb6cc;font-weight:600;font-size:14px;text-decoration:none;padding:8px 6px;z-index:2">‹ All games</a>
       <div class="logo"><svg class="mk" viewBox="-30 -30 60 60">${[[0, 0, 3], [17, 0, 4], [8.5, 14.7, 2], [-8.5, 14.7, 1], [-17, 0, 3], [-8.5, -14.7, 0], [8.5, -14.7, 0]].map(([x, y, k]) => `<polygon points="${hexPts(x, y, 9.4)}" fill="${TER[k].a}" stroke="#f3e6c2" stroke-width="1.4"/>`).join('')}</svg>
         <h1>Hexlands</h1><p>Settle. Trade. Build. Anywhere.</p></div>
-      ${saved ? `<button class="btn cta resume" id="res">${icon('play', 20)}${saved.sg ? 'Rejoin sound game' : 'Resume game'}</button>` : ''}
+      <div id="upd"></div>
+      ${saved && !saved.sg ? `<button class="btn cta resume" id="res">${icon('play', 20)}Resume game</button>` : ''}
       <div class="panel">
         <h3>PLAYERS</h3>
         <div class="seg"><button data-n="3" class="${n === 3 ? 'on' : ''}">3 players</button><button data-n="4" class="${n === 4 ? 'on' : ''}">4 players</button></div>
@@ -2222,19 +2227,23 @@ function titleScreen() {
         <div class="btns"><button class="btn cta" id="go">Start game</button></div>
       </div>
       <div class="panel" style="margin-top:12px"><h3>PLAY ON SEPARATE PHONES — NO WI-FI</h3><p class="fine" style="margin:0 0 4px">Phones pass moves to each other by sound. Keep them on the same tray table.</p>
+        ${saved && saved.sg ? `<div class="seatrow" style="margin-top:6px"><span class="crest" style="--pc:${COLORS[saved.sg.seat]}">${saved.sg.seat + 1}</span><b>Unfinished game · room ${esc(saved.sg.gid.toUpperCase())}</b><button class="pill" id="res" style="height:32px">Rejoin</button><button class="pill" id="forget" style="height:32px">Forget</button></div>` : ''}
         <div class="btns"><button class="btn" id="sgHost">${icon('sound', 20)}Host</button><button class="btn" id="sgJoin">${icon('sound', 20)}Join</button></div>
         <div class="btns" style="margin-top:8px"><button class="btn" id="linkTest" style="height:42px;font-size:14px">Sound link test</button></div></div>
       <div style="flex:1"></div>
-      <p class="fine" style="text-align:center;margin-top:22px">Works offline from your Home Screen · ${VERSION}</p>`;
+      <p class="fine" style="text-align:center;margin-top:22px">Works offline from your Home Screen · ${VERSION} · <a href="#" id="chk" style="color:var(--ink2)">Check for updates</a></p>`;
     $('linkTest').onclick = () => { Snd.tap(); linkTest(); };
+    $('chk').onclick = (e) => { e.preventDefault(); checkUpdate(true); };
+    if (ui.newVersion) showUpdate();
     $('sgHost').onclick = () => { Snd.tap(); hostScreen(); };
     $('sgJoin').onclick = () => { Snd.tap(); joinScreen(); };
     const grab = () => seats.slice(0, n).forEach((st, i) => { const x = $('nm' + i); if (x) st.name = x.value.replace(/[<>"'&`]/g, '').trim(); });
+    if (saved && saved.sg && $('forget')) $('forget').onclick = () => { Snd.tap(); store.del(SAVE); titleScreen(); };
     if (saved) $('res').onclick = async () => {
       Snd.turn();
       if (saved.sg) {
-        $('res').disabled = true; $('res').textContent = 'Reconnecting sound…';
-        try { await Link.start(); } catch (e) { $('res').disabled = false; $('res').innerHTML = `${icon('play', 20)}Resume game`; toast('', micError(e), 5000); return; }
+        $('res').disabled = true; $('res').textContent = '…';
+        try { await Link.start(); } catch (e) { $('res').disabled = false; $('res').textContent = 'Rejoin'; toast('', micError(e), 5000); return; }
         if (saved.sg.proto) Link.proto = saved.sg.proto;
         el.remove(); beginSoundGame(saved.sg); return;
       }
@@ -2454,6 +2463,26 @@ function diag() {
   const txt = Link.listening ? `${VERSION} · sent ${Link.sentN || 0} chirps · heard ${Link.heardN || 0}${what ? ` (${what})` : ''} · last ${ago} · mic ${Link.ctx ? Link.ctx.sampleRate / 1000 : '?'} kHz ${Link.ctx ? Link.ctx.state : ''}` : `${VERSION} · microphone off`;
   if (d.textContent !== txt) d.textContent = txt;
 }
+// ---------- updates ----------
+async function checkUpdate(manual) {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    const j = await r.json();
+    if (j.v && j.v !== VERSION) { ui.newVersion = j.v; showUpdate(); if (manual) toast('', `Version ${esc(j.v)} is available`); }
+    else if (manual) toast('', `You're on the latest version (${VERSION})`);
+  } catch (e) { if (manual) toast('', "Couldn't reach the update server — you're offline or it's blocked"); }
+}
+function showUpdate() {
+  const u = $('upd'); if (!u) return;
+  u.innerHTML = `<button class="btn cta resume" id="doUpd">Update to ${esc(ui.newVersion)} — tap to install</button>`;
+  $('doUpd').onclick = () => forceUpdate();
+}
+async function forceUpdate() {
+  const b = $('doUpd'); if (b) { b.disabled = true; b.textContent = 'Updating…'; }
+  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((r) => r.unregister())); } catch (e) {}
+  try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) {}
+  location.replace(location.pathname + '?u=' + Date.now());
+}
 function stopLobby() { clearTimeout(ui.lobbyTimer); ui.lobbyTimer = null; ui.lobby = null; }
 function hostScreen() {
   const cfg = store.get(CFG) || {};
@@ -2496,11 +2525,12 @@ function openTable(use, level) {
   const el = lobbyShell('Waiting for friends', `
     <p>Friends: open Hexlands, tap <b>Join</b> and pick your seat. Keep phones close with volume up.</p>
     <p class="silent">🔔 <b>Silent mode must be off on every phone.</b> iPhones mute web sounds in silent mode but keep the mic on — so a silenced phone can hear others, but nobody can hear it.</p>
-    <div class="card"><div class="st"><span class="dot on"></span><span>Inviting by sound…</span><span style="margin-left:auto;color:var(--ink3);font-size:12px">Table ${gid.toUpperCase()}</span></div><div class="meter"><i id="ltm"></i></div>
+    <div class="card" style="text-align:center"><div style="font-size:12px;font-weight:800;color:var(--ink3)">ROOM CODE</div><div class="code big">${gid.toUpperCase()}</div><div style="font-size:13px;color:var(--ink2)">Friends tap this code on their Join screen</div></div>
+    <div class="card"><div class="st"><span class="dot on"></span><span>Inviting by sound…</span></div><div class="meter"><i id="ltm"></i></div>
       <p class="fine" id="diag" style="margin-top:6px"></p>
       <div id="hseats" style="margin-top:8px"></div></div>
     <div class="btns"><button class="btn cta" id="hStart" disabled>Start game</button></div>
-    <p class="fine" style="text-align:center">Tip: the joining phones should hear a chirp from this phone every few seconds.</p>`);
+    <p class="fine" style="text-align:center">Room codes change every time you open a table, so a friend can never end up in an old one.</p>`);
   const drawSeats = () => {
     $('hseats').innerHTML = use.map((x, i) => `<div class="seatrow"><span class="crest" style="--pc:${COLORS[i]}">${i + 1}</span><b>${esc(x.name)}</b>${i === 0 ? '<span class="chip ok">This phone</span>' : x.kind === 'bot' ? '<span class="chip">Bot</span>' : (L.mask >> i) & 1 ? '<span class="chip ok">✓ Joined</span>' : '<span class="chip wait">Waiting…</span>'}</div>`).join('');
     const all = phoneSeats.every((i) => (L.mask >> i) & 1);
@@ -2534,31 +2564,47 @@ function openTable(use, level) {
 }
 function joinScreen() {
   const el = lobbyShell('Join a sound game', `
-    <p>Hold this phone near the host's phone with volume up.</p>
+    <p>Hold this phone near the host's phone with volume up. Pick the room code shown on the host's screen.</p>
     <p class="silent">🔔 <b>Silent mode must be off on every phone.</b> iPhones mute web sounds in silent mode but keep the mic on — so a silenced phone can hear others, but nobody can hear it.</p>
     <div class="card"><div class="st"><span class="dot" id="jdot"></span><span id="jst">Microphone off</span></div><div class="meter"><i id="ltm"></i></div><p class="fine" id="diag" style="margin-top:6px"></p>
       <p class="lerr" id="jErr"></p>
       <div class="btns"><button class="btn cta" id="jGo">Start listening</button></div></div>
     <div class="card" id="jtab" style="display:none"></div>`);
-  let raf, mine = -1, table = null;
+  let raf, mine = -1, pick = null; // pick = gid of the room we chose
+  const rooms = {}; // gid -> { f, at }
+  ui.joinTries = 0;
   const meter = () => { const m = $('ltm'); if (!m) return; m.style.width = (Link.level * 100).toFixed(0) + '%'; diag(); raf = requestAnimationFrame(meter); }; meter();
-  const close = () => { cancelAnimationFrame(raf); stopLobby(); Link.stop(); Link.onMsg = null; el.remove(); };
+  const close = () => { cancelAnimationFrame(raf); clearInterval(listTimer); stopLobby(); Link.stop(); Link.onMsg = null; el.remove(); };
   $('lbx').onclick = close;
-  const drawTable = () => {
-    const box = $('jtab'); box.style.display = '';
-    if (mine >= 0 && (table.mask >> mine) & 1) {
-      box.innerHTML = `<div style="text-align:center"><span class="crest" style="--pc:${COLORS[mine]};width:54px;height:54px;font-size:22px;margin:4px auto 10px">${mine + 1}</span><h2 style="font-size:20px">You're ${esc(table.names[mine])}</h2><p>Starting the game…</p></div>`;
+  const room = () => pick && rooms[pick] && rooms[pick].f;
+  const draw = () => {
+    const box = $('jtab'); if (!box) return;
+    const now = performance.now();
+    const live = Object.entries(rooms).filter(([, r]) => now - r.at < 25000).sort((a, b) => b[1].at - a[1].at);
+    if (!pick) {
+      if (!live.length) { box.style.display = 'none'; return; }
+      box.style.display = '';
+      setHTML(box, `<h3 style="margin:0 0 6px;font-size:12px;color:var(--ink3);font-weight:800">ROOMS NEARBY — TAP THE CODE ON THE HOST'S SCREEN</h3>
+        <div class="pick-seat">${live.map(([g, r]) => `<button data-g="${g}"><span class="code">${g.toUpperCase()}</span>${esc(r.f.names[0])}'s room<span style="margin-left:auto;font-size:12px;color:var(--ink3)">${r.f.n} players · ${Math.round((now - r.at) / 1000)}s ago</span></button>`).join('')}</div>`);
+      box.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => { pick = b.dataset.g; mine = -1; ui.joinTries = 0; Snd.tap(); box._h = null; draw(); });
       return;
     }
-    box.innerHTML = `<h3 style="margin:0 0 4px;font-size:12px;color:var(--ink3);font-weight:800">FOUND TABLE ${table.gid.toUpperCase()} — WHICH SEAT IS YOURS?</h3>
-      <div class="pick-seat">${table.names.map((nm, i) => `<button data-s="${i}" ${i === 0 || table.kinds[i] !== 'H' || ((table.mask >> i) & 1) ? 'disabled' : ''}><span class="crest" style="--pc:${COLORS[i]}">${i + 1}</span>${esc(nm)}<span style="margin-left:auto;font-size:12px;color:var(--ink3)">${i === 0 ? 'Host' : table.kinds[i] !== 'H' ? 'Bot' : (table.mask >> i) & 1 ? 'Taken' : mine === i ? 'Joining…' : 'Open'}</span></button>`).join('')}</div>`;
-    box.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { mine = +b.dataset.s; Snd.tap(); drawTable(); sendJoin(); });
+    const f = room(); box.style.display = '';
+    if (mine >= 0 && (f.mask >> mine) & 1) {
+      setHTML(box, `<div style="text-align:center"><span class="crest" style="--pc:${COLORS[mine]};width:54px;height:54px;font-size:22px;margin:4px auto 10px">${mine + 1}</span><h2 style="font-size:20px">You're ${esc(f.names[mine])} in room ${pick.toUpperCase()}</h2><p>Starting the game…</p></div>`);
+      return;
+    }
+    setHTML(box, `<div class="shd" style="margin-bottom:6px"><h3 class="grow" style="margin:0;font-size:12px;color:var(--ink3);font-weight:800">ROOM <span class="code sm">${pick.toUpperCase()}</span> — WHICH SEAT IS YOURS?</h3><button class="pill" id="jBack" style="height:30px;font-size:12px">Other room</button></div>
+      <div class="pick-seat">${f.names.map((nm, i) => `<button data-s="${i}" ${i === 0 || f.kinds[i] !== 'H' || ((f.mask >> i) & 1) ? 'disabled' : ''}><span class="crest" style="--pc:${COLORS[i]}">${i + 1}</span>${esc(nm)}<span style="margin-left:auto;font-size:12px;color:var(--ink3)">${i === 0 ? 'Host' : f.kinds[i] !== 'H' ? 'Bot' : (f.mask >> i) & 1 ? 'Taken' : mine === i ? 'Joining…' : 'Open'}</span></button>`).join('')}</div>`);
+    box.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { mine = +b.dataset.s; ui.joinTries = 0; Snd.tap(); box._h = null; draw(); clearTimeout(ui.lobbyTimer); sendJoin(); });
+    $('jBack').onclick = () => { pick = null; mine = -1; clearTimeout(ui.lobbyTimer); box._h = null; draw(); };
   };
+  const listTimer = setInterval(() => { if (!pick) draw(); }, 1000);
   const sendJoin = async () => {
-    if (mine < 0 || !table) return;
-    if ((table.mask >> mine) & 1) return;
+    const f = room(); if (mine < 0 || !f) return;
+    if ((f.mask >> mine) & 1) return;
     if (performance.now() - (Link.heardAt || 0) < 500 || Link.sendingNow) { ui.lobbyTimer = setTimeout(sendJoin, 300 + Math.random() * 600); return; }
-    Link.sendingNow = true; await Link.send(NL.Lobby.join(table.gid, mine), lobbyLevel(ui.joinTries || 0)); Link.sendingNow = false;
+    Link.sendingNow = true; await Link.send(NL.Lobby.join(f.gid, mine), lobbyLevel(ui.joinTries || 0)); Link.sendingNow = false;
     ui.joinTries = (ui.joinTries || 0) + 1;
     if (ui.joinTries >= 4 && $('jErr')) $('jErr').innerHTML = "The host hasn't heard this phone yet. Check <b>silent mode is off</b> on this phone and the volume is up, and hold the phones bottom edge to bottom edge.";
     ui.lobbyTimer = setTimeout(sendJoin, 3000 + Math.random() * 2500);
@@ -2566,23 +2612,24 @@ function joinScreen() {
   $('jGo').onclick = async () => {
     $('jGo').disabled = true; $('jGo').textContent = 'Starting…';
     try { await Link.start(); } catch (e) { $('jGo').disabled = false; $('jGo').textContent = 'Try again'; $('jst').textContent = 'Microphone problem'; $('jErr').innerHTML = micError(e); return; }
-    $('jGo').remove(); $('jst').textContent = 'Listening for a host…'; $('jdot').className = 'dot on';
-    const enter = (f, firstFrame) => {
-      stopLobby(); cancelAnimationFrame(raf);
-      const cfg = { seed: table.seed, players: table.names.map((nm, i) => ({ name: nm, color: COLORS[i], isBot: table.kinds[i] === 'B', level: table.level })) };
+    $('jGo').remove(); $('jst').textContent = 'Listening for rooms…'; $('jdot').className = 'dot on';
+    const enter = (firstFrame) => {
+      const f = room(); if (!f) return;
+      stopLobby(); cancelAnimationFrame(raf); clearInterval(listTimer);
+      const cfg = { seed: f.seed, players: f.names.map((nm, i) => ({ name: nm, color: COLORS[i], isBot: f.kinds[i] === 'B', level: f.level })) };
       el.remove();
-      beginSoundGame({ gid: table.gid, seat: mine, cfg, humanSeats: [...table.kinds].map((k, i) => (k === 'H' ? i : -1)).filter((i) => i >= 0), log: [] });
+      beginSoundGame({ gid: f.gid, seat: mine, cfg, humanSeats: [...f.kinds].map((k, i) => (k === 'H' ? i : -1)).filter((i) => i >= 0), log: [] });
       if (firstFrame) net.receive(firstFrame);
     };
     Link.onMsg = (text) => {
       const f = NL.parse(text); if (!f) return;
       // the host's first game move also confirms our seat, in case its "you're in" chirp was missed
-      if (f.t === 'D' && table && mine >= 0 && f.gid === table.gid) { enter(f, text); return; }
+      if (f.t === 'D' && pick && mine >= 0 && f.gid === pick) { enter(text); return; }
       if (f.t === 'I') {
-        if (table && table.gid !== f.gid && mine >= 0) return;
-        table = f; $('jst').textContent = 'Heard the host';
-        drawTable();
-        if (mine >= 0 && (f.mask >> mine) & 1) { stopLobby(); setTimeout(() => { if ($('lt') === el) enter(f, null); }, 900); }
+        rooms[f.gid] = { f, at: performance.now() };
+        $('jst').textContent = Object.keys(rooms).length > 1 ? 'Hearing more than one room — pick yours' : 'Heard a room';
+        if (pick === f.gid) { $('jtab')._h = null; draw(); if (mine >= 0 && (f.mask >> mine) & 1) { stopLobby(); setTimeout(() => { if ($('lt') === el) enter(null); }, 900); } }
+        else if (!pick) draw();
       }
     };
   };
@@ -2812,7 +2859,8 @@ window.__hx = { get s() { return s; }, tick: () => tick(), link: Link };
 { const c = store.get(CFG) || {}; ui.speed = c.speed ?? 1; ui.sound = c.sound ?? true; }
 titleScreen();
 setTimeout(() => { Link.init().catch(() => {}); }, 400);
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.host)) {
+if (location.protocol === 'https:' || location.hostname === 'localhost') { setTimeout(() => checkUpdate(false), 1200); setInterval(() => { if (!document.hidden && !SG.on) checkUpdate(false); }, 5 * 60 * 1000); }
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !/claude\.ai|claudeusercontent/.test(location.host)) {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
 }
