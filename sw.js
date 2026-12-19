@@ -2,7 +2,7 @@
 // Network-first with a 3s timeout so updates arrive when online; cache fallback when offline.
 // Cache Storage is shared by every page on esawadhana.github.io, so only ever delete caches
 // that start with this file's own prefix ('games-').
-const C = 'games-v2';
+const C = 'games-v3';
 const FILES = [
   './games/', './games/manifest.json', './games/icon.png', './games/comet.png',
   './', './mqtt.min.js',
@@ -27,7 +27,11 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin || !url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
   const fromCache = () => caches.match(req, { ignoreSearch: true }).then((r) => r || (req.mode === 'navigate' ? caches.match(new URL('./', url).href) : undefined));
-  const net = fetch(req).then((res) => { if (res && res.ok && res.type === 'basic') { const cp = res.clone(); caches.open(C).then((c) => c.put(url.origin + url.pathname, cp));   // one saved copy per page, not one per link } return res; });
+  // one saved copy per page (keyed without the query string), not one per invite link
+  const net = fetch(req).then((res) => {
+    if (res && res.ok && res.type === 'basic') { const cp = res.clone(); caches.open(C).then((c) => c.put(url.origin + url.pathname, cp)); }
+    return res;
+  });
   const timeout = new Promise((res) => setTimeout(res, 3000)).then(fromCache);
   e.respondWith(Promise.race([net.catch(fromCache), timeout]).then((r) => r || net.catch(fromCache)).then((r) => r || new Response('Offline, and this page has not been saved yet.', { status: 503, headers: { 'Content-Type': 'text/plain' } })));
 });
