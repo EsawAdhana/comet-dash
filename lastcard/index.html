@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Last Card">
+<meta name="theme-color" content="#14112b">
+<title>Last Card</title>
+<meta name="description" content="Match colors and numbers, skip, reverse and wild your way to an empty hand. 2-6 players on one phone. Works offline.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-700.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#f6f3ff;--ink2:#b8b1dc;--ink3:#7a73a3;--line:rgba(255,255,255,.09);
+  --c0:#ef4352;--c1:#f7c531;--c2:#2fbf6a;--c3:#3b82f6;--gold:#ffc65a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;min-width:0}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation}
+body{color:var(--ink);font:500 15px/1.3 var(--font);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;background:radial-gradient(120% 70% at 50% 10%,#2d2466 0%,#17123a 55%,#0b0920 100%) fixed #14112b}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+input{font:inherit;color:inherit;user-select:text;-webkit-user-select:text}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;transition-duration:.01s!important}}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 14px;border-radius:16px;font-weight:600;font-size:17px;background:rgba(255,255,255,.08);border:1px solid var(--line);transition:transform .08s,opacity .15s;flex:1}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.35}
+.btn.pri{background:linear-gradient(180deg,#9b8cff,#6d5cf0);color:#fff;border:0;box-shadow:0 6px 18px rgba(109,92,240,.3)}
+.btn.sm{min-height:40px;font-size:14.5px;border-radius:12px}
+.row{display:flex;gap:8px}
+.dim{color:var(--ink3)}.muted{color:var(--ink2)}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 2px;min-height:44px}
+.top a,.iconbtn{color:var(--ink2);text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:4px;min-height:40px;min-width:40px;justify-content:center;border-radius:12px}
+.top .ttl{flex:1;text-align:center;font-size:14px;color:var(--ink2);font-weight:600}
+.hero{text-align:center;padding:4px 0}
+.hero img{width:78px;height:78px;border-radius:20px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+.hero h1{margin:6px 0 0;font-size:42px;font-weight:700;background:linear-gradient(90deg,#fff,#d8d0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--ink2)}
+.sec{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:20px;padding:12px;margin:12px 14px 0}
+.sec h2{margin:0 0 6px;font-size:17px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.prow{display:flex;align-items:center;gap:8px;padding:5px 0}
+.prow+.prow{border-top:1px solid var(--line)}
+.sw{width:34px;height:34px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font-weight:700;color:#14112b;font-size:15px}
+.prow input{flex:1;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:16px;min-height:40px;outline:none}
+.seg{display:inline-flex;background:rgba(0,0,0,.25);border-radius:11px;padding:3px;flex:none}
+.seg button{padding:7px 10px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink2);min-height:34px}
+.seg button.on{background:rgba(255,255,255,.15);color:var(--ink)}
+.x{width:34px;height:36px;border-radius:10px;color:var(--ink3);font-size:20px;flex:none}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
+.opt+.opt{border-top:1px solid var(--line)}
+.opt .lbl small{display:block;color:var(--ink3);font-size:12.5px}
+.foot{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.cont{display:flex;align-items:center;gap:10px;background:rgba(155,140,255,.12);border:1px solid rgba(155,140,255,.4);border-radius:18px;padding:10px 12px;margin:10px 14px 0}
+.cont .t{flex:1}.cont .t b{display:block}.cont .t span{color:var(--ink2);font-size:13px}
+/* cards */
+.cd{width:var(--cw);height:calc(var(--cw)*1.45);border-radius:calc(var(--cw)*.14);background:var(--bg);position:relative;flex:none;box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 0 0 calc(var(--cw)*.05) rgba(255,255,255,.92);color:#fff;font-weight:700;overflow:hidden}
+.cd .mid{position:absolute;inset:16% 14%;border-radius:calc(var(--cw)*.18);background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw)*.56);line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.cd .cn{position:absolute;font-size:calc(var(--cw)*.22);line-height:1;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.cd .cn.a{left:9%;top:6%}.cd .cn.b{right:9%;bottom:6%;transform:rotate(180deg)}
+.cd.wild{--bg:#1d1a33}
+.cd.wild .mid{background:conic-gradient(var(--c0) 0 25%,var(--c1) 0 50%,var(--c2) 0 75%,var(--c3) 0);border-radius:50%;inset:22% 12%;font-size:calc(var(--cw)*.4)}
+.cd.back{--bg:linear-gradient(150deg,#3a2d8c,#1d1650)}
+.cd.back .mid{background:none;border:calc(var(--cw)*.04) solid rgba(255,255,255,.5);font-size:calc(var(--cw)*.2);letter-spacing:1px;color:rgba(255,255,255,.85);transform:rotate(-20deg);text-shadow:none}
+.cd.c0{--bg:var(--c0)}.cd.c1{--bg:var(--c1)}.cd.c2{--bg:var(--c2)}.cd.c3{--bg:var(--c3)}
+.cd.c1{color:#3b2a00}.cd.c1 .mid,.cd.c1 .cn{text-shadow:none}
+/* table */
+#opps{display:grid;gap:6px;padding:4px 10px}
+.pc{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:14px;background:rgba(255,255,255,.05);border:1.5px solid transparent;min-height:50px;position:relative}
+.pc.turn{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 15%,transparent)}
+.pc .av{width:30px;height:30px;border-radius:50%;background:var(--pc);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:700;color:#14112b;font-size:14px;flex:none}
+.pc .t{flex:1;min-width:0}.pc .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .ct{font-size:12.5px;color:var(--ink2);white-space:nowrap}
+.pc .fan{display:flex;--cw:14px}.pc .fan .cd{margin-left:-9px;box-shadow:0 1px 2px rgba(0,0,0,.4)}.pc .fan .cd:first-child{margin-left:0}
+.pc .last{position:absolute;right:6px;top:-7px;background:var(--gold);color:#2b1700;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;animation:bob .8s infinite alternate}
+@keyframes bob{to{transform:translateY(-2px)}}
+#mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0;position:relative}
+#mid>*,.pile>*{flex-shrink:0}
+@media (max-height:700px){.piles{--cw:70px}}
+.piles{display:flex;align-items:center;gap:22px;--cw:84px}
+#mid.t1 .msg{display:none}#mid.t2 .piles{--cw:58px}#mid.t2 .cnt{font-size:11.5px}
+#mid{overflow:hidden}
+.pile{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px}
+.pile .cw{position:relative}
+.pile .cnt{text-align:center;font-size:12.5px;color:var(--ink2);min-height:16px}
+.ring{position:absolute;inset:-9px;border-radius:20px;border:4px solid var(--rc);box-shadow:0 0 22px var(--rc)}
+.dirn{font-size:13.5px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.dirn b{color:var(--ink)}
+.pend{background:#ff5d6c;color:#fff;font-weight:700;padding:3px 10px;border-radius:999px;font-size:14px}
+.msg{font-size:14px;color:var(--ink2);text-align:center;min-height:19px;max-width:92%}
+.fly{animation:flyin .28s ease-out}
+@keyframes flyin{from{transform:translateY(60px) scale(.85);opacity:.2}}
+/* hand */
+#panel{flex:none;padding:6px 8px 10px;display:flex;flex-direction:column;gap:8px}
+#hand{position:relative;height:calc(var(--cw)*1.45 + 22px);--cw:62px}
+#hand .cd{position:absolute;bottom:0;transition:transform .15s,left .2s,filter .15s}
+#hand .cd.no{filter:brightness(.45) saturate(.6)}
+#hand .cd.sel{transform:translateY(-20px);box-shadow:0 0 0 3px #fff,0 10px 22px rgba(0,0,0,.5)}
+#hand .cd.drawn{box-shadow:0 0 0 3px var(--gold),0 8px 18px rgba(0,0,0,.45)}
+.picker{display:flex;gap:8px}
+.picker button{flex:1;min-height:52px;border-radius:14px;font-weight:700;font-size:15px;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.3)}
+.wait{min-height:52px;display:flex;align-items:center;justify-content:center;color:var(--ink2);text-align:center}
+.cover{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:radial-gradient(100% 70% at 50% 30%,color-mix(in srgb,var(--pc) 40%,#17123a) 0%,#0b0920 75%);text-align:center}
+.cover .big{width:96px;height:96px;border-radius:50%;background:var(--pc);border:4px solid #fff;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700;color:#14112b}
+.cover h2{margin:0;font-size:30px}.cover p{margin:0;color:var(--ink2);max-width:300px}
+.cover .btn{flex:none;width:min(320px,90vw)}
+#layer{position:fixed;inset:0;z-index:50;display:none}#layer.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(5,3,15,.65)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);background:#221c4a;border:1px solid var(--line);border-radius:22px;padding:18px 16px 14px;max-height:86dvh;overflow-y:auto}
+.modal h3{margin:0 0 8px;font-size:20px}.modal p{margin:0 0 12px;color:var(--ink2)}
+.menu .btn{width:100%;margin-top:8px;justify-content:flex-start;flex:none}
+.help p{color:var(--ink2);margin:0 0 10px;font-size:14.5px;line-height:1.4}.help b{color:var(--ink)}
+.rank{width:100%;max-width:420px;margin:12px auto 0}
+.rank .r{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.05);margin-top:6px}
+.rank .r.w{background:linear-gradient(90deg,rgba(255,200,70,.22),rgba(255,200,70,.06));border:1px solid rgba(255,200,70,.4)}
+.rank .pl{width:24px;font-weight:700;color:var(--ink2)}.rank .nm{flex:1;font-weight:600;text-align:left}
+.rank .mini{display:flex;--cw:18px;gap:2px;flex-wrap:wrap;margin-top:3px}.rank .mini .cd .mid{inset:12%;font-size:calc(var(--cw)*.5)}.rank .mini .cd .cn{display:none}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 54px);transform:translateX(-50%);background:#2e2766;border:1px solid var(--line);padding:9px 16px;border-radius:14px;font-size:14.5px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
+#toast.on{opacity:1}
+.hist div{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;display:flex;gap:8px}
+.hist .dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:none}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="layer"></div><div id="toast"></div>
+<script>
+// Last Card: shedding card game with the standard 108-card deck (4 colors x 0-9, Skip, Reverse,
+// Draw Two, plus Wild and Wild Draw Four). Official rules by default: no stacking, Wild Draw Four
+// only when you hold no card of the current color, draw one and you may play it, first card effects,
+// last card's draw still applies, scoring to a target.
+(function (root) {
+'use strict';
+const COLORS = ['red', 'yellow', 'green', 'blue'];
+const CARDS = [];
+(function () {
+  for (let c = 0; c < 4; c++) {
+    CARDS.push({ c, k: '0' });
+    for (let n = 1; n <= 9; n++) { CARDS.push({ c, k: '' + n }); CARDS.push({ c, k: '' + n }); }
+    for (const k of ['S', 'R', 'D']) { CARDS.push({ c, k }); CARDS.push({ c, k }); }
+  }
+  for (let i = 0; i < 4; i++) CARDS.push({ c: 4, k: 'W' });
+  for (let i = 0; i < 4; i++) CARDS.push({ c: 4, k: 'F' });
+  CARDS.forEach((x, i) => { x.id = i; });
+})();
+const DEFAULT_OPTS = { target: 500, stack: false, w4any: false };
+const points = (id) => { const k = CARDS[id].k; return k === 'W' || k === 'F' ? 50 : 'SRD'.includes(k) ? 20 : +k; };
+function rand(st) { let t = (st.rng = (st.rng + 0x6D2B79F5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+function seed32() { try { const a = new Uint32Array(1); (root.crypto || globalThis.crypto).getRandomValues(a); return a[0]; } catch (e) { return (Math.random() * 4294967296) >>> 0; } }
+function shuffle(st, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(st) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function newGame(players, opts, seed) {
+  opts = Object.assign({}, DEFAULT_OPTS, opts || {});
+  const st = { v: 1, opts, rng: (seed == null ? seed32() : seed) >>> 0, round: 0, dealer: -1, players: players.map((p, i) => ({ id: i, name: p.name, bot: !!p.bot, color: p.color, hand: [], score: 0 })),
+    deck: [], discard: [], cur: null, turn: 0, dir: 1, phase: 'play', pending: 0, drawn: null, over: null, result: null, log: [], seq: 0 };
+  st.dealer = Math.floor(rand(st) * players.length) - 1;
+  deal(st);
+  return st;
+}
+function nextSeat(st, from, steps) { const n = st.players.length; return (((from + st.dir * (steps || 1)) % n) + n) % n; }
+function log(st, t, p) { st.log.push({ t, p: p == null ? -1 : p, r: st.round }); if (st.log.length > 300) st.log.splice(0, st.log.length - 300); }
+function deal(st) {
+  st.round++; st.dealer = (st.dealer + 1) % st.players.length; st.dir = 1; st.pending = 0; st.drawn = null; st.result = null;
+  st.deck = shuffle(st, CARDS.map((c) => c.id)); st.discard = [];
+  st.players.forEach((P) => { P.hand = []; });
+  for (let k = 0; k < 7; k++) st.players.forEach((P) => P.hand.push(st.deck.pop()));
+  // first card: a Wild Draw Four goes back in the deck
+  let top;
+  for (;;) { top = st.deck.pop(); if (CARDS[top].k !== 'F') break; st.deck.unshift(top); shuffle(st, st.deck); }
+  st.discard.push(top);
+  const c = CARDS[top];
+  st.cur = { color: c.c, k: c.k };
+  st.turn = nextSeat(st, st.dealer);
+  st.phase = 'play';
+  log(st, `Round ${st.round}. ${st.players[st.dealer].name} deals; first card ${cardName(top)}.`, -1);
+  if (c.k === 'S') { log(st, `${st.players[st.turn].name} is skipped.`, st.turn); st.turn = nextSeat(st, st.turn); }
+  else if (c.k === 'R') { st.dir = -1; st.turn = st.players.length === 2 ? nextSeat(st, st.dealer, 2) : st.dealer; log(st, 'Reverse: play goes the other way.', -1); }
+  else if (c.k === 'D') { drawCards(st, st.turn, 2); log(st, `${st.players[st.turn].name} draws 2 and is skipped.`, st.turn); st.turn = nextSeat(st, st.turn); }
+  else if (c.k === 'W') { st.phase = 'color'; }
+}
+function cardName(id) { const c = CARDS[id]; const kn = { S: 'Skip', R: 'Reverse', D: 'Draw Two', W: 'Wild', F: 'Wild Draw Four' }[c.k] || c.k; return c.c === 4 ? kn : `${COLORS[c.c]} ${kn}`; }
+function refill(st) {
+  if (st.deck.length) return true;
+  if (st.discard.length <= 1) return false;
+  const top = st.discard.pop(); st.deck = shuffle(st, st.discard); st.discard = [top];
+  log(st, 'The draw pile is reshuffled.', -1);
+  return true;
+}
+function drawCards(st, p, n) { const got = []; for (let i = 0; i < n; i++) { if (!refill(st)) break; const id = st.deck.pop(); st.players[p].hand.push(id); got.push(id); } return got; }
+function canPlay(st, p, id) {
+  const c = CARDS[id], P = st.players[p], cur = st.cur;
+  if (st.pending > 0) { if (!st.opts.stack) return false; return c.k === 'F' || (c.k === 'D' && cur.k === 'D'); }
+  if (c.k === 'W') return true;
+  if (c.k === 'F') return st.opts.w4any || !P.hand.some((h) => h !== id && CARDS[h].c === cur.color);
+  return c.c === cur.color || c.k === cur.k;
+}
+function playable(st, p) { return st.players[p].hand.filter((id) => canPlay(st, p, id)); }
+function act(st, p, a) {
+  const err = (e) => ({ ok: false, err: e });
+  if (st.over) return err('The game is over.');
+  if (a.t === 'next') { if (st.phase !== 'roundOver') return err('The round is still going.'); deal(st); st.seq++; return { ok: true }; }
+  if (p !== st.turn) return err("It isn't your turn.");
+  const P = st.players[p];
+  if (st.phase === 'color') {
+    if (a.t !== 'color' || !(a.color >= 0 && a.color < 4)) return err('Pick a color.');
+    st.cur = { color: +a.color, k: 'W' }; st.phase = 'play'; log(st, `${P.name} picks ${COLORS[a.color]}.`, p); st.seq++; return { ok: true };
+  }
+  if (a.t === 'play') {
+    const id = +a.id;
+    if (!P.hand.includes(id)) return err('That card isn\u2019t in your hand.');
+    if (st.phase === 'drawn' && id !== st.drawn) return err('You can only play the card you just drew.');
+    if (!canPlay(st, p, id)) return err(CARDS[id].k === 'F' ? 'Wild Draw Four only works when you have no card of the current color.' : st.pending ? 'Play a draw card or take the cards.' : 'That card doesn\u2019t match.');
+    const c = CARDS[id];
+    if (c.c === 4 && !(a.color >= 0 && a.color < 4)) return err('Pick a color for the wild.');
+    P.hand.splice(P.hand.indexOf(id), 1); st.discard.push(id); st.drawn = null; st.phase = 'play';
+    st.cur = { color: c.c === 4 ? +a.color : c.c, k: c.k };
+    log(st, `${P.name} plays ${cardName(id)}${c.c === 4 ? ` and picks ${COLORS[a.color]}` : ''}.${P.hand.length === 1 ? ' Last card!' : ''}`, p);
+    let skip = 0;
+    if (c.k === 'S') skip = 1;
+    else if (c.k === 'R') { st.dir *= -1; if (st.players.length === 2) skip = 1; }
+    else if (c.k === 'D' || c.k === 'F') {
+      const n = c.k === 'D' ? 2 : 4;
+      if (st.opts.stack) st.pending += n;
+      else { const v = nextSeat(st, p); const got = drawCards(st, v, n); log(st, `${st.players[v].name} draws ${got.length} and is skipped.`, v); skip = 1; }
+    }
+    if (!P.hand.length) { endRound(st, p); st.seq++; return { ok: true }; }
+    st.turn = nextSeat(st, p, 1 + skip);
+  } else if (a.t === 'draw') {
+    if (st.phase === 'drawn') return err('Play the card you drew, or keep it.');
+    if (st.pending > 0) {
+      const n = st.pending; st.pending = 0; const got = drawCards(st, p, n);
+      log(st, `${P.name} takes ${got.length} cards.`, p); st.turn = nextSeat(st, p);
+    } else {
+      const got = drawCards(st, p, 1);
+      if (!got.length) { log(st, `${P.name} can't draw (no cards left) and passes.`, p); st.turn = nextSeat(st, p); }
+      else if (canPlay(st, p, got[0])) { st.phase = 'drawn'; st.drawn = got[0]; log(st, `${P.name} draws a card.`, p); }
+      else { log(st, `${P.name} draws a card and passes.`, p); st.turn = nextSeat(st, p); }
+    }
+  } else if (a.t === 'keep') {
+    if (st.phase !== 'drawn') return err('Nothing to keep.');
+    st.phase = 'play'; st.drawn = null; log(st, `${P.name} keeps it.`, p); st.turn = nextSeat(st, p);
+  } else return err('Play a card or draw.');
+  st.seq++;
+  return { ok: true };
+}
+function endRound(st, w) {
+  const W = st.players[w];
+  // a final Draw Two / Draw Four still makes the next player draw (stacked or not)
+  if (st.opts.stack && st.pending) { const v = nextSeat(st, w); drawCards(st, v, st.pending); st.pending = 0; }
+  const gained = st.players.reduce((s, P) => s + (P.id === w ? 0 : P.hand.reduce((a, id) => a + points(id), 0)), 0);
+  W.score += gained;
+  st.result = { winner: w, gained, hands: st.players.map((P) => P.hand.slice()) };
+  st.phase = 'roundOver';
+  log(st, `${W.name} goes out and scores ${gained}.`, w);
+  if (!st.opts.target || W.score >= st.opts.target) {
+    const order = st.players.slice().sort((a, b) => b.score - a.score);
+    st.over = { winner: st.opts.target ? order[0].id : w };
+    st.phase = 'over';
+  }
+}
+function decision(st) { if (st.over) return null; if (st.phase === 'roundOver') return { k: 'next' }; return { k: st.phase, p: st.turn }; }
+// ---------- bot ----------
+function decide(st, p) {
+  const P = st.players[p], n = st.players.length;
+  const counts = [0, 0, 0, 0]; P.hand.forEach((id) => { if (CARDS[id].c < 4) counts[CARDS[id].c]++; });
+  const bestColor = (excl) => { let b = 0; for (let c = 1; c < 4; c++) if (counts[c] - (excl && CARDS[excl].c === c ? 1 : 0) > counts[b] - (excl && CARDS[excl].c === b ? 1 : 0)) b = c; return b; };
+  if (st.phase === 'color') return { t: 'color', color: bestColor() };
+  const nxt = st.players[nextSeat(st, p)], danger = Math.min(...st.players.filter((q) => q.id !== p).map((q) => q.hand.length));
+  if (st.phase === 'drawn') { const id = st.drawn; return CARDS[id].c === 4 ? { t: 'play', id, color: bestColor(id) } : { t: 'play', id }; }
+  const opts = playable(st, p);
+  if (!opts.length) return { t: 'draw' };
+  let best = null;
+  for (const id of opts) {
+    const c = CARDS[id]; let s = points(id) / 10;
+    if (c.c < 4) s += (counts[c.c] - 1) * 0.8; // keep playing the color we hold most of
+    if (c.k === 'W') s -= P.hand.length > 2 ? 6 : -2;
+    if (c.k === 'F') s += nxt.hand.length <= 2 ? 7 : P.hand.length > 2 ? -5 : 1;
+    if ((c.k === 'D' || c.k === 'S') && nxt.hand.length <= 2) s += 5;
+    if (c.k === 'R' && n > 2 && st.players[nextSeat(st, p, -1)].hand.length > nxt.hand.length && nxt.hand.length <= 2) s += 4;
+    if (danger <= 2 && c.c < 4) s += points(id) / 15; // dump points when someone is about to go out
+    if (!best || s > best.s) best = { s, id };
+  }
+  const c = CARDS[best.id];
+  return c.c === 4 ? { t: 'play', id: best.id, color: bestColor(best.id) } : { t: 'play', id: best.id };
+}
+function check(st) {
+  const e = [];
+  const all = st.deck.length + st.discard.length + st.players.reduce((s, P) => s + P.hand.length, 0);
+  if (all !== 108) e.push('card count ' + all);
+  const seen = new Set([...st.deck, ...st.discard, ...st.players.flatMap((P) => P.hand)]); if (seen.size !== 108) e.push('duplicate cards');
+  return e;
+}
+const api = { COLORS, CARDS, DEFAULT_OPTS, points, newGame, act, decide, canPlay, playable, decision, cardName, nextSeat, check };
+if (typeof module !== 'undefined') module.exports = api; else root.LC = api;
+})(this);
+
+</script>
+<script>
+'use strict';
+const SAVE = 'lastcard-save-v1', SETUP = 'lastcard-setup-v1', PREFS = 'lastcard-prefs-v1';
+const PCOL = ['#ff6b81', '#45b7ff', '#ffc93d', '#5be38e', '#b991ff', '#ff9a4d'];
+const BOT_NAMES = ['Ada', 'Blake', 'Cleo', 'Dash', 'Ezra', 'Faye'];
+const CNAME = ['Red', 'Yellow', 'Green', 'Blue'];
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let prefs = Object.assign({ sound: true, speed: 'normal' }, load(PREFS) || {});
+let lastTop = null;
+let st = null, screen = 'title', busy = false, viewer = null, botTimer = null, layerKind = null, sel = null, lastMsg = '';
+const app = $('#app'), layer = $('#layer');
+let AC = null;
+function ac() { if (!prefs.sound) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } return AC; }
+function tone(f, d, type, vol, at) { const c = ac(); if (!c) return; const t = c.currentTime + (at || 0); const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }
+function sfx(k) { if (!prefs.sound) return; if (k === 'play') tone(900, 0.05, 'triangle', 0.04); else if (k === 'draw') tone(500, 0.06, 'triangle', 0.035); else if (k === 'hit') { tone(300, 0.1, 'sawtooth', 0.03); tone(220, 0.15, 'sawtooth', 0.03, 0.08); } else if (k === 'last') [784, 988].forEach((f, i) => tone(f, 0.12, 'sine', 0.05, i * 0.08)); else if (k === 'win') [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'sine', 0.05, i * 0.09)); }
+function speed() { return prefs.speed === 'fast' ? 0.45 : prefs.speed === 'instant' ? 0 : 1; }
+function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2000); }
+let wakeLock = null;
+async function wake() { try { if (screen === 'game' && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+function sym(k) { return { S: '⊘', R: '⇄', D: '+2', W: '★', F: '+4' }[k] || k; }
+function cardHTML(id, cls, style) {
+  if (id === 'back') return `<div class="cd back ${cls || ''}" style="${style || ''}"><div class="mid">LAST CARD</div></div>`;
+  const c = LC.CARDS[id], s = sym(c.k);
+  return `<div class="cd ${c.c === 4 ? 'wild' : 'c' + c.c} ${cls || ''}" data-id="${id}" style="${style || ''}"><span class="cn a">${s}</span><div class="mid">${s}</div><span class="cn b">${s}</span></div>`;
+}
+
+function defaultSetup() { return { players: [{ name: 'Player 1', bot: false, color: PCOL[0] }, { name: 'Ada', bot: true, color: PCOL[1] }, { name: 'Blake', bot: true, color: PCOL[2] }, { name: 'Cleo', bot: true, color: PCOL[3] }], opts: Object.assign({}, LC.DEFAULT_OPTS) }; }
+let setup = load(SETUP) || defaultSetup();
+if (!setup.players || setup.players.length < 2) setup = defaultSetup();
+setup.opts = Object.assign({}, LC.DEFAULT_OPTS, setup.opts || {});
+function renderTitle() {
+  screen = 'title'; clearTimeout(botTimer); closeLayer();
+  const saved = load(SAVE), canCont = saved && saved.v === 1 && !saved.over;
+  const P = setup.players, O = setup.opts;
+  const tog = (k, l, s) => `<div class="opt"><div class="lbl">${l}<small>${s}</small></div><div class="seg"><button class="${O[k] ? 'on' : ''}" data-o="${k}:1">On</button><button class="${O[k] ? '' : 'on'}" data-o="${k}:0">Off</button></div></div>`;
+  app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" id="help">How to play</button></div>
+  <div class="scroll"><div class="hero"><img src="icon.png" alt=""><h1>Last Card</h1><p>Match it, skip it, reverse it, wild it. First to empty their hand wins.</p></div>
+    ${canCont ? `<div class="cont"><div class="t"><b>Game in progress</b><span>Round ${saved.round} · ${saved.players.map((p) => `${esc(p.name)} ${p.score}`).join(' · ')}</span></div><button class="btn pri sm" id="contBtn" style="flex:none">Continue</button></div>` : ''}
+    <div class="sec"><h2>Players <span class="dim" style="font-size:13px;font-weight:500">${P.length}/6</span></h2>
+    ${P.map((p, i) => `<div class="prow"><button class="sw" style="background:${p.color}" data-color="${i}" aria-label="Change color">${esc((p.name || '?')[0].toUpperCase())}</button>
+      <input value="${esc(p.name)}" maxlength="12" data-name="${i}" aria-label="Player name" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="seg"><button class="${p.bot ? '' : 'on'}" data-kind="${i}:h">Human</button><button class="${p.bot ? 'on' : ''}" data-kind="${i}:b">Bot</button></div>
+      <button class="x" data-del="${i}" ${P.length <= 2 ? 'disabled style="opacity:.2"' : ''} aria-label="Remove">×</button></div>`).join('')}
+    ${P.length < 6 ? '<button class="btn sm" id="addP" style="width:100%;margin-top:8px">+ Add player</button>' : ''}
+    <div class="dim" style="font-size:12.5px;margin-top:8px">With two or more humans, a "pass to" screen keeps every hand secret.</div></div>
+    <div class="sec"><h2>Rules</h2>
+      <div class="opt"><div class="lbl">Play to<small>Winner of each round scores the cards left in everyone else's hands</small></div><div class="seg">${[[0, '1 round'], [200, '200'], [500, '500']].map(([v, l]) => `<button class="${O.target === v ? 'on' : ''}" data-t="${v}">${l}</button>`).join('')}</div></div>
+      ${tog('stack', 'Stack draw cards', 'Answer a +2 with a +2, or any draw with a +4')}
+      ${tog('w4any', '+4 any time', 'Normally only allowed when you have no card of the current color')}
+    </div><div style="height:14px"></div></div>
+  <div class="foot"><button class="btn pri" id="startBtn" style="flex:none">${canCont ? 'New game' : 'Deal'}</button></div>`;
+  app.querySelectorAll('[data-name]').forEach((el) => { el.addEventListener('input', () => { setup.players[+el.dataset.name].name = el.value; store(SETUP, setup); el.parentNode.querySelector('.sw').textContent = (el.value.trim() || '?')[0].toUpperCase(); }); el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.blur(); }); });
+  app.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return; ac();
+    if (b.id === 'addP') { const used = new Set(P.map((p) => p.color)); P.push({ name: BOT_NAMES.find((n) => !P.some((p) => p.name === n)) || 'Bot', bot: true, color: PCOL.find((c) => !used.has(c)) }); }
+    else if (b.dataset.del != null) { if (P.length > 2) P.splice(+b.dataset.del, 1); }
+    else if (b.dataset.kind) { const [i, k] = b.dataset.kind.split(':'); P[+i].bot = k === 'b'; }
+    else if (b.dataset.color != null) { const i = +b.dataset.color, used = new Set(P.map((p) => p.color)); const cur = PCOL.indexOf(P[i].color); for (let k = 1; k <= PCOL.length; k++) { const c = PCOL[(cur + k) % PCOL.length]; if (!used.has(c)) { P[i].color = c; break; } } }
+    else if (b.dataset.t != null) O.target = +b.dataset.t;
+    else if (b.dataset.o) { const [k, v] = b.dataset.o.split(':'); O[k] = v === '1'; }
+    else if (b.id === 'help') return openHelp();
+    else if (b.id === 'contBtn') { st = saved; return enterGame(); }
+    else if (b.id === 'startBtn') { if (canCont) return confirmBox('Start a new game?', 'The game in progress will be replaced.', 'Start new', startGame); return startGame(); }
+    else return;
+    store(SETUP, setup); renderTitle();
+  };
+}
+function startGame() {
+  const P = setup.players.map((p, i) => ({ name: (p.name || '').trim() || (p.bot ? BOT_NAMES[i] : 'Player ' + (i + 1)), bot: p.bot, color: p.color }));
+  const seen = {}; P.forEach((p) => { let n = p.name, k = 2; while (seen[n]) n = p.name + ' ' + k++; seen[n] = 1; p.name = n; });
+  st = LC.newGame(P, setup.opts); save(); enterGame();
+}
+function save() { if (st) store(SAVE, st); }
+function humans() { return st.players.filter((p) => !p.bot); }
+function multi() { return humans().length >= 2; }
+function hero() { if (multi()) return viewer; const h = st.players.find((p) => !p.bot); return h ? h.id : null; }
+
+function enterGame() {
+  screen = 'game'; viewer = null; sel = null;
+  app.innerHTML = `<div class="top"><button class="iconbtn" id="menuBtn" style="font-size:22px" aria-label="Menu">☰</button><div class="ttl" id="ttl"></div><button class="iconbtn" id="histBtn" style="font-size:19px" aria-label="History">📜</button></div>
+    <div id="opps"></div><div id="mid"></div><div id="panel"><div id="hand"></div><div id="acts"></div></div>`;
+  $('#menuBtn').onclick = openMenu; $('#histBtn').onclick = openHistory;
+  render(); wake();
+  if (st.over) return showOver();
+  afterStep();
+}
+window.addEventListener('resize', () => { if (screen === 'game') render(); });
+function render() {
+  if (screen !== 'game') return;
+  $('#ttl').textContent = `Round ${st.round}${st.opts.target ? ` · to ${st.opts.target}` : ''}`;
+  renderOpps(); renderMid(); renderHand(); renderActs(); fitMid();
+}
+function renderOpps() {
+  const el = $('#opps'), n = st.players.length;
+  el.style.gridTemplateColumns = n <= 4 ? '1fr 1fr' : '1fr 1fr 1fr';
+  el.innerHTML = st.players.map((P, i) => `<div class="pc ${st.turn === i && st.phase !== 'roundOver' ? 'turn' : ''}" style="--pc:${P.color}">${P.hand.length === 1 && st.phase !== 'roundOver' ? '<span class="last">LAST CARD</span>' : ''}<span class="av">${esc(P.name[0].toUpperCase())}</span>
+    <div class="t"><div class="nm">${esc(P.name)}${P.bot ? ' 🤖' : ''}</div><div class="ct"><b style="color:var(--ink)">${P.hand.length}</b> card${P.hand.length === 1 ? '' : 's'}${st.opts.target ? ` · ${P.score} pts` : ''}</div></div>
+    ${n <= 4 ? `<div class="fan">${Array.from({ length: Math.min(P.hand.length, 4) }, () => cardHTML('back')).join('')}</div>` : ''}</div>`).join('');
+}
+function renderMid() {
+  const top = st.discard[st.discard.length - 1], cur = st.cur;
+  const isWild = LC.CARDS[top].c === 4;
+  const nxt = st.players[LC.nextSeat(st, st.turn)];
+  const fresh = top !== lastTop; lastTop = top;
+  $('#mid').innerHTML = `<div class="piles"><div class="pile"><div class="cw">${cardHTML('back')}</div><div class="cnt">${st.deck.length} left</div></div>
+      <div class="pile"><div class="cw">${st.phase === 'color' ? '' : `<div class="ring" style="--rc:var(--c${cur.color})"></div>`}${cardHTML(top, fresh ? 'fly' : '')}</div><div class="cnt">${isWild && st.phase !== 'color' ? `<b style="color:var(--c${cur.color})">${CNAME[cur.color]}</b>` : '&nbsp;'}</div></div></div>
+    <div class="dirn">${st.dir === 1 ? '↻ clockwise' : '↺ counter-clockwise'} · next: <b style="color:${nxt.color}">${esc(nxt.name)}</b>${st.pending ? ` <span class="pend">+${st.pending} waiting</span>` : ''}</div>
+    <div class="msg">${esc(lastMsg)}</div>`;
+  fitMid();
+}
+function fitMid() { const m = $('#mid'); m.classList.remove('t1', 't2'); if (m.scrollHeight > m.clientHeight + 1) { m.classList.add('t1'); if (m.scrollHeight > m.clientHeight + 1) m.classList.add('t2'); } }
+// lay the hand out in as many rows as needed so every card keeps a comfortable tap strip
+function handLayout(n) {
+  const W = $('#hand').clientWidth, cw = innerHeight < 720 ? 54 : 62, ch = cw * 1.45, minStrip = 30;
+  $('#hand').style.setProperty('--cw', cw + 'px');
+  let rows = 1; while (rows < 3 && n > 1 && (W - cw) / (Math.ceil(n / rows) - 1) < minStrip) rows++;
+  const per = Math.ceil(n / rows), pos = [], ov = rows >= 3 ? 0.46 : 0.56;
+  for (let r = 0; r < rows; r++) {
+    const cnt = Math.min(per, n - r * per); if (cnt <= 0) break;
+    const step = cnt <= 1 ? 0 : Math.min(cw + 6, (W - cw) / (cnt - 1));
+    const x0 = (W - (cw + step * (cnt - 1))) / 2;
+    for (let k = 0; k < cnt; k++) pos.push({ x: x0 + k * step, y: (rows - 1 - r) * ch * ov });
+  }
+  return { pos, height: ch + (rows - 1) * ch * ov + 22 };
+}
+function renderHand() {
+  const el = $('#hand'), hid = hero();
+  if (hid == null) { el.style.height = ''; el.innerHTML = `<div class="wait" style="height:100%">${multi() ? '🂠 Hands stay hidden until it\u2019s your turn' : 'Bots only. Enjoy the show.'}</div>`; return; }
+  const P = st.players[hid], mine = st.turn === hid && !busy && (st.phase === 'play' || st.phase === 'drawn');
+  const hand = sortedHand(P.hand);
+  const L = handLayout(hand.length);
+  el.style.height = L.height + 'px';
+  el.innerHTML = hand.map((id, k) => { const can = mine && LC.canPlay(st, hid, id) && (st.phase !== 'drawn' || id === st.drawn); return cardHTML(id, `${mine && !can ? 'no' : ''} ${sel === id ? 'sel' : ''} ${st.drawn === id ? 'drawn' : ''}`, `left:${L.pos[k].x.toFixed(1)}px;bottom:${L.pos[k].y.toFixed(1)}px;z-index:${k}`); }).join('');
+  el.onclick = (e) => {
+    const c = e.target.closest('.cd'); if (!c || busy) return;
+    const id = +c.dataset.id;
+    if (!mine) return;
+    if (!LC.canPlay(st, hid, id) || (st.phase === 'drawn' && id !== st.drawn)) { toast(st.phase === 'drawn' ? 'You can only play the card you just drew.' : LC.CARDS[id].k === 'F' && !st.opts.w4any ? '+4 only works when you have no card of the current color.' : st.pending ? `Play a draw card or take ${st.pending}.` : 'That card doesn\u2019t match.'); return; }
+    ac();
+    if (sel === id && LC.CARDS[id].c !== 4) { play(hid, id); return; }
+    sel = id; sfx('play'); renderHand(); renderActs();
+  };
+}
+function sortedHand(h) { return h.slice().sort((a, b) => { const A = LC.CARDS[a], B = LC.CARDS[b]; return A.c - B.c || ('0123456789SRDWF'.indexOf(A.k) - '0123456789SRDWF'.indexOf(B.k)); }); }
+function renderActs() {
+  const el = $('#acts'), d = LC.decision(st);
+  if (!d) { el.innerHTML = ''; return; }
+  if (busy) { el.innerHTML = '<div class="wait">…</div>'; return; }
+  if (d.k === 'next') { el.innerHTML = `<button class="btn pri" id="nextBtn">Next round</button>`; $('#nextBtn').onclick = nextRound; return; }
+  const P = st.players[d.p];
+  if (P.bot) { el.innerHTML = `<div class="wait"><b style="color:${P.color}">${esc(P.name)}</b>&nbsp;is playing…</div>`; return; }
+  if (multi() && viewer !== d.p) { el.innerHTML = `<button class="btn pri" id="handoff">Pass to ${esc(P.name)}</button>`; $('#handoff').onclick = showCover; return; }
+  if (d.k === 'color') { el.innerHTML = `<div class="dim" style="text-align:center;font-size:13.5px">The first card is wild. ${esc(P.name)}, pick the color to start.</div><div class="picker">${[0, 1, 2, 3].map((c) => `<button data-c="${c}" style="background:var(--c${c})">${CNAME[c]}</button>`).join('')}</div>`;
+    el.onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) doAct(d.p, { t: 'color', color: +b.dataset.c }); }; return; }
+  const selCard = sel != null && st.players[d.p].hand.includes(sel) ? LC.CARDS[sel] : null;
+  if (selCard && selCard.c === 4) {
+    el.innerHTML = `<div class="dim" style="text-align:center;font-size:13.5px">Pick a color for your ${selCard.k === 'F' ? '+4' : 'wild'}</div><div class="picker">${[0, 1, 2, 3].map((c) => `<button data-c="${c}" style="background:var(--c${c})">${CNAME[c]}</button>`).join('')}</div><button class="btn sm" data-a="cancel">Cancel</button>`;
+  } else if (st.phase === 'drawn') {
+    el.innerHTML = `<div class="row"><button class="btn" data-a="keep">Keep it</button><button class="btn pri" data-a="playDrawn" style="flex:1.4">Play ${esc(LC.cardName(st.drawn))}</button></div>`;
+  } else {
+    const can = LC.playable(st, d.p).length;
+    el.innerHTML = `<div class="row"><button class="btn" data-a="draw">${st.pending ? `Take ${st.pending}` : 'Draw'}</button><button class="btn pri" data-a="play" ${selCard ? '' : 'disabled'} style="flex:1.4">${selCard ? `Play ${esc(LC.cardName(sel))}` : can ? 'Tap a card' : 'No match: draw'}</button></div>`;
+  }
+  el.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b || b.disabled || busy) return; ac();
+    if (b.dataset.c != null) { const id = sel; sel = null; play(d.p, id, +b.dataset.c); return; }
+    const a = b.dataset.a;
+    if (a === 'cancel') { sel = null; render(); }
+    else if (a === 'play' && sel != null) play(d.p, sel);
+    else if (a === 'playDrawn') { if (LC.CARDS[st.drawn].c === 4) { sel = st.drawn; renderActs(); renderHand(); } else play(d.p, st.drawn); }
+    else if (a === 'draw') doAct(d.p, { t: 'draw' });
+    else if (a === 'keep') doAct(d.p, { t: 'keep' });
+  };
+}
+function play(p, id, color) { sel = null; const c = LC.CARDS[id]; doAct(p, c.c === 4 ? { t: 'play', id, color } : { t: 'play', id }); }
+function showCover() {
+  const d = LC.decision(st); if (!d || d.k === 'next') return;
+  const P = st.players[d.p]; viewer = null; renderHand(); renderActs();
+  document.querySelectorAll('.cover').forEach((c) => c.remove());
+  const c = document.createElement('div'); c.className = 'cover'; c.style.setProperty('--pc', P.color);
+  const top = st.discard[st.discard.length - 1];
+  c.innerHTML = `<div class="big">${esc(P.name[0].toUpperCase())}</div><h2>Pass to ${esc(P.name)}</h2><p>${st.pending ? `${st.pending} cards are coming your way unless you stack.` : `On the pile: ${esc(LC.cardName(top))}${LC.CARDS[top].c === 4 ? ` (${CNAME[st.cur.color]})` : ''}.`} Keep your hand to yourself.</p><button class="btn pri" id="reveal">I'm ${esc(P.name)}, show my hand</button>`;
+  document.body.appendChild(c);
+  $('#reveal').onclick = () => { ac(); c.remove(); viewer = d.p; render(); };
+}
+async function doAct(p, a) {
+  if (busy) return;
+  const before = st.players.map((P) => P.hand.length), r = LC.act(st, p, a);
+  if (!r.ok) { toast(r.err); return; }
+  save();
+  const last = st.log[st.log.length - 1]; lastMsg = last ? last.t : '';
+  const P = st.players[p];
+  if (a.t === 'play') { sfx('play'); const k = LC.CARDS[a.id].k; if (k === 'D' || k === 'F') setTimeout(() => sfx('hit'), 120); if (P.hand.length === 1) { setTimeout(() => sfx('last'), 200); toast(`${P.name}: Last card!`, 1400); } }
+  else if (a.t === 'draw') sfx('draw');
+  if (multi() && !P.bot && st.turn !== p) viewer = null;
+  if (st.phase === 'roundOver' || st.phase === 'over') {
+    busy = true; render(); sfx('win'); if (speed()) await wait(900 * speed()); busy = false;
+    if (st.over) return showOver();
+    return openRound();
+  }
+  render();
+  afterStep();
+}
+function afterStep() {
+  clearTimeout(botTimer);
+  if (screen !== 'game' || st.over) return;
+  const d = LC.decision(st); if (!d) return;
+  if (d.k === 'next') { if (!humans().length) botTimer = setTimeout(nextRound, 2500 * speed() + 300); else if (!layerKind) openRound(); return; }
+  const P = st.players[d.p];
+  if (!P.bot) { if (multi() && viewer !== d.p) showCover(); return; }
+  botTimer = setTimeout(() => {
+    if (busy || layerKind) { afterStep(); return; }
+    const d2 = LC.decision(st); if (!d2 || d2.k === 'next' || !st.players[d2.p].bot) return;
+    doAct(d2.p, LC.decide(st, d2.p));
+  }, prefs.speed === 'instant' ? 20 : (650 + Math.random() * 400) * speed() + 60);
+}
+function nextRound() { closeLayer(true); const r = LC.act(st, null, { t: 'next' }); if (!r.ok) return; viewer = null; lastMsg = st.log[st.log.length - 1].t; save(); render(); afterStep(); }
+function openRound() {
+  const R = st.result, W = st.players[R.winner];
+  const rows = st.players.map((P, i) => ({ P, i, pts: R.hands[i].reduce((s, id) => s + LC.points(id), 0) })).sort((a, b) => a.pts - b.pts);
+  openLayer('round', `<div class="modal"><h3>${esc(W.name)} goes out!</h3><p>${st.opts.target ? `Scores ${R.gained} points from everyone's leftover cards.` : 'Round over.'}</p>
+    <div class="rank" style="margin:0">${rows.map((r) => `<div class="r ${r.i === R.winner ? 'w' : ''}"><span style="width:12px;height:12px;border-radius:50%;background:${r.P.color};flex:none"></span><span class="nm">${esc(r.P.name)}<div class="mini">${R.hands[r.i].map((id) => cardHTML(id)).join('')}</div></span><b>${st.opts.target ? r.P.score : r.pts}</b></div>`).join('')}</div>
+    <p class="dim" style="font-size:12.5px;margin-top:10px">${st.opts.target ? `Totals shown. First to ${st.opts.target} wins.` : 'Card points left in hand.'} Numbers count face value, action cards 20, wilds 50.</p>
+    <button class="btn pri" style="width:100%;flex:none" data-x>Next round</button></div>`, (e) => { if (e.target.closest('[data-x]')) nextRound(); }, true);
+}
+function openLayer(kind, html, onclick, sticky) { layerKind = kind; layer.className = 'on'; layer.innerHTML = `<div class="scrim"></div>${html}`; layer.onclick = (e) => { if (e.target.classList.contains('scrim')) { if (!sticky) closeLayer(); return; } onclick && onclick(e); }; }
+function closeLayer(silent) { layerKind = null; layer.className = ''; layer.innerHTML = ''; if (screen === 'game' && !silent) afterStep(); }
+function confirmBox(title, text, yes, fn) { openLayer('confirm', `<div class="modal"><h3>${esc(title)}</h3><p>${text}</p><div class="row"><button class="btn" data-c="no">Cancel</button><button class="btn pri" data-c="yes">${esc(yes)}</button></div></div>`, (e) => { const b = e.target.closest('[data-c]'); if (!b) return; closeLayer(); if (b.dataset.c === 'yes') fn(); }); }
+function openMenu() {
+  openLayer('menu', `<div class="modal menu"><h3>Menu</h3><button class="btn" data-m="resume">▶ Resume</button><button class="btn" data-m="help">❔ How to play</button>
+    <button class="btn" data-m="sound">${prefs.sound ? '🔊 Sound on' : '🔇 Sound off'}</button><button class="btn" data-m="speed">🤖 Bot speed: ${prefs.speed === 'normal' ? 'Normal' : prefs.speed === 'fast' ? 'Fast' : 'Instant'}</button>
+    <button class="btn" data-m="quit">🏠 Exit to title (saved)</button></div>`, (e) => {
+    const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
+    if (m === 'resume') return closeLayer(); if (m === 'help') return openHelp();
+    if (m === 'sound') { prefs.sound = !prefs.sound; store(PREFS, prefs); closeLayer(); return openMenu(); }
+    if (m === 'speed') { prefs.speed = { normal: 'fast', fast: 'instant', instant: 'normal' }[prefs.speed]; store(PREFS, prefs); closeLayer(); return openMenu(); }
+    if (m === 'quit') { save(); renderTitle(); }
+  });
+}
+function openHistory() {
+  const rows = st.log.slice().reverse().filter((l) => !(multi() && /draws a card/.test(l.t) && false)).map((l) => `<div><span class="dot" style="background:${l.p >= 0 ? st.players[l.p].color : '#7b73a3'}"></span><span>${esc(l.t)}</span></div>`).join('');
+  openLayer('hist', `<div class="modal"><h3>History</h3><div class="hist">${rows}</div><button class="btn" style="width:100%;margin-top:10px;flex:none" data-x>Close</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
+}
+function openHelp() {
+  openLayer('help', `<div class="modal help"><h3>How to play</h3>
+  <p>On your turn, play one card that matches the top of the pile by <b>color</b> or by <b>number/symbol</b>, or play a <b>wild</b>. Tap a card to pick it, then tap it again (or press Play).</p>
+  <p>Can't or don't want to play? <b>Draw</b> one card. If it fits, you may play it right away; otherwise your turn ends.</p>
+  <p><b>⊘ Skip</b> skips the next player. <b>⇄ Reverse</b> flips the direction (with two players it acts as a Skip). <b>+2</b>: the next player draws two and loses their turn. <b>★ Wild</b>: choose the color. <b>+4</b>: choose the color, and the next player draws four and loses their turn. You may only play a +4 when you have no card of the current color.</p>
+  <p>First to empty their hand wins the round and scores the cards left in everyone else's hands: numbers at face value, action cards 20, wilds 50.</p>
+  <button class="btn" style="width:100%;flex:none" data-x>Got it</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
+}
+function showOver() {
+  screen = 'over'; clearTimeout(botTimer); closeLayer(true); document.querySelectorAll('.cover').forEach((c) => c.remove());
+  const W = st.players[st.over.winner], rows = st.players.slice().sort((a, b) => b.score - a.score);
+  sfx('win');
+  app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a></div><div class="scroll" style="padding:10px 16px;text-align:center">
+    <div style="font-size:60px">🏆</div><h1 style="margin:4px 0;font-size:34px">${esc(W.name)} wins!</h1><div class="muted">${st.opts.target ? `First to ${st.opts.target} · ${st.round} rounds` : 'One-round game'}</div>
+    <div class="rank">${rows.map((P, k) => `<div class="r ${P.id === W.id ? 'w' : ''}"><span class="pl">${k + 1}</span><span style="width:14px;height:14px;border-radius:50%;background:${P.color};flex:none"></span><span class="nm">${esc(P.name)}${P.bot ? ' 🤖' : ''}</span>${st.opts.target ? `<b>${P.score}</b>` : ''}</div>`).join('')}</div>
+  </div><div class="foot"><button class="btn pri" id="again" style="flex:none">Play again</button><button class="btn" id="toTitle" style="flex:none">Change players or rules</button></div>`;
+  $('#again').onclick = () => { localStorage.removeItem(SAVE); startGame(); };
+  $('#toTitle').onclick = () => { localStorage.removeItem(SAVE); renderTitle(); };
+}
+renderTitle();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));
+</script>
+</body>
+</html>

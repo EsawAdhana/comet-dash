@@ -8,6 +8,12 @@ Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in 
 
 Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`.
 
+## Last Card
+
+Uno-style shedding card game for 2–6 players with the standard 108-card deck: Skip, Reverse, Draw Two, Wild, Wild Draw Four. Private pass-and-play hands, bots, scoring to 200/500 or a single round, optional stacking and "+4 any time" house rules.
+
+**Play:** https://esawadhana.github.io/comet-dash/lastcard/
+
 ## Four in a Row
 
 Drop discs, line up four. Two players on one screen, or a bot at easy, medium or hard (hard runs an alpha-beta search). Score tally, undo, and the starting player alternates each game.
