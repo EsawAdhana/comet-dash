@@ -1337,7 +1337,7 @@ const HANDOFF = new Set(['e', 'X', 'O', 'Y', 'N']);
 class Net {
   constructor(o) {
     Object.assign(this, { log: [], acks: {}, heard: {}, sentUpTo: 0, rq: [], ackQ: null, ackedLen: -1, busyUntil: 0, sending: false, reqAt: -1e9, maxSeen: 0,
-      waitingOn: -1, repeatAt: 0, repeats: 0, quietUntil: 0, level: 0, minLevel: 0, maxLevel: 4, okStreak: 0, lastBarrier: 0, activityAt: 0, beaconAt: 0,
+      waitingOn: -1, repeatAt: 0, repeats: 0, quietUntil: 0, level: 0, minLevel: 0, maxLevel: 5, okStreak: 0, lastBarrier: 0, activityAt: 0, beaconAt: 0,
       onEntries: null, onLobby: null, onDesync: null, getState: null, stats: { tx: 0, rx: 0, bad: 0, repeats: 0 } }, o);
     this.peers = (this.humanSeats || []).filter((x) => x !== this.seat);
     this.activityAt = this.clock.now();
@@ -1490,6 +1490,157 @@ const NetLib = { A, applyAction, decider, stateHash, replay, parse, mk, Net, Lob
 if (typeof module !== 'undefined') module.exports = NetLib; else window.NetLib = NetLib;
 })();
 
+// ===== Hush: a quiet near-ultrasonic modem (≈18.9–19.9 kHz) for short messages =====
+// 16-FSK, one tone per 20 ms symbol with smooth fades (no clicks), Reed–Solomon error correction,
+// a 4-symbol lock-on pattern, and a sliding-window detector. Works on a 48 kHz stream.
+(function () {
+const FS = 48000, N = 768, G = 96, S = N + 2 * G; // analysis window, fade length, symbol length (20 ms)
+const K0 = 302; // tone k has frequency (K0 + k) * FS / N  -> 18875 .. 19812.5 Hz (62.5 Hz spacing)
+const NT = 16, HOP = 96, PRE = [3, 12, 3, 12];
+const freq = (k) => (K0 + k) * FS / N;
+
+// ---------- Reed–Solomon over GF(256) ----------
+const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+{ let x = 1; for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; } for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255]; }
+const gmul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
+const gdiv = (a, b) => (a ? EXP[(LOG[a] + 255 - LOG[b]) % 255] : 0);
+const gpow = (a, n) => EXP[(LOG[a] * n) % 255];
+const ginv = (a) => EXP[255 - LOG[a]];
+function polyMul(p, q) { const r = new Array(p.length + q.length - 1).fill(0); for (let j = 0; j < q.length; j++) for (let i = 0; i < p.length; i++) r[i + j] ^= gmul(p[i], q[j]); return r; }
+function polyEval(p, x) { let y = p[0]; for (let i = 1; i < p.length; i++) y = gmul(y, x) ^ p[i]; return y; }
+const genCache = {};
+function generator(nsym) { if (genCache[nsym]) return genCache[nsym]; let g = [1]; for (let i = 0; i < nsym; i++) g = polyMul(g, [1, gpow(2, i)]); return (genCache[nsym] = g); }
+function rsEncode(msg, nsym) {
+  const gen = generator(nsym), out = msg.concat(new Array(nsym).fill(0));
+  for (let i = 0; i < msg.length; i++) { const c = out[i]; if (c) for (let j = 1; j < gen.length; j++) out[i + j] ^= gmul(gen[j], c); }
+  return msg.concat(out.slice(msg.length));
+}
+function polyAdd(p, q) { const n = Math.max(p.length, q.length), r = new Array(n).fill(0); for (let i = 0; i < p.length; i++) r[i + n - p.length] = p[i]; for (let i = 0; i < q.length; i++) r[i + n - q.length] ^= q[i]; return r; }
+const gpowS = (a, n) => EXP[((LOG[a] * n) % 255 + 255) % 255];
+function rsDecode(cw, nsym) {
+  const synd = []; let bad = false;
+  for (let i = 0; i < nsym; i++) { const s = polyEval(cw, gpow(2, i)); synd.push(s); if (s) bad = true; }
+  if (!bad) return cw.slice(0, cw.length - nsym);
+  let errLoc = [1], oldLoc = [1];
+  for (let i = 0; i < nsym; i++) {
+    let delta = synd[i];
+    for (let j = 1; j < errLoc.length; j++) delta ^= gmul(errLoc[errLoc.length - 1 - j], synd[i - j]);
+    oldLoc = oldLoc.concat([0]);
+    if (delta) {
+      if (oldLoc.length > errLoc.length) { const nl = oldLoc.map((x) => gmul(x, delta)); oldLoc = errLoc.map((x) => gmul(x, ginv(delta))); errLoc = nl; }
+      errLoc = polyAdd(errLoc, oldLoc.map((x) => gmul(x, delta)));
+    }
+  }
+  while (errLoc.length && errLoc[0] === 0) errLoc.shift();
+  const nerr = errLoc.length - 1, n = cw.length;
+  if (nerr * 2 > nsym) return null;
+  const rev = errLoc.slice().reverse(), pos = [];
+  for (let i = 0; i < n; i++) if (polyEval(rev, gpow(2, i)) === 0) pos.push(n - 1 - i);
+  if (pos.length !== nerr) return null;
+  const coef = pos.map((p) => n - 1 - p);
+  let eloc = [1]; for (const c of coef) eloc = polyMul(eloc, polyAdd([1], [gpow(2, c), 0]));
+  const prod = polyMul(synd.slice().reverse().concat([0]), eloc);
+  const evalP = prod.slice(Math.max(0, prod.length - eloc.length)); // error evaluator: remainder mod x^(errors+1)
+  const X = coef.map((c) => gpowS(2, c));
+  const out = cw.slice();
+  X.forEach((Xi, i) => {
+    const Xinv = ginv(Xi);
+    let den = 1; X.forEach((Xj, j) => { if (j !== i) den = gmul(den, 1 ^ gmul(Xinv, Xj)); });
+    const y = gmul(Xi, polyEval(evalP, Xinv));
+    out[pos[i]] ^= gdiv(y, den);
+  });
+  for (let i = 0; i < nsym; i++) if (polyEval(out, gpow(2, i))) return null;
+  return out.slice(0, n - nsym);
+}
+const paritySize = (len) => Math.max(8, Math.ceil(len * 0.4));
+
+// ---------- modulator ----------
+function encode(text, volume = 1) {
+  const bytes = [...new TextEncoder().encode(text)];
+  if (bytes.length > 200) throw new Error('message too long');
+  const nsym = paritySize(bytes.length), cw = rsEncode(bytes, nsym);
+  const hdr = rsEncode([bytes.length], 4); // length byte protected on its own
+  const syms = PRE.slice();
+  for (const b of hdr.concat(cw)) syms.push(b >> 4, b & 15);
+  const lead = 480, out = new Float32Array(lead * 2 + syms.length * S);
+  let phase = 0;
+  syms.forEach((k, si) => {
+    const w = 2 * Math.PI * freq(k) / FS, base = lead + si * S;
+    for (let i = 0; i < S; i++) {
+      const env = i < G ? 0.5 - 0.5 * Math.cos(Math.PI * i / G) : i >= S - G ? 0.5 - 0.5 * Math.cos(Math.PI * (S - i) / G) : 1;
+      out[base + i] = Math.sin(phase) * env * 0.9 * volume; phase += w;
+    }
+  });
+  return out;
+}
+
+// ---------- detector / demodulator ----------
+// Goertzel energies for all tones over one window, precomputed coefficients
+const COEF = Array.from({ length: NT }, (_, k) => 2 * Math.cos(2 * Math.PI * (K0 + k) / N));
+const WIN = Float32Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)));
+function energies(buf, start, out) {
+  let tot = 0;
+  for (let k = 0; k < NT; k++) {
+    const c = COEF[k]; let s1 = 0, s2 = 0;
+    for (let i = 0; i < N; i++) { const s0 = buf[start + i] * WIN[i] + c * s1 - s2; s2 = s1; s1 = s0; }
+    const e = s1 * s1 + s2 * s2 - c * s1 * s2; out[k] = e; tot += e;
+  }
+  return tot;
+}
+class Decoder {
+  constructor(onMessage) { this.on = onMessage; this.buf = new Float32Array(0); this.base = 0; this.hist = []; this.busyUntil = 0; this.e = new Float64Array(NT); }
+  push(chunk) {
+    const nb = new Float32Array(this.buf.length + chunk.length); nb.set(this.buf); nb.set(chunk, this.buf.length); this.buf = nb;
+    if (this.pos === undefined) this.pos = 0;
+    while (this.pos + N <= this.buf.length) { this.step(this.pos); this.pos += HOP; }
+    // keep enough history for a whole frame (~ 4.5 s)
+    const keep = S * 220;
+    if (this.buf.length > keep + 4 * S) { const cut = this.buf.length - keep; this.buf = this.buf.slice(cut); this.base += cut; this.pos -= cut; if (this.frame) this.frame.at -= cut; this.hist = this.hist.filter((h) => (h.p -= cut) >= 0); }
+    if (this.frame) this.tryFrame();
+  }
+  step(p) {
+    if (this.frame) return;
+    const tot = energies(this.buf, p, this.e);
+    let best = 0; for (let k = 1; k < NT; k++) if (this.e[k] > this.e[best]) best = k;
+    const ratio = tot > 0 ? this.e[best] / tot : 0;
+    this.hist.push({ p, k: best, r: ratio, e: this.e[best] });
+    if (this.hist.length > 80) this.hist.shift();
+    // look for the lock-on pattern ending at this window: PRE[i] at p - (3-i)*S (within a hop)
+    if (ratio < 0.55) return;
+    const at = (q) => this.hist.find((h) => Math.abs(h.p - q) < HOP / 2 + 1);
+    for (let i = 0; i < PRE.length; i++) { const h = at(p - (PRE.length - 1 - i) * S); if (!h || h.k !== PRE[i] || h.r < 0.5) return; }
+    // refine timing: the window that best captures the last pattern symbol
+    let bestOff = 0, bestE = -1;
+    for (let d = -HOP; d <= HOP; d += 16) { if (p + d < 0 || p + d + N > this.buf.length) continue; energies(this.buf, p + d, this.e); const v = this.e[PRE[PRE.length - 1]]; if (v > bestE) { bestE = v; bestOff = d; } }
+    this.frame = { at: p + bestOff + S, syms: [] }; // window start of the first data symbol
+    this.hist = [];
+  }
+  symbol(start) { energies(this.buf, start, this.e); let b = 0; for (let k = 1; k < NT; k++) if (this.e[k] > this.e[b]) b = k; return b; }
+  tryFrame() {
+    const f = this.frame;
+    const avail = () => Math.floor((this.buf.length - f.at - N) / S) + 1;
+    const read = (n) => { while (f.syms.length < n && f.syms.length < avail()) f.syms.push(this.symbol(f.at + f.syms.length * S)); return f.syms.length >= n; };
+    if (!read(10)) return;
+    if (f.len === undefined) {
+      const hb = []; for (let i = 0; i < 5; i++) hb.push((f.syms[2 * i] << 4) | f.syms[2 * i + 1]);
+      const h = rsDecode(hb, 4);
+      if (!h || h[0] < 1 || h[0] > 200) { this.abort(); return; }
+      f.len = h[0]; f.total = 10 + 2 * (f.len + paritySize(f.len));
+    }
+    if (!read(f.total)) return;
+    const cw = []; for (let i = 10; i < f.total; i += 2) cw.push((f.syms[i] << 4) | f.syms[i + 1]);
+    const data = rsDecode(cw, paritySize(f.len));
+    const end = f.at + f.total * S;
+    this.frame = null; this.pos = Math.max(this.pos, end - N);
+    if (!data) return;
+    try { this.on(new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(data))); } catch (e) {}
+  }
+  abort() { const f = this.frame; this.frame = null; this.pos = Math.max(this.pos, f.at); }
+}
+const Hush = { encode, Decoder, FS, band: [freq(0), freq(NT - 1)], durationFor: (len) => (480 * 2 + (PRE.length + 10 + 2 * (len + paritySize(len))) * S) / FS, _rs: { rsEncode, rsDecode } };
+if (typeof module !== 'undefined') module.exports = Hush; else window.Hush = Hush;
+})();
+
 </script>
 <script>
 {
@@ -1503,7 +1654,7 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
 const SAVE = 'hexlands-save-v1', CFG = 'hexlands-cfg-v1';
-const VERSION = 'v12';
+const VERSION = 'v13';
 const COLORS = ['#e2493c', '#3b74e0', '#f2a23a', '#efe8d8'];
 const CNAMES = ['Red', 'Blue', 'Amber', 'Ivory'];
 const RNAME = ['Lumber', 'Brick', 'Wool', 'Grain', 'Ore'];
@@ -2210,7 +2361,6 @@ function titleScreen() {
   document.body.appendChild(el);
   const draw = () => {
     $('tw').innerHTML = `
-      <a href="../games/" style="position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:12px;color:#9fb6cc;font-weight:600;font-size:14px;text-decoration:none;padding:8px 6px;z-index:2">‹ All games</a>
       <div class="logo"><svg class="mk" viewBox="-30 -30 60 60">${[[0, 0, 3], [17, 0, 4], [8.5, 14.7, 2], [-8.5, 14.7, 1], [-17, 0, 3], [-8.5, -14.7, 0], [8.5, -14.7, 0]].map(([x, y, k]) => `<polygon points="${hexPts(x, y, 9.4)}" fill="${TER[k].a}" stroke="#f3e6c2" stroke-width="1.4"/>`).join('')}</svg>
         <h1>Hexlands</h1><p>Settle. Trade. Build. Anywhere.</p></div>
       <div id="upd"></div>
@@ -2302,6 +2452,7 @@ const Link = {
       const p = this.gg.getDefaultParameters();
       p.sampleRateInp = 48000; p.sampleRateOut = 48000; // ggwave is only reliable at 48 kHz; other rates are converted
       this.carry = new Float32Array(0); this.pos = 0; this.prevSample = 0;
+      this.hush = new Hush.Decoder((text) => this.got(text));
       if (this.rx === null) { this.rx = this.gg.init(p); this.tx = this.gg.init(p); }
       step = 'connect';
       const src = this.ctx.createMediaStreamSource(this.stream);
@@ -2313,11 +2464,13 @@ const Link = {
         this.level = Math.min(1, Math.sqrt(sq / (d.length / 8)) * 6);
         if (performance.now() < this.muteUntil) { this.carry = new Float32Array(0); return; }
         try {
-          const up = this.to48(d), buf = new Float32Array(this.carry.length + up.length); buf.set(this.carry); buf.set(up, this.carry.length);
+          const up = this.to48(d);
+          if (this.hush) this.hush.push(up);
+          const buf = new Float32Array(this.carry.length + up.length); buf.set(this.carry); buf.set(up, this.carry.length);
           let j = 0;
           for (; j + 1024 <= buf.length; j += 1024) {
             const r = this.gg.decode(this.rx, new Int8Array(buf.slice(j, j + 1024).buffer));
-            if (r && r.length) { const text = new TextDecoder().decode(r); this.heardAt = performance.now(); this.heardN = (this.heardN || 0) + 1; const k = text[0]; this.kinds = this.kinds || {}; this.kinds[k] = (this.kinds[k] || 0) + 1; this.onMsg && this.onMsg(text); }
+            if (r && r.length) this.got(new TextDecoder().decode(r));
           }
           this.carry = buf.slice(j);
         } catch (err) {}
@@ -2331,6 +2484,7 @@ const Link = {
       throw Object.assign(new Error(why), { step });
     }
   },
+  got(text) { this.heardAt = performance.now(); this.heardN = (this.heardN || 0) + 1; const k = text[0]; this.kinds = this.kinds || {}; this.kinds[k] = (this.kinds[k] || 0) + 1; this.onMsg && this.onMsg(text); },
   to48(d) {
     const sr = this.ctx.sampleRate; if (sr === 48000) return new Float32Array(d);
     // streaming linear resampler; keeps the last sample so chunk joins are seamless
@@ -2345,14 +2499,18 @@ const Link = {
     try { this.stream && this.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
     this.proc = null; this.stream = null; this.listening = false;
   },
-  // level ladder: 0 = full-strength near-ultrasonic (practically unnoticeable), 1-4 = audible from a whisper to loud
-  LADDER: [['ultra', 100], ['audible', 12], ['audible', 28], ['audible', 55], ['audible', 100]],
+  // level ladder: 0 = 19 kHz "hush" (above what even young ears notice), 1 = 15 kHz (a faint hiss to young ears), 2-5 = audible chirps from a whisper to loud
+  LADDER: [['hush', 100], ['ultra', 100], ['audible', 12], ['audible', 28], ['audible', 55], ['audible', 100]],
   send(text, level) {
     this.sentN = (this.sentN || 0) + 1;
-    let proto = this.protoId(), vol = 70;
-    if (level !== undefined) { const L = this.LADDER[Math.max(0, Math.min(4, level))], P = this.gg.ProtocolId; proto = L[0] === 'ultra' ? P.GGWAVE_PROTOCOL_ULTRASOUND_FASTEST : P.GGWAVE_PROTOCOL_AUDIBLE_FASTEST; vol = L[1]; this.lastLevel = level; }
-    const wav = this.gg.encode(this.tx, text, proto, vol);
-    const f = new Float32Array(wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength));
+    let kind = this.proto, vol = 70;
+    if (level !== undefined) { const L = this.LADDER[Math.max(0, Math.min(this.LADDER.length - 1, level))]; kind = L[0]; vol = L[1]; this.lastLevel = level; }
+    let f;
+    if (kind === 'hush') f = Hush.encode(text, vol / 100);
+    else {
+      const P = this.gg.ProtocolId, wav = this.gg.encode(this.tx, text, kind === 'ultra' ? P.GGWAVE_PROTOCOL_ULTRASOUND_FASTEST : P.GGWAVE_PROTOCOL_AUDIBLE_FASTEST, vol);
+      f = new Float32Array(wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength));
+    }
     const buf = this.ctx.createBuffer(1, f.length, 48000); buf.copyToChannel(f, 0);
     const node = this.ctx.createBufferSource(); node.buffer = buf; node.connect(this.ctx.destination);
     const ms = f.length / 48000 * 1000;
@@ -2373,7 +2531,7 @@ function linkTest() {
     <p>Checks whether phones can pass game moves by sound. Open this on <b>two phones</b>, tap <b>Start listening</b> on both, hold them about an arm's length apart with volume up and the silent switch off, then run the test on one.</p>
     <div class="card"><div class="st"><span class="dot" id="ltdot"></span><span id="ltst">Microphone off</span><span style="margin-left:auto;color:var(--ink3);font-size:12px">This phone: ${id}</span></div><div class="meter"><i id="ltm"></i></div><p class="fine" id="diag" style="margin-top:6px"></p>
       <div class="btns"><button class="btn cta" id="ltgo">Start listening</button></div></div>
-    <div class="card"><h3 style="margin:0 0 8px;font-size:12px;color:var(--ink3);font-weight:800">SOUND</h3><div class="seg" id="ltp"><button data-p="audible" class="on">Audible chirps</button><button data-p="ultra">Near-ultrasonic</button></div>
+    <div class="card"><h3 style="margin:0 0 8px;font-size:12px;color:var(--ink3);font-weight:800">SOUND</h3><div class="seg" id="ltp"><button data-p="audible" class="on">Audible</button><button data-p="ultra">15 kHz</button><button data-p="hush">19 kHz</button></div>
       <div class="btns"><button class="btn" id="lthi" disabled>Send hello</button><button class="btn" id="ltrun" disabled>Run 10-ping test</button></div></div>
     <div class="card" id="ltres" style="display:none;text-align:center"><div class="big" id="ltscore"></div><p id="ltsum"></p></div>
     <div class="card"><h3 style="margin:0 0 8px;font-size:12px;color:var(--ink3);font-weight:800">ACTIVITY</h3><ol id="ltlog"><li>Nothing yet.</li></ol></div>
@@ -2445,9 +2603,9 @@ function linkTest() {
 // =============== SOUND GAME: LOBBY ===============
 const netClock = { now: () => performance.now(), later: (fn, ms) => setTimeout(fn, ms) };
 const transport = { send: (txt, level) => Link.send(txt, level), get heardAt() { return Link.heardAt || -1e9; } };
-const SOUND_MODES = { auto: [0, 4], ultra: [0, 0], audible: [1, 4] };
+const SOUND_MODES = { auto: [0, 5], ultra: [0, 1], audible: [2, 5] };
 const soundMode = () => (store.get(CFG) || {}).sgMode || 'auto';
-function lobbyLevel(k) { const [lo, hi] = SOUND_MODES[soundMode()]; return Math.max(lo, Math.min(hi, [0, 0, 2, 0, 3, 0, 4][k % 7])); }
+function lobbyLevel(k) { const [lo, hi] = SOUND_MODES[soundMode()]; return Math.max(lo, Math.min(hi, [0, 0, 1, 0, 0, 3, 0, 0, 5][k % 9])); }
 function micError(e) { return `<b>Couldn't start sound</b> at step “${esc(e && e.step || '?')}”: ${esc(e && (e.message || e.name) || e)}`; }
 function lobbyShell(title, body) {
   const old = $('lt'); if (old) old.remove();
@@ -2710,7 +2868,7 @@ function linkSheet() {
   const mode = soundMode();
   sheet(`<div class="shd"><h2 class="grow">Sound link</h2><button class="pill" id="lkx">Close</button></div>
     <div style="margin-top:10px">${rows}</div>
-    <h3>SOUND</h3><div class="seg"><button data-sm="auto" class="${mode === 'auto' ? 'on' : ''}">Auto</button><button data-sm="ultra" class="${mode === 'ultra' ? 'on' : ''}">Ultrasonic only</button><button data-sm="audible" class="${mode === 'audible' ? 'on' : ''}">Audible only</button></div>
+    <h3>SOUND</h3><div class="seg"><button data-sm="auto" class="${mode === 'auto' ? 'on' : ''}">Auto</button><button data-sm="ultra" class="${mode === 'ultra' ? 'on' : ''}">Inaudible only</button><button data-sm="audible" class="${mode === 'audible' ? 'on' : ''}">Audible only</button></div>
     <p class="sub" style="margin-top:8px">Auto uses near-silent ultrasonic and only gets audible — as quietly as works — when messages aren't getting through. This phone right now: <b>${lvlName}</b>.</p>
     <p class="sub">Chirps sent ${net.stats.tx} · heard ${net.stats.rx} · re-sent ${net.stats.repeats}${net.stats.bad ? ` · garbled ${net.stats.bad}` : ''} · ${VERSION}</p>
     <div class="btns col"><button class="btn" id="lkRe">Re-send my last moves now</button><button class="btn" id="lkSync">Rebuild game from move history</button></div>
