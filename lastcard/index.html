@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Last Card">
+<meta name="apple-mobile-web-app-title" content="Uno Dupe">
 <meta name="theme-color" content="#14112b">
-<title>Last Card</title>
+<title>Uno Dupe</title>
 <meta name="description" content="Match colors and numbers, skip, reverse and wild your way to an empty hand. 2-6 players on one phone. Works offline.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -218,7 +218,7 @@ function act(st, p, a) {
     if (c.c === 4 && !(a.color >= 0 && a.color < 4)) return err('Pick a color for the wild.');
     P.hand.splice(P.hand.indexOf(id), 1); st.discard.push(id); st.drawn = null; st.phase = 'play';
     st.cur = { color: c.c === 4 ? +a.color : c.c, k: c.k };
-    log(st, `${P.name} plays ${cardName(id)}${c.c === 4 ? ` and picks ${COLORS[a.color]}` : ''}.${P.hand.length === 1 ? ' Last card!' : ''}`, p);
+    log(st, `${P.name} plays ${cardName(id)}${c.c === 4 ? ` and picks ${COLORS[a.color]}` : ''}.${P.hand.length === 1 ? ' Uno!' : ''}`, p);
     let skip = 0;
     if (c.k === 'S') skip = 1;
     else if (c.k === 'R') { st.dir *= -1; if (st.players.length === 2) skip = 1; }
@@ -325,7 +325,7 @@ async function wake() { try { if (screen === 'game' && 'wakeLock' in navigator &
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
 function sym(k) { return { S: '⊘', R: '⇄', D: '+2', W: '★', F: '+4' }[k] || k; }
 function cardHTML(id, cls, style) {
-  if (id === 'back') return `<div class="cd back ${cls || ''}" style="${style || ''}"><div class="mid">LAST CARD</div></div>`;
+  if (id === 'back') return `<div class="cd back ${cls || ''}" style="${style || ''}"><div class="mid">UNO</div></div>`;
   const c = LC.CARDS[id], s = sym(c.k);
   return `<div class="cd ${c.c === 4 ? 'wild' : 'c' + c.c} ${cls || ''}" data-id="${id}" style="${style || ''}"><span class="cn a">${s}</span><div class="mid">${s}</div><span class="cn b">${s}</span></div>`;
 }
@@ -340,7 +340,7 @@ function renderTitle() {
   const P = setup.players, O = setup.opts;
   const tog = (k, l, s) => `<div class="opt"><div class="lbl">${l}<small>${s}</small></div><div class="seg"><button class="${O[k] ? 'on' : ''}" data-o="${k}:1">On</button><button class="${O[k] ? '' : 'on'}" data-o="${k}:0">Off</button></div></div>`;
   app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" id="help">How to play</button></div>
-  <div class="scroll"><div class="hero"><img src="icon.png" alt=""><h1>Last Card</h1><p>Match it, skip it, reverse it, wild it. First to empty their hand wins.</p></div>
+  <div class="scroll"><div class="hero"><img src="icon.png" alt=""><h1>Uno Dupe</h1><p>Match it, skip it, reverse it, wild it. First to empty their hand wins.</p></div>
     ${canCont ? `<div class="cont"><div class="t"><b>Game in progress</b><span>Round ${saved.round} · ${saved.players.map((p) => `${esc(p.name)} ${p.score}`).join(' · ')}</span></div><button class="btn pri sm" id="contBtn" style="flex:none">Continue</button></div>` : ''}
     <div class="sec"><h2>Players <span class="dim" style="font-size:13px;font-weight:500">${P.length}/6</span></h2>
     ${P.map((p, i) => `<div class="prow"><button class="sw" style="background:${p.color}" data-color="${i}" aria-label="Change color">${esc((p.name || '?')[0].toUpperCase())}</button>
@@ -399,7 +399,7 @@ function render() {
 function renderOpps() {
   const el = $('#opps'), n = st.players.length;
   el.style.gridTemplateColumns = n <= 4 ? '1fr 1fr' : '1fr 1fr 1fr';
-  el.innerHTML = st.players.map((P, i) => `<div class="pc ${st.turn === i && st.phase !== 'roundOver' ? 'turn' : ''}" style="--pc:${P.color}">${P.hand.length === 1 && st.phase !== 'roundOver' ? '<span class="last">LAST CARD</span>' : ''}<span class="av">${esc(P.name[0].toUpperCase())}</span>
+  el.innerHTML = st.players.map((P, i) => `<div class="pc ${st.turn === i && st.phase !== 'roundOver' ? 'turn' : ''}" style="--pc:${P.color}">${P.hand.length === 1 && st.phase !== 'roundOver' ? '<span class="last">UNO!</span>' : ''}<span class="av">${esc(P.name[0].toUpperCase())}</span>
     <div class="t"><div class="nm">${esc(P.name)}${P.bot ? ' 🤖' : ''}</div><div class="ct"><b style="color:var(--ink)">${P.hand.length}</b> card${P.hand.length === 1 ? '' : 's'}${st.opts.target ? ` · ${P.score} pts` : ''}</div></div>
     ${n <= 4 ? `<div class="fan">${Array.from({ length: Math.min(P.hand.length, 4) }, () => cardHTML('back')).join('')}</div>` : ''}</div>`).join('');
 }
@@ -496,7 +496,7 @@ async function doAct(p, a) {
   save();
   const last = st.log[st.log.length - 1]; lastMsg = last ? last.t : '';
   const P = st.players[p];
-  if (a.t === 'play') { sfx('play'); const k = LC.CARDS[a.id].k; if (k === 'D' || k === 'F') setTimeout(() => sfx('hit'), 120); if (P.hand.length === 1) { setTimeout(() => sfx('last'), 200); toast(`${P.name}: Last card!`, 1400); } }
+  if (a.t === 'play') { sfx('play'); const k = LC.CARDS[a.id].k; if (k === 'D' || k === 'F') setTimeout(() => sfx('hit'), 120); if (P.hand.length === 1) { setTimeout(() => sfx('last'), 200); toast(`${P.name}: Uno!`, 1400); } }
   else if (a.t === 'draw') sfx('draw');
   if (multi() && !P.bot && st.turn !== p) viewer = null;
   if (st.phase === 'roundOver' || st.phase === 'over') {

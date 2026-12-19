@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Reversi">
+<meta name="apple-mobile-web-app-title" content="Othello Dupe">
 <meta name="theme-color" content="#0d2a1c">
-<title>Reversi</title>
+<title>Othello Dupe</title>
 <meta name="description" content="Reversi (Othello rules) on one phone: play a bot from easy to hard or a friend. Works offline.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -223,7 +223,7 @@ function renderTitle() {
   const saved = load(SAVE), canCont = saved && saved.v === 1 && !saved.over;
   const bot = setup.mode === 'bot';
   app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" id="help">How to play</button></div>
-  <div style="flex:1;overflow-y:auto"><div class="hero"><img src="icon.png" alt=""><h1>Reversi</h1><p>Trap discs, flip them, own the board.</p></div>
+  <div style="flex:1;overflow-y:auto"><div class="hero"><img src="icon.png" alt=""><h1>Othello Dupe</h1><p>Trap discs, flip them, own the board.</p></div>
   ${canCont ? (() => { const [x, o] = RV.count(saved.board); return `<div class="cont"><div class="t"><b>Game in progress</b><span>${esc(saved.players[1].name)} ${x} · ${esc(saved.players[2].name)} ${o}</span></div><button class="btn pri sm" id="contBtn" style="flex:none">Continue</button></div>`; })() : ''}
   <div class="sec">
     <div class="opt"><div>Opponent</div><div class="seg"><button class="${bot ? 'on' : ''}" data-mode="bot">Bot</button><button class="${bot ? '' : 'on'}" data-mode="pnp">Friend</button></div></div>

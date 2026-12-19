@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Hold'em">
+<meta name="apple-mobile-web-app-title" content="Poker">
 <meta name="theme-color" content="#06140e">
-<title>Hold'em</title>
+<title>Poker</title>
 <meta name="description" content="No-limit Texas Hold'em tournament for one phone: pass-and-play with friends or sharp bots. Works offline.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -631,7 +631,7 @@ function renderTitle() {
   const P = setup.players, O = setup.opts;
   app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" id="rk">Hand rankings</button></div>
   <div class="scroll">
-    <div class="hero"><img src="icon.png" alt=""><h1>Hold'em</h1><p>No-limit Texas Hold'em. Last stack standing wins.</p></div>
+    <div class="hero"><img src="icon.png" alt=""><h1>Poker</h1><p>No-limit Texas Hold'em. Last stack standing wins.</p></div>
     ${canCont ? `<div class="cont"><div class="t"><b>Tournament in progress</b><span>Hand ${saved.handNo + 1} · ${saved.players.filter((p) => !p.out).length} players left</span></div><button class="btn pri sm" id="contBtn" style="flex:none">Continue</button></div>` : ''}
     <div class="sec"><h2>Players <span class="dim" style="font-size:13px;font-weight:500">${P.length}/8</span></h2>
       ${P.map((p, i) => `<div class="prow"><button class="sw" style="background:${p.color}" data-color="${i}" aria-label="Change color">${esc((p.name || '?')[0].toUpperCase())}</button>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Comet dash</title>
+<title>Comet Dash</title>
 <meta name="claude:search" content="An arcade game where you drag a smiling comet through a starry night sky, dodging tumbling asteroids, rock walls and meteors. Grabbing golden stars and skimming past rocks fills a combo meter that multiplies your points, and a power-up drops every level. Long star streaks earn bonuses. Beating score milestones unlocks comet skins (such as a dumpling and a pixel comet) and worlds (a donut snack world, a deep sea, a synthwave grid and a sushi bar). After each run it shows a rank, summary statistics and three rotating missions, and a Copy score button for sharing. It has soft synth sound, short skippable death animations, a pause button and haptics. Similar to endless dodge-em-up and avoider games.">
 <style>@font-face{font-family:Fredoka;font-weight:500;font-display:swap;src:url(fonts/fredoka-500.woff2) format('woff2')}@font-face{font-family:Fredoka;font-weight:600;font-display:swap;src:url(fonts/fredoka-600.woff2) format('woff2')}@font-face{font-family:Fredoka;font-weight:700;font-display:swap;src:url(fonts/fredoka-700.woff2) format('woff2')}</style>
 <style>
@@ -145,7 +145,7 @@ body.prac #sc,body.prac #hb,body.prac #mid{visibility:hidden}
 <div id="hud" class="idle"><div id="left"><span id="sc">0</span><span id="hb"></span></div><div id="mid"><span id="combo"></span><i id="cm"><b id="cmf"></b></i><span id="stk"></span><span id="pw"></span></div><div id="rt"><button id="endb" style="display:none" aria-label="End run">End</button><button id="pz" aria-label="Pause">II</button><button id="mute" aria-label="Sound" aria-pressed="true">♪</button></div></div>
 <div id="ov" class="menu"><div id="box">
 <canvas id="hero" aria-hidden="true"></canvas>
-<h1 id="ttl">Comet dash</h1>
+<h1 id="ttl">Comet Dash</h1>
 <div id="big"></div>
 <p id="msg">Drag to fly. Dodge rocks, grab stars,<br>and keep your combo alive.</p>
 <div id="over"><p id="unl"></p><div id="rank"><span id="rk"></span><span id="rkn"></span></div><div id="rkb"><div id="rkf"></div></div><dl id="stats"></dl><p id="nx"></p></div>
@@ -364,7 +364,7 @@ const raceOn=()=>Object.values(peers).some(o=>(o.st==='play'||o.st==='count')&&o
 const stale=()=>Object.values(peers).filter(o=>o.v!==BUILD);
 function canStart(){return role()==='host'&&Object.keys(peers).length>0&&!raceOn()&&!stale().length}
 function toMenu(){prac=false;pracD=0;document.body.classList.remove('prac');state='menu';RACE=null;GR=Math.random;spec=false;specEnd=null;specBar();fx=null;endFn=null;p=null;rocks=[];stars=[];pups=[];hud(0);$('mb').classList.remove('on');
- showOv('menu','Comet dash','','Drag to fly. Dodge rocks, grab stars, and keep your combo alive.','Play','');const n=ALLU.find(u=>u.at>best);$('sub').textContent=(best?'Your best: '+best.toLocaleString()+(n?' · ':''):'')+(n?'Next unlock at '+n.at.toLocaleString():'');$('go').disabled=false}
+ showOv('menu','Comet Dash','','Drag to fly. Dodge rocks, grab stars, and keep your combo alive.','Play','');const n=ALLU.find(u=>u.at>best);$('sub').textContent=(best?'Your best: '+best.toLocaleString()+(n?' · ':''):'')+(n?'Next unlock at '+n.at.toLocaleString():'');$('go').disabled=false}
 function lib(){return new Promise((ok,no)=>{if(window.mqtt)return ok();const add=(u,f)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=f;document.head.append(sc)};add('mqtt.min.js',()=>add('https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js',no))})}
 async function joinRoom(code,make){roomC=code;peers={};bI=0;lastHost='';roomUrl='';let mine='';try{if(make)localStorage.setItem('cd-hostof',code);mine=localStorage.getItem('cd-hostof')}catch(e){}myJ=mine===code?0:Date.now();BROKERS=MQ1?[MQ1]:asiaCode(code)?SRV_A:SRV_W;$('room').classList.add('inroom');$('rcd').textContent=code;$('rout').textContent='';
  try{history.replaceState(null,'','?r='+code)}catch(e){}roomRender();rSt('Connecting…');
@@ -518,7 +518,7 @@ function die(r){if(prac){pracDie(r);return}state='dead';killer=WD.names[r.met?2:
   skLabel();
   mRender();MS.act=MS.act.filter(id=>!fin.includes(id));mFill();sv('cd-mis',MS);
   if(kNew){ue.textContent=(ue.textContent?ue.textContent+' ':'')+'Unlocked: Kitty comet!';ue.style.display='block'}
-  $('shout').style.display='none';$('shr').textContent='Copy score';shareTxt='I scored '+fmt(sc)+' in Comet dash ('+$('rk').textContent+', '+(t/60|0)+':'+String(t%60).padStart(2,'0')+', top combo x'+Math.max(1,stat.maxCombo)+'). Beat that.';
+  $('shout').style.display='none';$('shr').textContent='Copy score';shareTxt='I scored '+fmt(sc)+' in Comet Dash ('+$('rk').textContent+', '+(t/60|0)+':'+String(t%60).padStart(2,'0')+', top combo x'+Math.max(1,stat.maxCombo)+'). Beat that.';
   showStats([['Time survived',(t/60|0)+':'+String(t%60).padStart(2,'0')],['Longest streak',stat.maxStreak],['Stars collected',stat.stars],
    ['Close calls',stat.grazes],['Rocks dodged',stat.rocks],['Meteors dodged',stat.mets],['Power-ups used',stat.pups]]);
   if(nb)for(let i=0;i<3;i++)setTimeout(()=>{if(state!=='dead')return;burst(W*(.25+i*.25),H*.3,['#ffd23f','#ff4f8b','#4fe3ff'][i],18,5,4);tone(PENT[4+i],.2,'triangle',.1)},i*180);

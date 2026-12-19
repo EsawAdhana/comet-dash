@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Tycoon">
+<meta name="apple-mobile-web-app-title" content="Monopoly Dupe">
 <meta name="theme-color" content="#0e1b26">
-<title>Tycoon</title>
+<title>Monopoly Dupe</title>
 <meta name="description" content="Property trading board game for one phone: pass-and-play with friends or smart bots. Works offline.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -46,7 +46,7 @@ input{font:inherit;color:inherit;user-select:text;-webkit-user-select:text}
 .top{display:flex;align-items:center;justify-content:space-between;padding:8px 12px 4px;min-height:44px}
 .top a,.iconbtn{color:var(--ink2);text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:4px;min-height:40px;min-width:40px;justify-content:center;border-radius:12px}
 .hero{text-align:center;padding:6px 0 4px}
-.hero h1{margin:0;font-size:44px;font-weight:700;letter-spacing:.5px;background:linear-gradient(90deg,#fff,#c9f7e5 55%,#9fd4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero h1{margin:0;font-size:clamp(32px,11vw,44px);font-weight:700;letter-spacing:.5px;background:linear-gradient(90deg,#fff,#c9f7e5 55%,#9fd4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{margin:2px 0 0;color:var(--ink2)}
 .logo{width:84px;height:84px;margin:0 auto 2px;display:block}
 .sec{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:20px;padding:12px;margin:12px 14px 0}
@@ -1341,7 +1341,7 @@ function renderTitle() {
   app.innerHTML = `
   <div class="top"><a href="../games/" aria-label="All games">‹ Games</a><span></span><button class="iconbtn" id="rulesBtn">How to play</button></div>
   <div class="scroll">
-    <div class="hero">${LOGO}<h1>Tycoon</h1><p>Buy it. Build it. Bankrupt your friends.</p></div>
+    <div class="hero">${LOGO}<h1>Monopoly Dupe</h1><p>Buy it. Build it. Bankrupt your friends.</p></div>
     ${canCont ? `<div class="cont"><div class="t"><b>Game in progress</b><span>Round ${saved.round} · ${saved.players.filter((p) => !p.out).map((p) => esc(p.name)).join(', ')}</span></div><button class="btn pri sm" id="contBtn">Continue</button></div>` : ''}
     <div class="sec"><h2>Players <span class="dim" style="font-size:13px;font-weight:500">${P.length}/6 · pass the phone</span></h2>
       ${P.map((p, i) => `<div class="prow">

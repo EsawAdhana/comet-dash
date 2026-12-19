@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Game Night">
 <meta name="theme-color" content="#120d2a">
 <title>Game Night</title>
-<meta name="description" content="A pocket arcade of party, board and card games. Add it to your Home Screen once and play everything offline.">
+<meta name="description" content="Board, card, dice and party games for one phone. Add it to your Home Screen once and play everything offline.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
@@ -17,88 +17,93 @@
 @font-face{font-family:Fredoka;src:url(../fonts/fredoka-500.woff2) format('woff2');font-weight:500;font-display:swap}
 @font-face{font-family:Fredoka;src:url(../fonts/fredoka-600.woff2) format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:Fredoka;src:url(../fonts/fredoka-700.woff2) format('woff2');font-weight:700;font-display:swap}
-:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#f5f2ff;--ink2:#b9b2d8;--ink3:#7d76a0;--line:rgba(255,255,255,.09)}
+:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--bg:#120d2a;--card:#1b1638;--press:#262049;--ink:#f4f2fb;--ink2:#a9a3c6;--ink3:#77719a;--line:rgba(255,255,255,.07);--accent:#8d7bff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
-html,body{margin:0;min-height:100%}
-body{color:var(--ink);font:500 16px/1.35 var(--font);background:radial-gradient(120% 60% at 50% -10%,#3a2370 0%,#1a1240 45%,#0b0a1d 100%) fixed #120d2a;user-select:none;-webkit-user-select:none;overscroll-behavior-y:none}
+html,body{margin:0;min-height:100%;background:var(--bg)}
+body{color:var(--ink);font:500 16px/1.35 var(--font);user-select:none;-webkit-user-select:none;overscroll-behavior-y:none}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
-.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 24px)}
-header{display:flex;align-items:center;gap:12px;margin-bottom:4px}
-header img{width:52px;height:52px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-h1{margin:0;font-size:32px;font-weight:700;letter-spacing:.3px;line-height:1}
-.sub{color:var(--ink2);font-size:15px;margin:10px 0 0}
-.status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink2);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:5px 11px;margin-top:12px}
-.status i{width:8px;height:8px;border-radius:50%;background:#7d76a0}
+.wrap{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 28px)}
+header{display:flex;align-items:center;gap:12px;padding:0 4px}
+header img{width:44px;height:44px;border-radius:11px;outline:1px solid rgba(255,255,255,.08);outline-offset:-1px}
+h1{margin:0;font-size:28px;font-weight:700;line-height:1.1}
+.status{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink3);margin-top:3px}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--ink3);flex:none}
 .status.ok i{background:#45d6a4}.status.work i{background:#ffc93d;animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.3}}
-.install{margin-top:14px;background:linear-gradient(135deg,rgba(141,123,255,.22),rgba(69,214,164,.14));border:1px solid rgba(141,123,255,.4);border-radius:20px;padding:14px;display:none}
-.install b{display:block;font-size:16px;margin-bottom:4px}
-.install p{margin:0;color:var(--ink2);font-size:14.5px}
-.install .share{display:inline-block;width:18px;height:20px;vertical-align:-4px;margin:0 2px}
-.install button{margin-top:10px;background:#8d7bff;color:#fff;font-weight:600;border-radius:12px;padding:10px 16px}
-.grid{display:grid;gap:10px;margin-top:18px}
-.game{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.055);border:1px solid var(--line);border-radius:22px;padding:12px;transition:transform .1s,background .15s;position:relative}
-.game:active{transform:scale(.98);background:rgba(255,255,255,.09)}
-.game img{width:68px;height:68px;border-radius:17px;flex:none;box-shadow:0 6px 16px rgba(0,0,0,.35)}
-.game .t{flex:1;min-width:0}
-.game h2{margin:0;font-size:19px;font-weight:600;display:flex;align-items:center;gap:8px}
-.game p{margin:3px 0 6px;color:var(--ink2);font-size:14px;line-height:1.3}
-.tags{display:flex;gap:5px;flex-wrap:wrap}
-.tags span{font-size:11.5px;font-weight:600;color:var(--ink2);background:rgba(255,255,255,.08);border-radius:999px;padding:3px 8px}
-.new{font-size:10.5px;font-weight:700;background:#45d6a4;color:#062418;border-radius:999px;padding:2px 7px;letter-spacing:.3px}
-.chev{color:var(--ink3);font-size:22px;flex:none}
-.sec{font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--ink3);margin:22px 4px 0}
-.foot{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:22px}
-.foot button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:14px;padding:12px 20px;font-weight:600;min-height:48px}
-.foot small{color:var(--ink3);font-size:12.5px;text-align:center;max-width:320px}
-#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#2a2252;border:1px solid var(--line);padding:10px 16px;border-radius:14px;font-weight:600;font-size:14.5px;opacity:0;transition:opacity .2s;pointer-events:none}
+.install{display:none;margin-top:18px;background:var(--card);border-radius:16px;padding:14px 16px}
+.install b{font-weight:600}
+.install p{margin:0;color:var(--ink2);font-size:14.5px;line-height:1.4}
+.install p b{color:var(--ink)}
+.install .t{display:block;color:var(--ink);font-size:16px;margin-bottom:3px}
+.install svg{width:15px;height:18px;vertical-align:-3px;margin:0 1px}
+.install button{margin-top:12px;background:var(--accent);color:#fff;font-weight:600;border-radius:11px;padding:10px 18px}
+.sec{font-size:12.5px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--ink3);margin:26px 16px 8px}
+.list{background:var(--card);border-radius:16px;overflow:hidden}
+.row{display:flex;align-items:center;gap:13px;padding:10px 14px 10px 12px;min-height:66px;position:relative}
+.row:active{background:var(--press)}
+.row + .row::before{content:"";position:absolute;top:0;left:69px;right:0;height:1px;background:var(--line)}
+.row img{width:44px;height:44px;border-radius:11px;flex:none;outline:1px solid rgba(255,255,255,.08);outline-offset:-1px}
+.row .t{flex:1;min-width:0}
+.row b{display:block;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;font-size:13.5px;color:var(--ink2);margin-top:1px;line-height:1.3}
+.row small span{white-space:nowrap}
+.row svg{width:8px;height:14px;flex:none;color:var(--ink3)}
+.foot{margin-top:28px;text-align:center}
+.foot button{width:100%;background:var(--card);border-radius:14px;padding:14px;font-weight:600;color:var(--ink)}
+.foot button:active{background:var(--press)}
+.foot p{color:var(--ink3);font-size:12.5px;margin:12px auto 0;max-width:300px;line-height:1.4}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#2a2252;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14.5px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><img src="icon.png" alt=""><div><h1>Game Night</h1></div></header>
-  <p class="sub">Party, board and card games for one phone and a few friends. No accounts, no ads.</p>
-  <div class="status" id="status"><i></i><span>Checking offline storage…</span></div>
+  <header><img src="icon.png" alt=""><div><h1>Game Night</h1><div class="status" id="status"><i></i><span>Checking offline storage…</span></div></div></header>
   <div class="install" id="install"></div>
   <div id="list"></div>
   <div class="foot">
-    <button id="shareBtn">📲 Send to friends</button>
-    <small>Games update by themselves whenever you open them online. Everything is saved on this phone.</small>
+    <button id="shareBtn">Send to friends</button>
+    <p>Everything is saved on this phone and works offline. Games update by themselves when you open them online.</p>
   </div>
 </div>
 <div id="toast"></div>
 <script>
 'use strict';
 const GAMES = [
-  { sec: 'Board & card games' },
-  { id: 'tycoon', name: 'Tycoon', href: '../tycoon/', icon: '../tycoon/icon.png', blurb: 'Buy streets, build hotels, trade hard and bankrupt your friends.', tags: ['2–6 players', 'Pass & play', 'Bots'], isNew: true },
-  { id: 'holdem', name: "Hold'em", href: '../holdem/', icon: '../holdem/icon.png', blurb: 'No-limit Texas Hold\'em tournament. Rising blinds, side pots, sharp bots.', tags: ['2–8 players', 'Private pass & play', 'Bots'], isNew: true },
-  { id: 'blackjack', name: 'Blackjack', href: '../blackjack/', icon: '../blackjack/icon.png', blurb: 'Beat the dealer to 21. Split, double, insure, and learn perfect strategy.', tags: ['1–5 seats', 'Strategy hints', 'Bots'], isNew: true },
-  { id: 'hexlands', name: 'Hexlands', href: '../hexlands/', icon: '../hexlands/icon.png', blurb: 'Settle an island, trade resources, race to 10 points.', tags: ['3–4 players', 'Bots', 'Phone-to-phone'] },
-  { id: 'yacht', name: 'Yacht', href: '../yacht/', icon: '../yacht/icon.png', blurb: 'Five dice, three rolls, thirteen boxes. Chase the Yacht.', tags: ['1–6 players', 'Solo high score', 'Bots'], isNew: true },
-  { id: 'four', name: 'Four in a Row', href: '../four/', icon: '../four/icon.png', blurb: 'Drop discs, line up four. Quick duels or a bot that\'s hard to beat.', tags: ['2 players', 'Bots: easy to hard'], isNew: true },
-  { id: 'reversi', name: 'Reversi', href: '../reversi/', icon: '../reversi/icon.png', blurb: 'Trap and flip discs to own the board. Othello rules, a bot that plays the endgame perfectly.', tags: ['2 players', 'Bots: easy to hard'], isNew: true },
-  { id: 'mancala', name: 'Mancala', href: '../mancala/', icon: '../mancala/icon.png', blurb: 'Sow seeds around the board, land in your store for another go, steal from across.', tags: ['2 players', 'Bots: easy to hard'], isNew: true },
-  { id: 'battle', name: 'Battleship', href: '../battle/', icon: '../battle/icon.png', blurb: 'Hide five ships, hunt theirs. Beat a bot or a friend across the table.', tags: ['1–2 players', 'Private pass & play', 'Bots: easy to hard'], isNew: true },
-  { id: 'dots', name: 'Dots & Boxes', href: '../dots/', icon: '../dots/icon.png', blurb: 'Draw lines, close boxes, steal another turn. The paper-and-pen classic.', tags: ['2–4 players', 'Bots'], isNew: true },
-  { sec: 'Party' },
-  { id: 'hearts', name: 'Hearts', href: '../hearts/', icon: '../hearts/icon.png', blurb: 'Pass three, dodge the queen of spades, or shoot the moon. Lowest score wins.', tags: ['4 players', 'Private pass & play', 'Bots'], isNew: true },
-  { id: 'lastcard', name: 'Last Card', href: '../lastcard/', icon: '../lastcard/icon.png', blurb: 'Match colors and numbers, skip, reverse and wild your way to an empty hand.', tags: ['2–6 players', 'Private pass & play', 'Bots'], isNew: true },
-  { id: 'liars', name: "Liar's Dice", href: '../liars/', icon: '../liars/icon.png', blurb: 'Secret dice, bold bids. Call the bluff or lose a die.', tags: ['2–6 players', 'Private pass & play', 'Bots'], isNew: true },
-  { id: 'farkle', name: 'Farkle', href: '../farkle/', icon: '../farkle/icon.png', blurb: 'Roll six dice, bank your points or push your luck. One bad roll and it’s gone.', tags: ['1–8 players', 'Pass & play', 'Bots'], isNew: true },
-  { id: 'spymaster', name: 'Spymaster', href: '../spymaster/', icon: '../spymaster/icon.png', blurb: 'Two teams, one-word clues, 25 words. Find your agents, dodge the assassin.', tags: ['4+ players', 'Teams', 'One phone'], isNew: true },
-  { id: 'imposter', name: 'Imposter', href: '../imposter/', icon: '../imposter/icon.png', blurb: 'Everyone gets the secret word except the imposter. Find them.', tags: ['3+ players', 'Pass & play'] },
+  { sec: 'Board games' },
+  { name: 'Monopoly Dupe', href: '../tycoon/', icon: '../tycoon/icon.png', meta: '2–6 players · Bots' },
+  { name: 'Catan Dupe', href: '../hexlands/', icon: '../hexlands/icon.png', meta: '3–4 players · Bots · Phone-to-phone' },
+  { name: 'Connect 4 Dupe', href: '../four/', icon: '../four/icon.png', meta: '2 players · Bots' },
+  { name: 'Othello Dupe', href: '../reversi/', icon: '../reversi/icon.png', meta: '2 players · Bots' },
+  { name: 'Battleship', href: '../battle/', icon: '../battle/icon.png', meta: '1–2 players · Bots' },
+  { name: 'Mancala', href: '../mancala/', icon: '../mancala/icon.png', meta: '2 players · Bots' },
+  { name: 'Dots & Boxes', href: '../dots/', icon: '../dots/icon.png', meta: '2–4 players · Bots' },
+  { sec: 'Card games' },
+  { name: 'Poker', href: '../holdem/', icon: '../holdem/icon.png', meta: 'Texas Hold’em · 2–8 players · Bots' },
+  { name: 'Uno Dupe', href: '../lastcard/', icon: '../lastcard/icon.png', meta: '2–6 players · Bots' },
+  { name: 'Blackjack', href: '../blackjack/', icon: '../blackjack/icon.png', meta: '1–5 players · Bots' },
+  { name: 'Hearts', href: '../hearts/', icon: '../hearts/icon.png', meta: '4 players · Bots' },
+  { sec: 'Dice games' },
+  { name: 'Yahtzee Dupe', href: '../yacht/', icon: '../yacht/icon.png', meta: '1–6 players · Bots' },
+  { name: 'Farkle', href: '../farkle/', icon: '../farkle/icon.png', meta: '1–8 players · Bots' },
+  { name: 'Liar’s Dice', href: '../liars/', icon: '../liars/icon.png', meta: '2–6 players · Bots' },
+  { sec: 'Party games' },
+  { name: 'Codenames Dupe', href: '../spymaster/', icon: '../spymaster/icon.png', meta: '4+ players · Teams' },
+  { name: 'Imposter', href: '../imposter/', icon: '../imposter/icon.png', meta: '3+ players' },
   { sec: 'Arcade' },
-  { id: 'comet', name: 'Comet dash', href: '../', icon: 'comet.png', blurb: 'Dodge rocks, chain stars, race your friends online.', tags: ['Solo', 'Online races'] },
+  { name: 'Comet Dash', href: '../', icon: 'comet.png', meta: 'Solo · Online races' },
 ];
 const $ = (s) => document.querySelector(s);
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
-const tile = (g) => `<a class="game" href="${g.href}"><img src="${g.icon}" alt=""><div class="t"><h2>${g.name}${g.isNew ? '<span class="new">NEW</span>' : ''}</h2><p>${g.blurb}</p><div class="tags">${g.tags.map((t) => `<span>${t}</span>`).join('')}</div></div><span class="chev">›</span></a>`;
-let listHTML = '', open = false;
-for (const g of GAMES) { if (g.sec) { if (open) listHTML += '</div>'; listHTML += `<div class="sec">${g.sec}</div><div class="grid">`; open = true; } else listHTML += tile(g); }
-$('#list').innerHTML = listHTML + (open ? '</div>' : '');
+const CHEV = '<svg viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const row = (g) => `<a class="row" href="${g.href}"><img src="${g.icon}" alt=""><div class="t"><b>${g.name}</b><small>${g.meta.split(' · ').map((m) => `<span>${m}</span>`).join(' · ')}</small></div>${CHEV}</a>`;
+let html = '', open = false;
+for (const g of GAMES) {
+  if (g.sec) { if (open) html += '</div>'; html += `<div class="sec">${g.sec}</div><div class="list">`; open = true; }
+  else html += row(g);
+}
+$('#list').innerHTML = html + (open ? '</div>' : '');
 
 // install help (hidden once it's on the Home Screen)
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -106,10 +111,10 @@ const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform ==
 let deferred = null;
 function showInstall() {
   const el = $('#install'); if (standalone) { el.style.display = 'none'; return; }
-  const shareSVG = '<svg class="share" viewBox="0 0 18 22"><path d="M9 1v13M4.5 5.5 9 1l4.5 4.5" fill="none" stroke="#c9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9H2.5v11.5h13V9H13" fill="none" stroke="#c9c2ff" stroke-width="2" stroke-linejoin="round"/></svg>';
-  if (ios) el.innerHTML = `<b>Put it on your Home Screen</b><p>Tap ${shareSVG} <b style="display:inline;font-size:inherit">Share</b>, then <b style="display:inline;font-size:inherit">Add to Home Screen</b>. Open it once from there while you have signal, and every game works offline after that.</p>`;
-  else if (deferred) el.innerHTML = `<b>Install Game Night</b><p>One tap puts every game on your home screen, and they work offline.</p><button id="instBtn">Install</button>`;
-  else el.innerHTML = `<b>Put it on your home screen</b><p>Open your browser menu and choose <b style="display:inline;font-size:inherit">Add to Home screen</b> or <b style="display:inline;font-size:inherit">Install app</b>. Every game then works offline.</p>`;
+  const share = '<svg viewBox="0 0 18 22" aria-hidden="true"><path d="M9 1v13M4.5 5.5 9 1l4.5 4.5" fill="none" stroke="#c9c2ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 9H2.5v11.5h13V9H13" fill="none" stroke="#c9c2ff" stroke-width="2" stroke-linejoin="round"/></svg>';
+  if (ios) el.innerHTML = `<p><b class="t">Add to your Home Screen</b>Tap ${share} <b>Share</b>, then <b>Add to Home Screen</b>. Open it once from there while you have signal, and every game works offline.</p>`;
+  else if (deferred) el.innerHTML = `<p><b class="t">Install Game Night</b>Puts every game on your home screen, and they all work offline.</p><button id="instBtn">Install</button>`;
+  else el.innerHTML = `<p><b class="t">Add to your home screen</b>Open the browser menu and choose <b>Add to Home screen</b> or <b>Install app</b>. Every game then works offline.</p>`;
   el.style.display = 'block';
   const b = $('#instBtn'); if (b) b.onclick = async () => { deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; showInstall(); };
 }

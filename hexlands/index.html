@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Hexlands">
+<meta name="apple-mobile-web-app-title" content="Catan Dupe">
 <meta name="theme-color" content="#0b2136">
-<title>Hexlands</title>
+<title>Catan Dupe</title>
 <meta name="claude:search" content="A hex-tile settling and trading board game for phones, playable offline. Place settlements, roads and cities, trade resources, and race to 10 victory points against strong computer bots or friends in pass-and-play mode. Illustrated island board with forests, mountains, fields, animated dice and pieces.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -2365,7 +2365,7 @@ function titleScreen() {
   const draw = () => {
     $('tw').innerHTML = `
       <div class="logo"><svg class="mk" viewBox="-30 -30 60 60">${[[0, 0, 3], [17, 0, 4], [8.5, 14.7, 2], [-8.5, 14.7, 1], [-17, 0, 3], [-8.5, -14.7, 0], [8.5, -14.7, 0]].map(([x, y, k]) => `<polygon points="${hexPts(x, y, 9.4)}" fill="${TER[k].a}" stroke="#f3e6c2" stroke-width="1.4"/>`).join('')}</svg>
-        <h1>Hexlands</h1><p>Settle. Trade. Build. Anywhere.</p></div>
+        <h1>Catan Dupe</h1><p>Settle. Trade. Build. Anywhere.</p></div>
       <div id="upd"></div>
       ${saved && !saved.sg ? `<button class="btn cta resume" id="res">${icon('play', 20)}Resume game</button>` : ''}
       <div class="panel">
@@ -2440,7 +2440,7 @@ const Link = {
       // a silent blip unlocks output on iOS while we're still inside the tap
       const b = this.ctx.createBuffer(1, 1, this.ctx.sampleRate), n = this.ctx.createBufferSource(); n.buffer = b; n.connect(this.ctx.destination); n.start();
     } catch (e) { return Promise.reject(Object.assign(new Error("couldn't start audio (" + (e.message || e.name) + ')'), { step })); }
-    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return Promise.reject(Object.assign(new Error('this browser has no microphone access — open Hexlands in Safari or from the Home Screen icon'), { step: 'mic' }));
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return Promise.reject(Object.assign(new Error('this browser has no microphone access — open Catan Dupe in Safari or from the Home Screen icon'), { step: 'mic' }));
     const mic = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     return this._start(mic);
   },
@@ -2683,7 +2683,7 @@ function openTable(use, level) {
   const L = ui.lobby = { gid, seed, kinds, names, level, mask: 1 };
   const phoneSeats = use.map((x, i) => (x.kind === 'phone' ? i : -1)).filter((i) => i > 0);
   const el = lobbyShell('Waiting for friends', `
-    <p>Friends: open Hexlands, tap <b>Join</b> and pick your seat. Keep phones close with volume up.</p>
+    <p>Friends: open Catan Dupe, tap <b>Join</b> and pick your seat. Keep phones close with volume up.</p>
     <p class="silent">🔔 <b>Silent mode must be off on every phone.</b> iPhones mute web sounds in silent mode but keep the mic on — so a silenced phone can hear others, but nobody can hear it.</p>
     <div class="card" style="text-align:center"><div style="font-size:12px;font-weight:800;color:var(--ink3)">ROOM CODE</div><div class="code big">${gid.toUpperCase()}</div><div style="font-size:13px;color:var(--ink2)">Friends tap this code on their Join screen</div></div>
     <div class="card"><div class="st"><span class="dot on"></span><span>Inviting by sound…</span></div><div class="meter"><i id="ltm"></i></div>

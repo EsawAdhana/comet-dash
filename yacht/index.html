@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Yacht">
+<meta name="apple-mobile-web-app-title" content="Yahtzee Dupe">
 <meta name="theme-color" content="#0d1630">
-<title>Yacht</title>
+<title>Yahtzee Dupe</title>
 <meta name="description" content="The classic five-dice game for 1-6 players on one phone, with bots. Works offline.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -116,7 +116,7 @@ td.fill{color:var(--ink)}
 (function (root) {
 'use strict';
 const CATS = ['ones', 'twos', 'threes', 'fours', 'fives', 'sixes', 'three', 'four', 'full', 'small', 'large', 'yacht', 'chance'];
-const LABEL = { ones: 'Ones', twos: 'Twos', threes: 'Threes', fours: 'Fours', fives: 'Fives', sixes: 'Sixes', three: '3 of a kind', four: '4 of a kind', full: 'Full house', small: 'Small straight', large: 'Large straight', yacht: 'Yacht', chance: 'Chance' };
+const LABEL = { ones: 'Ones', twos: 'Twos', threes: 'Threes', fours: 'Fours', fives: 'Fives', sixes: 'Sixes', three: '3 of a kind', four: '4 of a kind', full: 'Full house', small: 'Small straight', large: 'Large straight', yacht: 'Yahtzee', chance: 'Chance' };
 const HINT = { ones: 'Total of 1s', twos: 'Total of 2s', threes: 'Total of 3s', fours: 'Total of 4s', fives: 'Total of 5s', sixes: 'Total of 6s', three: 'Total of all dice', four: 'Total of all dice', full: '25 points', small: '4 in a row: 30', large: '5 in a row: 40', yacht: '5 of a kind: 50', chance: 'Total of all dice' };
 const UPPER = CATS.slice(0, 6), LOWER = CATS.slice(6);
 const BONUS_AT = 63, BONUS = 35, YACHT_BONUS = 100;
@@ -183,7 +183,7 @@ function act(st, p, a) {
   } else if (a.t === 'score') {
     if (st.rolls === 0) return err('Roll first.');
     const o = options(P.scores, st.dice);
-    if (!(a.cat in o.scores)) return err(o.joker ? 'Yacht joker rules: that box isn\u2019t allowed with this roll.' : 'That box is already used.');
+    if (!(a.cat in o.scores)) return err(o.joker ? 'Yahtzee joker rules: that box isn\u2019t allowed with this roll.' : 'That box is already used.');
     P.scores[a.cat] = o.scores[a.cat];
     if (o.yachtBonus) P.yb++;
     st.log.push({ p, cat: a.cat, v: o.scores[a.cat], yb: o.yachtBonus, dice: st.dice.slice(), r: st.round });
@@ -309,7 +309,7 @@ function renderTitle() {
   const saved = load(SAVE), canCont = saved && saved.v === 1 && !saved.over;
   const P = setup.players, best = load(BEST);
   app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" id="help">How to play</button></div>
-  <div class="scroll"><div class="hero"><img src="icon.png" alt=""><h1>Yacht</h1><p>Five dice, three rolls, thirteen boxes.</p></div>
+  <div class="scroll"><div class="hero"><img src="icon.png" alt=""><h1>Yahtzee Dupe</h1><p>Five dice, three rolls, thirteen boxes.</p></div>
     ${canCont ? `<div class="cont"><div class="t"><b>Game in progress</b><span>Round ${saved.round} of 13 · ${saved.players.map((p) => esc(p.name)).join(', ')}</span></div><button class="btn pri sm" id="contBtn" style="flex:none">Continue</button></div>` : ''}
     <div class="sec"><h2>Players <span class="dim" style="font-size:13px;font-weight:500">${P.length}/6</span></h2>
     ${P.map((p, i) => `<div class="prow"><button class="sw" style="background:${p.color}" data-color="${i}" aria-label="Change color">${esc((p.name || '?')[0].toUpperCase())}</button>
@@ -376,13 +376,13 @@ function renderCard() {
   YA.UPPER.forEach((k) => { h += row(k); });
   h += `<tr class="sum"><td class="lab">Bonus <small>63+ → 35</small></td>${T.map((t, i) => `<td class="${i === cur ? 'cur' : ''}">${t.bonus ? '<span class="bon">+35</span>' : `<span class="dim">${t.up}/63</span>`}</td>`).join('')}</tr>`;
   YA.LOWER.forEach((k) => { h += row(k); });
-  if (st.players.some((q) => q.yb)) h += `<tr class="sum"><td class="lab">Yacht bonus</td>${st.players.map((q, i) => `<td class="${i === cur ? 'cur' : ''}">${q.yb ? `<span class="bon">+${q.yb * 100}</span>` : ''}</td>`).join('')}</tr>`;
+  if (st.players.some((q) => q.yb)) h += `<tr class="sum"><td class="lab">Yahtzee bonus</td>${st.players.map((q, i) => `<td class="${i === cur ? 'cur' : ''}">${q.yb ? `<span class="bon">+${q.yb * 100}</span>` : ''}</td>`).join('')}</tr>`;
   h += `<tr class="tot"><td class="lab">Total</td>${T.map((t, i) => `<td class="${i === cur ? 'cur' : ''}">${t.total}</td>`).join('')}</tr></tbody></table>`;
   $('#card').innerHTML = h;
   $('#card').onclick = (e) => {
     const tr = e.target.closest('tr[data-k]'); if (!tr || busy || st.over || !human || !o) return;
     const k = tr.dataset.k;
-    if (!(k in o.scores)) { if (P.scores[k] != null) toast('That box is already used.'); else if (o.joker) toast('Yacht joker: you must use the matching upper box first, then any lower box.', 3000); return; }
+    if (!(k in o.scores)) { if (P.scores[k] != null) toast('That box is already used.'); else if (o.joker) toast('Yahtzee joker: you must use the matching upper box first, then any lower box.', 3000); return; }
     ac(); pick = pick === k ? null : k; sfx('hold'); render();
   };
 }
@@ -399,7 +399,7 @@ function renderTray() {
   if (st.over) status = '';
   else if (P.bot) status = `<b style="color:${P.color}">${esc(P.name)}</b> is playing…`;
   else if (st.rolls === 0) status = `<b style="color:${P.color}">${esc(P.name)}</b>, roll the dice`;
-  else if (pick) { const o = YA.options(P.scores, st.dice); status = `${o.scores[pick] === 0 ? 'Scratch' : 'Score'} <b>${o.scores[pick]}</b> in ${YA.LABEL[pick]}${o.yachtBonus ? ' <span class="bon">+100 Yacht bonus</span>' : ''}?`; }
+  else if (pick) { const o = YA.options(P.scores, st.dice); status = `${o.scores[pick] === 0 ? 'Scratch' : 'Score'} <b>${o.scores[pick]}</b> in ${YA.LABEL[pick]}${o.yachtBonus ? ' <span class="bon">+100 Yahtzee bonus</span>' : ''}?`; }
   else status = left ? `Tap dice to hold · tap a box to score · ${left} roll${left === 1 ? '' : 's'} left` : 'Pick a box to score';
   $('#status').innerHTML = status;
   let acts = '';
@@ -430,7 +430,7 @@ async function doRoll(p) {
   }
   busy = false; render();
   const c = [0, 0, 0, 0, 0, 0, 0]; st.dice.forEach((v) => c[v]++);
-  if (c.includes(5)) { sfx('yacht'); popText('YACHT!'); }
+  if (c.includes(5)) { sfx('yacht'); popText('YAHTZEE!'); }
   schedule();
 }
 async function doScore(p, cat) {
@@ -478,9 +478,9 @@ function openHelp() {
   openLayer('help', `<div class="modal help"><h3>How to play</h3>
   <p>Each turn, roll five dice up to three times. Between rolls, tap dice to <b>hold</b> them. Then tap a box on the scorecard to score it, and confirm. Every box is used once, so after 13 rounds the card is full. Highest total wins.</p>
   <p><b>Upper boxes</b> score the total of that number. Reach <b>63</b> there (three of each) for a <b>+35</b> bonus.</p>
-  <p><b>3/4 of a kind</b> and <b>Chance</b> score all five dice. <b>Full house</b> 25, <b>small straight</b> (4 in a row) 30, <b>large straight</b> 40, <b>Yacht</b> (five of a kind) 50.</p>
+  <p><b>3/4 of a kind</b> and <b>Chance</b> score all five dice. <b>Full house</b> 25, <b>small straight</b> (4 in a row) 30, <b>large straight</b> 40, <b>Yahtzee</b> (five of a kind) 50.</p>
   <p>If nothing fits you must <b>scratch</b> a box for 0.</p>
-  <p><b>Extra Yachts:</b> once your Yacht box holds 50, each further Yacht is worth +100. It must go in its matching upper box if that's open, otherwise any lower box at full value (a joker).</p>
+  <p><b>Extra Yahtzees:</b> once your Yahtzee box holds 50, each further Yahtzee is worth +100. It must go in its matching upper box if that's open, otherwise any lower box at full value (a joker).</p>
   <button class="btn" style="width:100%;flex:none" data-x>Got it</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
 }
 function showOver() {

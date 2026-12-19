@@ -1,1 +1,1 @@
-{"name":"Reversi","short_name":"Reversi","start_url":"./","scope":"../","display":"standalone","background_color":"#0d2a1c","theme_color":"#0d2a1c","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
+{"name":"Othello Dupe","short_name":"Othello Dupe","start_url":"./","scope":"../","display":"standalone","background_color":"#0d2a1c","theme_color":"#0d2a1c","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}

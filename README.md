@@ -4,6 +4,8 @@ All the games in one place: **https://esawadhana.github.io/comet-dash/games/**
 
 Add that page to your Home Screen once (Share → Add to Home Screen) and open it once while online. Every game is then saved on the phone and works with no signal. Each game has an "All games" link back to the hub.
 
+Names: a game that copies a branded game is called "<that game> Dupe" (Monopoly Dupe, Catan Dupe, Uno Dupe, Yahtzee Dupe, Connect 4 Dupe, Othello Dupe, Codenames Dupe); a classic with no owner keeps its plain name (Poker, Blackjack, Hearts, Battleship, Mancala, Farkle, Liar's Dice, Dots & Boxes, Imposter). Use the same name on the hub, the game's title screen, its `<title>`, `apple-mobile-web-app-title` and `manifest.json`. Folder names and save keys keep the old names (`tycoon/`, `hexlands/`, `tycoon-save-v1`…) so links and saved games keep working.
+
 Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in a Home Screen app there is no browser back button, so a rebuilt game page must keep it.
 
 Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`. Never delete other prefixes' caches or unregister other service workers (Hexlands' update button and service worker once wiped every game's offline copy this way); the hub also refills anything missing from `games-` whenever it is opened online.
@@ -20,7 +22,7 @@ Kalah rules on a board laid out for a phone (your pits down the left, your store
 
 **Play:** https://esawadhana.github.io/comet-dash/mancala/
 
-## Reversi
+## Othello Dupe
 
 Othello rules on an 8×8 board: every move must flip at least one disc, a side with no move passes, and the game ends when neither side can move. Play a friend on one phone or a bot (Easy, Normal, or Hard, which searches deep and solves the last 12 empty squares exactly). Legal-move dots (can be turned off), undo, a best-move hint, and rematches swap colours.
 
@@ -50,19 +52,19 @@ Classic Hearts for four: pass left/right/across/hold, 2♣ leads, no points on t
 
 **Play:** https://esawadhana.github.io/comet-dash/hearts/
 
-## Spymaster
+## Codenames Dupe
 
 Codenames-style team word game for 4+ players on one phone. The spymaster presses and holds to see the secret key (it hides the moment they let go), types the clue for the team, and the team guesses with a confirm step. Guess limits, assassin, running score, clue history, 560-word list.
 
 **Play:** https://esawadhana.github.io/comet-dash/spymaster/
 
-## Last Card
+## Uno Dupe
 
 Uno-style shedding card game for 2–6 players with the standard 108-card deck: Skip, Reverse, Draw Two, Wild, Wild Draw Four. Private pass-and-play hands, bots, scoring to 200/500 or a single round, optional stacking and "+4 any time" house rules.
 
 **Play:** https://esawadhana.github.io/comet-dash/lastcard/
 
-## Four in a Row
+## Connect 4 Dupe
 
 Drop discs, line up four. Two players on one screen, or a bot at easy, medium or hard (hard runs an alpha-beta search). Score tally, undo, and the starting player alternates each game.
 
@@ -76,7 +78,7 @@ The bluffing dice game (Perudo rules) for 2–6 players. Pass-and-play hides eve
 
 Wild ones on or off (with the proper "half to switch to ones, double plus one to leave" rules), 3–5 dice each, a two-tap Liar call, and a full reveal after every challenge.
 
-## Yacht
+## Yahtzee Dupe
 
 The classic five-dice game (Yahtzee rules) for 1–6 players: solo high score, pass-and-play, or bots that plan every hold with exact expected values.
 
@@ -84,7 +86,7 @@ The classic five-dice game (Yahtzee rules) for 1–6 players: solo high score, p
 
 Upper bonus (35 at 63+), +100 for each extra Yacht, forced joker rules, and two-step scoring so a stray tap can't burn a box.
 
-## Hold'em
+## Poker (Texas Hold'em)
 
 No-limit Texas Hold'em tournament for 2–8 players on one phone. With two or more humans a "pass to" screen keeps every hand private.
 
@@ -92,7 +94,7 @@ No-limit Texas Hold'em tournament for 2–8 players on one phone. With two or mo
 
 Correct no-limit rules: heads-up blind order, minimum raises, short all-ins that don't reopen the betting, side pots, split pots with odd chips to the left of the button, rising blinds, and places for players who bust in the same hand. Bots use Monte Carlo equity against each opponent's likely range.
 
-## Tycoon
+## Monopoly Dupe
 
 Property trading board game for one phone: 2–6 players, any mix of pass-and-play humans and bots.
 
@@ -100,7 +102,7 @@ Property trading board game for one phone: 2–6 players, any mix of pass-and-pl
 
 Full classic rules: auctions, even building, the 32-house/12-hotel shortage, mortgages with 10% interest (including on traded lots), trades of lots, cash and Jail Passes with counter-offers, jail, both card decks, and bankruptcy to a player or the bank. House rules for starting cash, timed games, Free Parking jackpot, $400 on GO, rent in jail and even building. Saves after every move.
 
-# Comet dash
+# Comet Dash
 
 A neon arcade dodger: drag your comet, dodge rocks, chain stars.
 
