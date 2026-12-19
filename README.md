@@ -8,6 +8,12 @@ Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in 
 
 Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`.
 
+## Farkle
+
+The push-your-luck dice game for 1–8 players on one phone (any can be bots). After each roll, set aside scoring dice, then roll the rest or bank. A roll with nothing scoring is a Farkle and loses the turn. Scoring: 1 = 100, 5 = 50, three of a kind = face × 100 (three 1s = 1,000), and each extra matching die doubles it; a 1–6 straight or three pairs = 1,500. Hot dice: score all six and roll all six again. Play to 5,000 or 10,000, with an optional 500 to get on the board; once someone reaches the target, everyone else gets one last turn.
+
+**Play:** https://esawadhana.github.io/comet-dash/farkle/
+
 ## Mancala
 
 Kalah rules on a board laid out for a phone (your pits down the left, your store at the bottom): sow counterclockwise, skip the other store, an extra turn when your last seed lands in your store, captures from an empty pit on your side, and the leftovers go to their owner when a side runs dry. 3 to 6 seeds per pit. Play a friend or a bot (Easy, Normal, Hard); sowing is animated seed by seed (fast or instant in settings), with undo.
