@@ -94,7 +94,7 @@ svg{display:block}
 #dice.gone{opacity:0}
 #dice.seven .die{background:linear-gradient(145deg,#fff1ee,#f3cfc8)}
 
-#toasts{position:absolute;top:44px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:5}
+#toasts{position:fixed;top:calc(env(safe-area-inset-top) + 100px);left:0;right:0;z-index:60;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:5}
 .toast{display:flex;align-items:center;gap:7px;background:rgba(9,22,36,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:6px 13px 6px 8px;font-size:13.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:tin .35s cubic-bezier(.2,1.4,.4,1);transition:opacity .45s,transform .45s}
 .toast svg{width:20px;height:20px}
 .toast .ics{display:flex}
@@ -278,6 +278,7 @@ svg{display:block}
 .lt .ok{color:var(--good)}.lt .no{color:var(--bad)}
 .lt .big{font-size:30px;font-weight:900}
 .lt p{margin:0;color:var(--ink2);font-size:13.5px;line-height:1.45}
+.lt .lerr{color:var(--bad);font-weight:600}.lt .lerr:empty{display:none}.lt .lerr b{color:var(--bad)}
 #linkPill{position:absolute;left:10px;top:8px;z-index:6;display:none;align-items:center;gap:6px;height:30px;padding:0 11px 0 9px;border-radius:999px;background:rgba(9,22,36,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);font-size:12.5px;font-weight:700;max-width:70%}
 #linkPill .ld{width:9px;height:9px;border-radius:50%;background:#7f93a7;flex:none}
 #linkPill.ok .ld{background:#6fd38f;box-shadow:0 0 8px #6fd38f}
@@ -2207,36 +2208,43 @@ const Link = {
     this.gg = await ggwave_factory();
   },
   protoId() { const P = this.gg.ProtocolId; return this.proto === 'ultra' ? P.GGWAVE_PROTOCOL_ULTRASOUND_FASTEST : P.GGWAVE_PROTOCOL_AUDIBLE_FASTEST; },
-  async start() {
-    await this.init();
-    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; try { this.ctx = new AC({ sampleRate: 48000 }); } catch (e) { this.ctx = new AC(); } }
-    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
-    if (this.ctx.state === 'suspended') await this.ctx.resume();
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    const p = this.gg.getDefaultParameters();
-    p.sampleRateInp = 48000; p.sampleRateOut = 48000; // ggwave is only reliable at 48 kHz; other rates are converted
-    this.carry = new Float32Array(0); this.pos = 0;
-    if (this.rx === null) { this.rx = this.gg.init(p); this.tx = this.gg.init(p); }
-    const src = this.ctx.createMediaStreamSource(this.stream);
-    this.proc = this.ctx.createScriptProcessor(1024, 1, 1);
-    this.proc.onaudioprocess = (e) => {
-      const d = e.inputBuffer.getChannelData(0); this.frames = (this.frames || 0) + 1;
-      e.outputBuffer.getChannelData(0).fill(0);
-      let sq = 0; for (let i = 0; i < d.length; i += 8) sq += d[i] * d[i];
-      this.level = Math.min(1, Math.sqrt(sq / (d.length / 8)) * 6);
-      if (performance.now() < this.muteUntil) return;
-      try {
-        const up = this.to48(d), buf = new Float32Array(this.carry.length + up.length); buf.set(this.carry); buf.set(up, this.carry.length);
-        let j = 0;
-        for (; j + 1024 <= buf.length; j += 1024) {
-          const r = this.gg.decode(this.rx, new Int8Array(buf.slice(j, j + 1024).buffer));
-          if (r && r.length) { const text = new TextDecoder().decode(r); this.heardAt = performance.now(); this.onMsg && this.onMsg(text); }
-        }
-        this.carry = buf.slice(j);
-      } catch (err) {}
-    };
-    src.connect(this.proc); this.proc.connect(this.ctx.destination);
-    this.listening = true;
+  // must be called straight from a tap: iOS only lets audio start inside the tap itself
+  start() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    let step = 'audio';
+    try {
+      if (!this.ctx || this.ctx.state === 'closed') this.ctx = new AC(); // phone's own rate; we convert to 48 kHz ourselves
+      try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
+      if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+      // a silent blip unlocks output on iOS while we're still inside the tap
+      const b = this.ctx.createBuffer(1, 1, this.ctx.sampleRate), n = this.ctx.createBufferSource(); n.buffer = b; n.connect(this.ctx.destination); n.start();
+    } catch (e) { return Promise.reject(Object.assign(new Error("couldn't start audio (" + (e.message || e.name) + ')'), { step })); }
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return Promise.reject(Object.assign(new Error('this browser has no microphone access — open Hexlands in Safari or from the Home Screen icon'), { step: 'mic' }));
+    const mic = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    return this._start(mic);
+  },
+  async _start(micPromise) {
+    let step = 'mic';
+    try {
+      this.stream = await micPromise;
+      step = 'sound library'; await this.init();
+      step = 'audio';
+      if (this.ctx.state !== 'running') { try { await Promise.race([this.ctx.resume(), new Promise((r) => setTimeout(r, 1500))]); } catch (e) {} }
+      const p = this.gg.getDefaultParameters();
+      p.sampleRateInp = 48000; p.sampleRateOut = 48000; // ggwave is only reliable at 48 kHz; other rates are converted
+      this.carry = new Float32Array(0); this.pos = 0; this.prevSample = 0;
+      if (this.rx === null) { this.rx = this.gg.init(p); this.tx = this.gg.init(p); }
+      step = 'connect';
+      const src = this.ctx.createMediaStreamSource(this.stream);
+      this.proc = this.ctx.createScriptProcessor(1024, 1, 1);
+      src.connect(this.proc); this.proc.connect(this.ctx.destination);
+      this.listening = true;
+    } catch (e) {
+      try { this.stream && this.stream.getTracks().forEach((x) => x.stop()); } catch (_) {}
+      const why = e && e.name === 'NotAllowedError' ? 'microphone permission was refused — allow it in Settings › Safari › Microphone (or for the Home Screen app), then try again'
+        : e && e.name === 'NotFoundError' ? 'no microphone found' : (e && (e.message || e.name)) || String(e);
+      throw Object.assign(new Error(why), { step });
+    }
   },
   to48(d) {
     const sr = this.ctx.sampleRate; if (sr === 48000) return new Float32Array(d);
@@ -2312,7 +2320,7 @@ function linkTest() {
       b.textContent = 'Stop listening'; b.classList.remove('cta'); $('ltst').textContent = 'Listening';
       $('lthi').disabled = $('ltrun').disabled = false;
       add(`Microphone on (${Link.ctx.sampleRate} Hz). Make some noise — the bar should move.`);
-    } catch (e) { b.textContent = 'Start listening'; $('ltst').textContent = 'Microphone blocked'; add(`<span class="no">✗</span> Couldn't open the microphone: ${esc(e.message || e.name || e)}`); }
+    } catch (e) { b.textContent = 'Start listening'; $('ltst').textContent = 'Microphone problem'; add(`<span class="no">✗</span> ${micError(e)}`); }
     b.disabled = false;
   };
   $('lthi').onclick = async () => { if (sending) return; sending = true; add(`Sending hello…`); await Link.send(`HXH${id}:0`); sending = false; };
@@ -2346,7 +2354,7 @@ function linkTest() {
 // =============== SOUND GAME: LOBBY ===============
 const netClock = { now: () => performance.now(), later: (fn, ms) => setTimeout(fn, ms) };
 const transport = { send: (txt) => Link.send(txt), get heardAt() { return Link.heardAt || -1e9; } };
-function micError(e) { return `Couldn't open the microphone (${esc(e && (e.message || e.name) || e)}). Allow microphone access for Hexlands, then try again.`; }
+function micError(e) { return `<b>Couldn't start sound</b> at step “${esc(e && e.step || '?')}”: ${esc(e && (e.message || e.name) || e)}`; }
 function lobbyShell(title, body) {
   const old = $('lt'); if (old) old.remove();
   const el = document.createElement('div'); el.className = 'lt'; el.id = 'lt';
@@ -2367,6 +2375,7 @@ function hostScreen() {
           ${i === 0 ? '<span class="chip ok">This phone</span>' : `<div class="seg sm"><button data-k="${i}" data-v="phone" class="${st.kind === 'phone' ? 'on' : ''}">Phone</button><button data-k="${i}" data-v="bot" class="${st.kind === 'bot' ? 'on' : ''}">Bot</button></div>`}</div>`).join('')}
         <h3 style="margin:12px 0 6px;font-size:12px;color:var(--ink3);font-weight:800">BOT DIFFICULTY</h3>
         <div class="seg"><button data-l="casual" class="${level === 'casual' ? 'on' : ''}">Casual</button><button data-l="strong" class="${level === 'strong' ? 'on' : ''}">Strong</button></div></div>
+      <p class="lerr" id="hErr"></p>
       <div class="btns"><button class="btn cta" id="hOpen">Open the table</button></div>`);
     const grab = () => seats.slice(0, n).forEach((st, i) => { const x = $('snm' + i); if (x) st.name = x.value.replace(/[<>"'&`,~]/g, '').trim() || CNAMES[i]; });
     $('lbx').onclick = () => { grab(); el.remove(); };
@@ -2377,9 +2386,11 @@ function hostScreen() {
       grab();
       const c = store.get(CFG) || {}; Object.assign(c, { sgSeats: seats, sgN: n, level }); store.set(CFG, c);
       const use = seats.slice(0, n);
-      if (!use.some((x) => x.kind === 'phone')) { toast('', 'Set at least one seat to Phone — or play solo from the title screen'); return; }
+      const errBox = $('hErr');
+      if (!use.some((x) => x.kind === 'phone')) { errBox.textContent = 'Set at least one seat to Phone (seats 2–4) — for bots only, use Start game on the title screen.'; return; }
+      errBox.textContent = '';
       $('hOpen').disabled = true; $('hOpen').textContent = 'Starting microphone…';
-      try { await Link.start(); } catch (e) { $('hOpen').disabled = false; $('hOpen').textContent = 'Open the table'; toast('', micError(e), 5000); return; }
+      try { await Link.start(); } catch (e) { $('hOpen').disabled = false; $('hOpen').textContent = 'Try again'; errBox.innerHTML = micError(e); return; }
       openTable(use, level);
     };
   };
@@ -2431,6 +2442,7 @@ function joinScreen() {
   const el = lobbyShell('Join a sound game', `
     <p>Hold this phone near the host's phone with volume up and the silent switch off.</p>
     <div class="card"><div class="st"><span class="dot" id="jdot"></span><span id="jst">Microphone off</span></div><div class="meter"><i id="ltm"></i></div>
+      <p class="lerr" id="jErr"></p>
       <div class="btns"><button class="btn cta" id="jGo">Start listening</button></div></div>
     <div class="card" id="jtab" style="display:none"></div>`);
   let raf, mine = -1, table = null;
@@ -2456,7 +2468,7 @@ function joinScreen() {
   };
   $('jGo').onclick = async () => {
     $('jGo').disabled = true; $('jGo').textContent = 'Starting…';
-    try { await Link.start(); } catch (e) { $('jGo').disabled = false; $('jGo').textContent = 'Start listening'; $('jst').textContent = 'Microphone blocked'; toast('', micError(e), 5000); return; }
+    try { await Link.start(); } catch (e) { $('jGo').disabled = false; $('jGo').textContent = 'Try again'; $('jst').textContent = 'Microphone problem'; $('jErr').innerHTML = micError(e); return; }
     $('jGo').remove(); $('jst').textContent = 'Listening for a host…'; $('jdot').className = 'dot on';
     const enter = (f, firstFrame) => {
       stopLobby(); cancelAnimationFrame(raf);
@@ -2687,6 +2699,7 @@ $('feed').onclick = () => s && logSheet();
 window.__hx = { get s() { return s; }, tick: () => tick(), link: Link };
 { const c = store.get(CFG) || {}; ui.speed = c.speed ?? 1; ui.sound = c.sound ?? true; }
 titleScreen();
+setTimeout(() => { Link.init().catch(() => {}); }, 400);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.host)) {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 }
