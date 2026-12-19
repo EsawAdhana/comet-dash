@@ -4,7 +4,7 @@ All the games in one place: **https://esawadhana.github.io/comet-dash/games/**
 
 Add that page to your Home Screen once (Share → Add to Home Screen) and open it once while online. Every game is then saved on the phone and works with no signal. Each game has an "All games" link back to the hub.
 
-Names: a game that copies a branded game is called "<that game> Dupe" (Monopoly Dupe, Catan Dupe, Uno Dupe, Yahtzee Dupe, Connect 4 Dupe, Othello Dupe, Codenames Dupe, Heads Up Dupe); a classic with no owner keeps its plain name (Chess, Poker, Blackjack, Hearts, Battleship, Mancala, Farkle, Liar's Dice, Dots & Boxes, Imposter). Use the same name on the hub, the game's title screen, its `<title>`, `apple-mobile-web-app-title` and `manifest.json`. Folder names and save keys keep the old names (`tycoon/`, `hexlands/`, `tycoon-save-v1`…) so links and saved games keep working.
+Names: a game that copies a branded game is called "<that game> Dupe" (Monopoly Dupe, Catan Dupe, Uno Dupe, Yahtzee Dupe, Connect 4 Dupe, Othello Dupe, Codenames Dupe, Heads Up Dupe); a classic with no owner keeps its plain name (Chess, Checkers, Poker, Blackjack, Hearts, Battleship, Mancala, Farkle, Liar's Dice, Dots & Boxes, Imposter). Use the same name on the hub, the game's title screen, its `<title>`, `apple-mobile-web-app-title` and `manifest.json`. Folder names and save keys keep the old names (`tycoon/`, `hexlands/`, `tycoon-save-v1`…) so links and saved games keep working.
 
 Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in a Home Screen app there is no browser back button, so a rebuilt game page must keep it.
 
@@ -15,6 +15,12 @@ Developer note: run `node --check sw.js` before pushing a change to it (a syntax
 Full chess for one phone: a friend (the board can turn to face whoever is moving) or a bot at Easy, Normal or Hard. Every rule is in: castling, en passant, promotion with a piece picker, check, checkmate, stalemate, and automatic draws by threefold repetition, the 50-move rule or too little material to mate. Tap a piece to see its moves, undo, a hint, offer a draw or resign. The bot thinks in the background so the screen never freezes; the move generator is checked against the standard perft counts.
 
 **Play:** https://esawadhana.github.io/comet-dash/chess/
+
+## Checkers
+
+American checkers on one phone: a friend or a bot (Easy, Normal, Hard). Jumps are compulsory, multi-jumps are tapped one landing at a time, men crowned on the far row become kings (crowning ends the move), and draws come from agreement, threefold repetition or 40 moves each with no jump and no man moved. Undo, hints, draw offers, resign, rematch swaps colours. The move generator matches the standard perft counts.
+
+**Play:** https://esawadhana.github.io/comet-dash/checkers/
 
 ## Farkle
 
