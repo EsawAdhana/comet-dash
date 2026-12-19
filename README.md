@@ -8,6 +8,12 @@ Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in 
 
 Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`.
 
+## Mancala
+
+Kalah rules on a board laid out for a phone (your pits down the left, your store at the bottom): sow counterclockwise, skip the other store, an extra turn when your last seed lands in your store, captures from an empty pit on your side, and the leftovers go to their owner when a side runs dry. 3 to 6 seeds per pit. Play a friend or a bot (Easy, Normal, Hard); sowing is animated seed by seed (fast or instant in settings), with undo.
+
+**Play:** https://esawadhana.github.io/comet-dash/mancala/
+
 ## Reversi
 
 Othello rules on an 8×8 board: every move must flip at least one disc, a side with no move passes, and the game ends when neither side can move. Play a friend on one phone or a bot (Easy, Normal, or Hard, which searches deep and solves the last 12 empty squares exactly). Legal-move dots (can be turned off), undo, a best-move hint, and rematches swap colours.
