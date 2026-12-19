@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16324f">
+<title>Hexlands</title>
+<meta name="claude:search" content="A hex-tile settling and trading board game for phones, playable offline. Place settlements, roads and cities, trade resources, and race to 10 victory points against strong computer bots or friends in pass-and-play mode. Colourful hex island board with dice, robber, ports and development cards.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
+html,body{margin:0;height:100%;background:#16324f;color:#f3f1ea;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#app{max-width:560px;margin:0 auto;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 6px env(safe-area-inset-bottom)}
+#players{display:flex;gap:4px;padding:6px 0 4px}
+.pl{flex:1;min-width:0;background:#0f2438;border-radius:10px;padding:5px 6px;border:2px solid transparent;font-size:11px;line-height:1.3}
+.pl.cur{border-color:#ffd25e;background:#1c3a57}
+.pl .nm{font-weight:700;font-size:12px;display:flex;align-items:center;gap:4px}
+.pl .nm .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .st{font-size:10.5px;opacity:.9;display:flex;flex-wrap:wrap;column-gap:5px;margin-top:2px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;border:1px solid #0008}
+.pl .vp{font-size:17px;font-weight:800;flex:none}
+.badge{display:inline-block;background:#ffd25e;color:#222;border-radius:4px;padding:0 3px;font-size:9px;font-weight:700;margin-right:2px}
+#boardwrap{flex:1;min-height:0;position:relative}
+svg{width:100%;height:100%;display:block;touch-action:manipulation}
+#status{display:flex;align-items:center;gap:8px;min-height:40px;padding:2px 4px;font-size:13px}
+#msg{flex:1;line-height:1.25}
+#msg b{color:#ffd25e}
+.die{width:30px;height:30px;background:#fff;color:#222;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;box-shadow:0 2px 0 #0005}
+#hand{display:flex;gap:4px;padding:4px 0}
+.card{flex:1;background:#0f2438;border-radius:9px;text-align:center;padding:4px 0;font-size:18px;position:relative}
+.card span{display:block;font-size:14px;font-weight:800}
+.card.zero{opacity:.35}
+#actions{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:4px 0 8px}
+button{font:inherit;border:0;border-radius:10px;padding:10px 4px;background:#2b5b85;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+button:disabled{opacity:.35}
+button.on{background:#ffd25e;color:#222}
+button.primary{background:#e8743b}
+button.ghost{background:transparent;border:1px solid #fff4}
+.overlay{position:fixed;inset:0;background:#0b1826ee;display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.modal{background:#1c3a57;border-radius:16px;padding:14px;width:100%;max-width:420px;max-height:90dvh;overflow:auto}
+.modal h2{margin:0 0 10px;font-size:19px}
+.modal h3{margin:12px 0 6px;font-size:14px;color:#cfe}
+.row{display:flex;gap:6px;align-items:center;margin:6px 0}
+.step{flex:1;text-align:center;background:#0f2438;border-radius:10px;padding:6px 0}
+.step .ic{font-size:20px}
+.step .n{font-size:16px;font-weight:800}
+.step button{padding:4px 0;width:44%;margin:2px 1%;font-size:15px}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.btnrow button{flex:1;min-width:30%}
+.seat{display:flex;gap:6px;align-items:center;margin:6px 0}
+.seat input{flex:1;min-width:0;font:inherit;padding:8px;border-radius:8px;border:0;background:#0f2438;color:#fff}
+.seat button{width:84px}
+.muted{opacity:.7;font-size:12px}
+#log{font-size:12px;line-height:1.5}
+.pick{display:flex;gap:6px}
+.pick button{flex:1;font-size:22px;padding:10px 0}
+.pick button.on{outline:3px solid #ffd25e}
+.tgt{fill:#ffd25e;stroke:#222;stroke-width:2;animation:pulse 1s infinite alternate;cursor:pointer}
+.tgtE{stroke:#ffd25e;stroke-width:9;stroke-linecap:round;opacity:.85;animation:pulse 1s infinite alternate;cursor:pointer}
+.hit{stroke:transparent;stroke-width:26;cursor:pointer}
+.tgtH{fill:#ffd25e44;stroke:#ffd25e;stroke-width:3;cursor:pointer}
+#toasts{position:absolute;top:4px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:5}
+.toast{background:#0b1826e8;border:1px solid #ffd25e88;color:#fff;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600;animation:tin .25s ease-out;transition:opacity .4s}
+.toast.out{opacity:0}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}}
+button .c{display:block;font-size:10px;font-weight:600;opacity:.85;margin-top:2px;letter-spacing:-1px}
+.card.over span{color:#ff8a7a}
+.die.seven{background:#ffd9d4;color:#c8231a}
+@keyframes pulse{from{opacity:.55}to{opacity:1}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="players"></div>
+  <div id="boardwrap"><div id="toasts"></div><svg id="board" viewBox="-285 -265 570 530"></svg></div>
+  <div id="status"><div id="msg"></div><div id="dice"></div><button class="ghost" id="menuBtn" style="padding:6px 10px">☰</button></div>
+  <div id="hand"></div>
+  <div id="actions"></div>
+</div>
+<div id="ov"></div>
+<script>
+// ===== Engine: base-game rules =====
+const RES = ['wood', 'brick', 'sheep', 'wheat', 'ore'];
+const RES_ICON = ['🌲', '🧱', '🐑', '🌾', '⛰️'];
+const COST = {
+  road: [1, 1, 0, 0, 0],
+  settlement: [1, 1, 1, 1, 0],
+  city: [0, 0, 0, 2, 3],
+  dev: [0, 0, 1, 1, 1],
+};
+const DEV = ['knight', 'vp', 'roadBuilding', 'yearOfPlenty', 'monopoly'];
+const DEV_NAME = ['Knight', 'Victory Point', 'Road Building', 'Year of Plenty', 'Monopoly'];
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function rand(s) {
+  let a = (s.rngState = (s.rngState + 0x6D2B79F5) | 0);
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+function shuffle(arr, rnd) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+const pips = (n) => (!n || n === 7 ? 0 : 6 - Math.abs(7 - n));
+const sum = (a) => a.reduce((x, y) => x + y, 0);
+
+function buildBoard(rnd) {
+  const coords = [];
+  for (let q = -2; q <= 2; q++)
+    for (let r = -2; r <= 2; r++)
+      if (Math.abs(q + r) <= 2) coords.push([q, r]);
+  const S = 1;
+  const hexes = coords.map(([q, r]) => ({
+    q, r, x: S * Math.sqrt(3) * (q + r / 2), y: S * 1.5 * r, verts: [], res: -1, num: 0,
+  }));
+  const verts = [], vmap = new Map();
+  hexes.forEach((h, hi) => {
+    for (let i = 0; i < 6; i++) {
+      const ang = (Math.PI / 180) * (60 * i - 30);
+      const x = h.x + S * Math.cos(ang), y = h.y + S * Math.sin(ang);
+      const key = Math.round(x * 100) + ',' + Math.round(y * 100);
+      let vi = vmap.get(key);
+      if (vi === undefined) {
+        vi = verts.length; vmap.set(key, vi);
+        verts.push({ x, y, hexes: [], adj: [], edges: [], port: null, owner: -1, type: 0 });
+      }
+      verts[vi].hexes.push(hi); h.verts.push(vi);
+    }
+  });
+  const edges = [], emap = new Map();
+  hexes.forEach((h, hi) => {
+    for (let i = 0; i < 6; i++) {
+      const a = h.verts[i], b = h.verts[(i + 1) % 6];
+      const key = Math.min(a, b) + '-' + Math.max(a, b);
+      let ei = emap.get(key);
+      if (ei === undefined) {
+        ei = edges.length; emap.set(key, ei);
+        edges.push({ a, b, owner: -1, hexes: [] });
+        verts[a].adj.push(b); verts[b].adj.push(a);
+        verts[a].edges.push(ei); verts[b].edges.push(ei);
+      }
+      edges[ei].hexes.push(hi);
+    }
+  });
+  // terrain
+  const terr = shuffle([0, 0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, -1], rnd);
+  hexes.forEach((h, i) => (h.res = terr[i]));
+  // numbers: no adjacent 6/8
+  const nums = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12];
+  const hexAdj = hexes.map((h) => hexes.map((g, j) => j).filter((j) => {
+    const g = hexes[j]; const dq = g.q - h.q, dr = g.r - h.r;
+    return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) === 2;
+  }));
+  for (let tries = 0; tries < 2000; tries++) {
+    shuffle(nums, rnd);
+    let k = 0;
+    hexes.forEach((h) => (h.num = h.res === -1 ? 0 : nums[k++]));
+    const bad = hexes.some((h, i) => (h.num === 6 || h.num === 8) &&
+      hexAdj[i].some((j) => hexes[j].num === 6 || hexes[j].num === 8));
+    if (!bad) break;
+  }
+  // ports on coastal edges
+  const coast = edges.map((e, i) => i).filter((i) => edges[i].hexes.length === 1);
+  coast.sort((i, j) => {
+    const ei = edges[i], ej = edges[j];
+    const ai = Math.atan2((verts[ei.a].y + verts[ei.b].y) / 2, (verts[ei.a].x + verts[ei.b].x) / 2);
+    const aj = Math.atan2((verts[ej.a].y + verts[ej.b].y) / 2, (verts[ej.a].x + verts[ej.b].x) / 2);
+    return ai - aj;
+  });
+  const portTypes = shuffle([-1, -1, -1, -1, 0, 1, 2, 3, 4], rnd);
+  const ports = [];
+  [0, 3, 6, 10, 13, 16, 20, 23, 26].forEach((ci, k) => {
+    const e = edges[coast[ci]];
+    const port = { res: portTypes[k], ratio: portTypes[k] === -1 ? 3 : 2, edge: coast[ci] };
+    verts[e.a].port = port; verts[e.b].port = port; ports.push(port);
+  });
+  return { hexes, verts, edges, ports };
+}
+
+function newGame(cfg) {
+  const seed = cfg.seed ?? Math.floor(Math.random() * 1e9);
+  const rnd = mulberry32(seed);
+  const board = buildBoard(rnd);
+  const players = cfg.players.map((p, i) => ({
+    id: i, name: p.name, color: p.color, isBot: !!p.isBot,
+    hand: [0, 0, 0, 0, 0], devs: [], knights: 0,
+    roads: 15, setts: 5, cities: 4, longest: 0,
+  }));
+  const devDeck = shuffle([].concat(
+    Array(14).fill(0), Array(5).fill(1), Array(2).fill(2), Array(2).fill(3), Array(2).fill(4)), rnd);
+  const n = players.length;
+  const setupOrder = [...Array(n).keys(), ...[...Array(n).keys()].reverse()];
+  const s = {
+    seed, rngState: seed ^ 0x5bd1e995, ...board, players, devDeck, bank: [19, 19, 19, 19, 19],
+    robber: board.hexes.findIndex((h) => h.res === -1),
+    cur: setupOrder[0], phase: 'setupSettlement', setupOrder, setupIdx: 0,
+    lastSetupVert: -1, turn: 0, dice: null, playedDev: false,
+    longestOwner: -1, armyOwner: -1, winner: -1,
+    pendingDiscard: [], freeRoads: 0, log: [],
+  };
+  return s;
+}
+
+function emit(s, ev) {
+  s.evtId = (s.evtId || 0) + 1; ev.id = s.evtId;
+  (s.events = s.events || []).push(ev); if (s.events.length > 30) s.events.shift();
+}
+function log(s, msg) { s.log.push(msg); if (s.log.length > 200) s.log.shift(); }
+
+// ---- queries ----
+function vp(s, p, hidden = true) {
+  const P = s.players[p];
+  let v = (5 - P.setts) + 2 * (4 - P.cities);
+  if (s.longestOwner === p) v += 2;
+  if (s.armyOwner === p) v += 2;
+  if (hidden) v += P.devs.filter((d) => d.type === 1).length;
+  return v;
+}
+function canAfford(hand, cost) { return cost.every((c, i) => hand[i] >= c); }
+function vertexFree(s, v) {
+  return s.verts[v].owner === -1 && s.verts[v].adj.every((a) => s.verts[a].owner === -1);
+}
+function vertexTouchesRoad(s, p, v) {
+  return s.verts[v].edges.some((e) => s.edges[e].owner === p);
+}
+function legalSettlements(s, p, setup = false) {
+  const out = [];
+  for (let v = 0; v < s.verts.length; v++)
+    if (vertexFree(s, v) && (setup || vertexTouchesRoad(s, p, v))) out.push(v);
+  return out;
+}
+function legalCities(s, p) {
+  const out = [];
+  s.verts.forEach((v, i) => { if (v.owner === p && v.type === 1) out.push(i); });
+  return out;
+}
+function edgeConnects(s, p, e) {
+  const E = s.edges[e];
+  for (const v of [E.a, E.b]) {
+    const V = s.verts[v];
+    if (V.owner === p) return true;
+    if (V.owner !== -1) continue; // blocked by opponent
+    if (V.edges.some((x) => x !== e && s.edges[x].owner === p)) return true;
+  }
+  return false;
+}
+function legalRoads(s, p) {
+  if (s.phase === 'setupRoad')
+    return s.verts[s.lastSetupVert].edges.filter((e) => s.edges[e].owner === -1);
+  const out = [];
+  for (let e = 0; e < s.edges.length; e++)
+    if (s.edges[e].owner === -1 && edgeConnects(s, p, e)) out.push(e);
+  return out;
+}
+function tradeRatios(s, p) {
+  const r = [4, 4, 4, 4, 4];
+  s.verts.forEach((v) => {
+    if (v.owner === p && v.port) {
+      if (v.port.res === -1) for (let i = 0; i < 5; i++) r[i] = Math.min(r[i], 3);
+      else r[v.port.res] = 2;
+    }
+  });
+  return r;
+}
+function production(s, p, ignoreRobber = false) {
+  const prod = [0, 0, 0, 0, 0];
+  s.verts.forEach((v) => {
+    if (v.owner !== p) return;
+    v.hexes.forEach((h) => {
+      const H = s.hexes[h];
+      if (H.res >= 0 && (ignoreRobber || h !== s.robber)) prod[H.res] += pips(H.num) * v.type;
+    });
+  });
+  return prod;
+}
+function longestRoadOf(s, p) {
+  const mine = s.edges.map((e, i) => i).filter((i) => s.edges[i].owner === p);
+  if (!mine.length) return 0;
+  let best = 0;
+  const used = new Set();
+  const dfs = (v, len) => {
+    if (len > best) best = len;
+    const V = s.verts[v];
+    if (len > 0 && V.owner !== -1 && V.owner !== p) return;
+    for (const e of V.edges) {
+      if (used.has(e) || s.edges[e].owner !== p) continue;
+      used.add(e);
+      const E = s.edges[e];
+      dfs(E.a === v ? E.b : E.a, len + 1);
+      used.delete(e);
+    }
+  };
+  const starts = new Set();
+  mine.forEach((e) => { starts.add(s.edges[e].a); starts.add(s.edges[e].b); });
+  starts.forEach((v) => dfs(v, 0));
+  return best;
+}
+function updateLongest(s) {
+  s.players.forEach((P, i) => (P.longest = longestRoadOf(s, i)));
+  const cur = s.longestOwner;
+  const lens = s.players.map((P) => P.longest);
+  const mx = Math.max(...lens);
+  let best;
+  if (mx < 5) best = -1;
+  else if (cur >= 0 && lens[cur] === mx) best = cur;
+  else {
+    const leaders = lens.map((l, i) => i).filter((i) => lens[i] === mx);
+    best = leaders.length === 1 ? leaders[0] : -1;
+  }
+  if (best !== cur) {
+    s.longestOwner = best;
+    if (best >= 0) log(s, `${s.players[best].name} takes Longest Road (${s.players[best].longest})`);
+  }
+}
+function updateArmy(s, p) {
+  const k = s.players[p].knights;
+  const cur = s.armyOwner;
+  if (k >= 3 && (cur === -1 || k > s.players[cur].knights) && cur !== p) {
+    s.armyOwner = p; log(s, `${s.players[p].name} takes Largest Army (${k})`);
+  }
+}
+function checkWin(s) {
+  if (s.winner >= 0) return;
+  const p = s.cur;
+  if (vp(s, p) >= 10) { s.winner = p; s.phase = 'over'; log(s, `🏆 ${s.players[p].name} wins!`); }
+}
+
+// ---- actions ----
+function pay(s, p, cost) { for (let i = 0; i < 5; i++) { s.players[p].hand[i] -= cost[i]; s.bank[i] += cost[i]; } }
+function give(s, p, r, n) { const m = Math.min(n, s.bank[r]); s.players[p].hand[r] += m; s.bank[r] -= m; return m; }
+
+function placeSettlement(s, p, v) {
+  const setup = s.phase === 'setupSettlement';
+  if (!legalSettlements(s, p, setup).includes(v)) throw new Error('illegal settlement');
+  if (!setup) { if (!canAfford(s.players[p].hand, COST.settlement) || s.players[p].setts < 1) throw new Error('cannot afford'); pay(s, p, COST.settlement); }
+  s.verts[v].owner = p; s.verts[v].type = 1; s.players[p].setts--; s.last = { v, p };
+  log(s, `${s.players[p].name} built a settlement`);
+  if (setup) {
+    s.lastSetupVert = v;
+    if (s.setupIdx >= s.players.length)
+      s.verts[v].hexes.forEach((h) => { if (s.hexes[h].res >= 0) give(s, p, s.hexes[h].res, 1); });
+    s.phase = 'setupRoad';
+  } else { updateLongest(s); checkWin(s); }
+}
+function placeRoad(s, p, e) {
+  if (!legalRoads(s, p).includes(e)) throw new Error('illegal road');
+  const P = s.players[p];
+  if (P.roads < 1) throw new Error('no roads left');
+  if (s.phase === 'main') {
+    if (!canAfford(P.hand, COST.road)) throw new Error('cannot afford');
+    pay(s, p, COST.road);
+  }
+  s.edges[e].owner = p; P.roads--; s.last = { e, p };
+  if (s.phase === 'setupRoad') {
+    s.players.forEach((Q, i) => (Q.longest = longestRoadOf(s, i)));
+    s.setupIdx++;
+    if (s.setupIdx >= s.setupOrder.length) { s.cur = 0; s.phase = 'roll'; s.turn = 1; log(s, `${s.players[0].name}'s turn`); }
+    else { s.cur = s.setupOrder[s.setupIdx]; s.phase = 'setupSettlement'; }
+    return;
+  }
+  if (s.phase === 'roadBuilding') {
+    s.freeRoads--;
+    if (s.freeRoads <= 0 || P.roads < 1 || legalRoads(s, p).length === 0) { s.freeRoads = 0; s.phase = s.afterRB || 'main'; }
+  }
+  log(s, `${P.name} built a road`);
+  updateLongest(s); checkWin(s);
+}
+function buildCity(s, p, v) {
+  const P = s.players[p];
+  if (!legalCities(s, p).includes(v) || P.cities < 1 || !canAfford(P.hand, COST.city)) throw new Error('illegal city');
+  pay(s, p, COST.city);
+  s.verts[v].type = 2; P.cities--; P.setts++; s.last = { v, p };
+  log(s, `${P.name} built a city`);
+  checkWin(s);
+}
+function buyDev(s, p) {
+  const P = s.players[p];
+  if (!s.devDeck.length || !canAfford(P.hand, COST.dev)) throw new Error('cannot buy dev');
+  pay(s, p, COST.dev);
+  const t = s.devDeck.pop();
+  P.devs.push({ type: t, turn: s.turn });
+  log(s, `${P.name} bought a development card`);
+  checkWin(s);
+  return t;
+}
+function playableDevs(s, p) {
+  if (s.playedDev) return [];
+  const P = s.players[p];
+  const out = new Set();
+  P.devs.forEach((d) => { if (d.type !== 1 && d.turn < s.turn) out.add(d.type); });
+  if (s.phase === 'roll') { for (const t of [...out]) if (t !== 0) out.delete(t); }
+  else if (s.phase !== 'main') return [];
+  return [...out];
+}
+function removeDev(s, p, type) {
+  const P = s.players[p];
+  const i = P.devs.findIndex((d) => d.type === type && d.turn < s.turn);
+  if (i < 0 || s.playedDev) throw new Error('cannot play dev');
+  P.devs.splice(i, 1); s.playedDev = true;
+}
+function playKnight(s, p) {
+  removeDev(s, p, 0);
+  s.players[p].knights++;
+  log(s, `${s.players[p].name} played a Knight`);
+  updateArmy(s, p);
+  s.afterRobber = s.phase; s.phase = 'robber';
+  checkWin(s);
+}
+function playRoadBuilding(s, p) {
+  removeDev(s, p, 2);
+  log(s, `${s.players[p].name} played Road Building`);
+  s.freeRoads = Math.min(2, s.players[p].roads);
+  if (s.freeRoads > 0 && legalRoads(s, p).length) { s.afterRB = 'main'; s.phase = 'roadBuilding'; }
+}
+function playYearOfPlenty(s, p, r1, r2) {
+  removeDev(s, p, 3);
+  give(s, p, r1, 1); give(s, p, r2, 1);
+  log(s, `${s.players[p].name} played Year of Plenty (${RES[r1]}, ${RES[r2]})`);
+}
+function playMonopoly(s, p, r) {
+  removeDev(s, p, 4);
+  let tot = 0; const took = s.players.map(() => 0);
+  s.players.forEach((P, i) => { if (i !== p) { took[i] = P.hand[r]; tot += P.hand[r]; s.players[p].hand[r] += P.hand[r]; P.hand[r] = 0; } });
+  emit(s, { type: 'mono', p, res: r, took });
+  log(s, `${s.players[p].name} played Monopoly on ${RES[r]} (+${tot})`);
+}
+function roll(s, p, forced) {
+  if (s.phase !== 'roll') throw new Error('not roll phase');
+  const d1 = forced ? forced[0] : 1 + Math.floor(rand(s) * 6);
+  const d2 = forced ? forced[1] : 1 + Math.floor(rand(s) * 6);
+  s.dice = [d1, d2];
+  const t = d1 + d2;
+  log(s, `${s.players[p].name} rolled ${t}`);
+  if (t === 7) {
+    emit(s, { type: 'roll', p, sum: 7, got: s.players.map(() => [0, 0, 0, 0, 0]) });
+    s.pendingDiscard = s.players.map((P, i) => i).filter((i) => sum(s.players[i].hand) > 7);
+    s.discardNeed = {};
+    s.pendingDiscard.forEach((i) => (s.discardNeed[i] = Math.floor(sum(s.players[i].hand) / 2)));
+    s.afterRobber = 'main';
+    s.phase = s.pendingDiscard.length ? 'discard' : 'robber';
+    return t;
+  }
+  // distribute with bank shortage rule
+  const claims = s.players.map(() => [0, 0, 0, 0, 0]);
+  const got = s.players.map(() => [0, 0, 0, 0, 0]);
+  s.hexes.forEach((h, hi) => {
+    if (h.num !== t || hi === s.robber || h.res < 0) return;
+    h.verts.forEach((v) => { const V = s.verts[v]; if (V.owner >= 0) claims[V.owner][h.res] += V.type; });
+  });
+  for (let r = 0; r < 5; r++) {
+    const total = sum(claims.map((c) => c[r]));
+    const claimants = claims.filter((c) => c[r] > 0).length;
+    if (total > s.bank[r] && claimants > 1) continue;
+    claims.forEach((c, i) => { if (c[r]) got[i][r] = give(s, i, r, c[r]); });
+  }
+  emit(s, { type: 'roll', p, sum: t, got });
+  s.phase = 'main';
+  return t;
+}
+function discard(s, p, cards) {
+  if (s.phase !== 'discard' || !s.pendingDiscard.includes(p)) throw new Error('no discard');
+  if (sum(cards) !== s.discardNeed[p] || cards.some((c, i) => c < 0 || c > s.players[p].hand[i])) throw new Error('bad discard');
+  pay(s, p, cards);
+  log(s, `${s.players[p].name} discarded ${sum(cards)}`);
+  emit(s, { type: 'discard', p, cards: cards.slice() });
+  s.pendingDiscard = s.pendingDiscard.filter((x) => x !== p);
+  if (!s.pendingDiscard.length) s.phase = 'robber';
+}
+function robberVictims(s, p, h) {
+  const set = new Set();
+  s.hexes[h].verts.forEach((v) => { const o = s.verts[v].owner; if (o >= 0 && o !== p && sum(s.players[o].hand) > 0) set.add(o); });
+  return [...set];
+}
+function moveRobber(s, p, h, victim) {
+  if (s.phase !== 'robber' || h === s.robber) throw new Error('bad robber');
+  s.robber = h;
+  const vs = robberVictims(s, p, h);
+  let stolen = -1;
+  if (vs.length) {
+    if (!vs.includes(victim)) victim = vs[0];
+    const H = s.players[victim].hand;
+    let k = Math.floor(rand(s) * sum(H));
+    for (let r = 0; r < 5; r++) { if (k < H[r]) { stolen = r; break; } k -= H[r]; }
+    H[stolen]--; s.players[p].hand[stolen]++;
+    emit(s, { type: 'steal', p, victim, res: stolen });
+    log(s, `${s.players[p].name} moved the robber and stole from ${s.players[victim].name}`);
+  } else log(s, `${s.players[p].name} moved the robber`);
+  s.phase = s.afterRobber || 'main';
+  return stolen;
+}
+function bankTrade(s, p, giveR, getR) {
+  const ratio = tradeRatios(s, p)[giveR];
+  const P = s.players[p];
+  if (s.phase !== 'main' || P.hand[giveR] < ratio || s.bank[getR] < 1 || giveR === getR) throw new Error('bad trade');
+  P.hand[giveR] -= ratio; s.bank[giveR] += ratio; give(s, p, getR, 1);
+  log(s, `${P.name} traded ${ratio} ${RES[giveR]} → 1 ${RES[getR]}`);
+}
+function playerTrade(s, a, b, giveArr, getArr) {
+  const A = s.players[a], B = s.players[b];
+  if (!canAfford(A.hand, giveArr) || !canAfford(B.hand, getArr)) throw new Error('bad player trade');
+  for (let i = 0; i < 5; i++) { A.hand[i] += getArr[i] - giveArr[i]; B.hand[i] += giveArr[i] - getArr[i]; }
+  log(s, `${A.name} traded with ${B.name}`);
+}
+function endTurn(s) {
+  if (s.phase !== 'main') throw new Error('cannot end now');
+  s.cur = (s.cur + 1) % s.players.length;
+  s.turn++; s.playedDev = false; s.dice = null; s.phase = 'roll';
+  log(s, `${s.players[s.cur].name}'s turn`);
+}
+
+const Engine = {
+  RES, RES_ICON, COST, DEV, DEV_NAME, pips, sum, newGame, vp, canAfford, legalSettlements, legalCities,
+  legalRoads, tradeRatios, production, longestRoadOf, placeSettlement, placeRoad, buildCity, buyDev,
+  playableDevs, playKnight, playRoadBuilding, playYearOfPlenty, playMonopoly, roll, discard,
+  robberVictims, moveRobber, emit, bankTrade, playerTrade, endTurn, vertexFree, log,
+};
+if (typeof module !== 'undefined') module.exports = Engine;
+if (typeof window !== 'undefined') window.Engine = Engine;
+
+</script>
+<script>
+// ===== Bot AI: heuristic planner =====
+(function () {
+const E = (typeof module !== 'undefined') ? require('./engine.js') : window.Engine;
+const { pips, sum, COST } = E;
+const VPVAL = 10;
+
+function boardPips(s) {
+  if (s._bp) return s._bp;
+  const bp = [0, 0, 0, 0, 0];
+  s.hexes.forEach((h) => { if (h.res >= 0) bp[h.res] += pips(h.num); });
+  return (s._bp = bp);
+}
+function weights(s, p) {
+  const v = E.vp(s, p);
+  const base = v >= 5 ? [0.85, 0.85, 0.8, 1.15, 1.15] : [1.1, 1.1, 0.85, 1.0, 0.9];
+  const bp = boardPips(s); const avg = sum(bp) / 5;
+  return base.map((w, r) => w * Math.min(1.35, Math.max(0.8, Math.sqrt(avg / Math.max(1, bp[r])))));
+}
+function spotValue(s, p, v, prod, w) {
+  const V = s.verts[v];
+  let val = 0;
+  V.hexes.forEach((h) => {
+    const H = s.hexes[h]; if (H.res < 0) return;
+    const pv = pips(H.num) * (h === s.robber ? 0.6 : 1);
+    val += pv * w[H.res];
+    if (prod[H.res] === 0) val += pv * 0.35;
+  });
+  if (V.port) {
+    if (V.port.ratio === 2) {
+      let own = prod[V.port.res];
+      V.hexes.forEach((h) => { if (s.hexes[h].res === V.port.res) own += pips(s.hexes[h].num); });
+      val += own * 0.25 + 1;
+    } else val += 1.5 + sum(prod) * 0.05;
+  }
+  return val;
+}
+function cityValue(s, p, v, w) {
+  let val = 0;
+  s.verts[v].hexes.forEach((h) => { const H = s.hexes[h]; if (H.res >= 0) val += pips(H.num) * w[H.res] * (h === s.robber ? 0.6 : 1); });
+  return val;
+}
+function gameFactor(s, p) { return (10 - E.vp(s, p)) / 10 + 0.35; }
+
+// ---- trade planning ----
+function planTrades(s, p, hand, cost, allowDomestic) {
+  // returns {trades:[{kind,give,get,n}], missing} where missing = units still uncovered
+  const ratios = E.tradeRatios(s, p);
+  const h = hand.slice();
+  const trades = [];
+  let missing = 0;
+  for (let r = 0; r < 5; r++) {
+    let need = cost[r] - h[r];
+    while (need > 0) {
+      // best surplus resource
+      let best = -1, bestKey = Infinity;
+      for (let g = 0; g < 5; g++) {
+        if (g === r) continue;
+        const surplus = h[g] - cost[g];
+        if (surplus >= ratios[g] && s.bank[r] > 0) {
+          const key = ratios[g] * 10 - surplus;
+          if (key < bestKey) { bestKey = key; best = g; }
+        }
+      }
+      if (best < 0) { missing += need; break; }
+      trades.push({ kind: 'bank', give: best, get: r });
+      h[best] -= ratios[best]; h[r] += 1; need--;
+    }
+  }
+  return { trades, missing, after: h };
+}
+function missingFor(hand, cost) { let m = 0; for (let r = 0; r < 5; r++) m += Math.max(0, cost[r] - hand[r]); return m; }
+
+// ---- goals ----
+function goals(s, p) {
+  const P = s.players[p];
+  const w = weights(s, p), prod = E.production(s, p), gf = gameFactor(s, p);
+  const out = [];
+  if (P.cities > 0) {
+    let best = -1, bv = -1;
+    E.legalCities(s, p).forEach((v) => { const c = cityValue(s, p, v, w); if (c > bv) { bv = c; best = v; } });
+    if (best >= 0) out.push({ kind: 'city', v: best, cost: COST.city, gain: VPVAL + bv * gf * 1.1 });
+  }
+  if (P.setts > 0) {
+    let best = -1, bv = -1;
+    E.legalSettlements(s, p).forEach((v) => { const c = spotValue(s, p, v, prod, w); if (c > bv) { bv = c; best = v; } });
+    if (best >= 0) out.push({ kind: 'settlement', v: best, cost: COST.settlement, gain: VPVAL + 1 + bv * gf });
+  }
+  if (P.roads > 0) {
+    const r = bestRoad(s, p, prod, w, gf);
+    if (r && r.gain > 0) out.push({ kind: 'road', e: r.e, cost: COST.road, gain: r.gain });
+  }
+  if (s.devDeck.length) {
+    let g = 6.5 + 2 * gf;
+    const me = P.knights + P.devs.filter((d) => d.type === 0).length;
+    const holder = s.armyOwner;
+    const hk = holder >= 0 ? s.players[holder].knights : 2;
+    if (holder !== p && me + 1 >= hk) g += 3;
+    if (P.setts === 0 && P.cities === 0) g += 6;
+    out.push({ kind: 'dev', cost: COST.dev, gain: g });
+  }
+  return out;
+}
+function bestRoad(s, p, prod, w, gf) {
+  const P = s.players[p];
+  const legalNow = P.setts > 0 ? E.legalSettlements(s, p) : [];
+  const legalSet = new Set(legalNow);
+  let bestLegal = 0;
+  legalNow.forEach((v) => (bestLegal = Math.max(bestLegal, spotValue(s, p, v, prod, w))));
+  const holder = s.longestOwner;
+  const holderLen = holder >= 0 ? s.players[holder].longest : 4;
+  const myLen = P.longest;
+  let best = null;
+  for (const e of E.legalRoads(s, p)) {
+    let gain = -2.5;
+    const Ed = s.edges[e];
+    if (P.setts > 0) {
+      for (const wv of [Ed.a, Ed.b]) {
+        const V = s.verts[wv];
+        const reachedAlready = V.owner === p || V.edges.some((x) => x !== e && s.edges[x].owner === p);
+        if (reachedAlready || (V.owner !== -1)) continue;
+        let g = 0;
+        if (E.vertexFree(s, wv) && !legalSet.has(wv)) g = 0.75 * spotValue(s, p, wv, prod, w);
+        V.adj.forEach((x) => {
+          if (E.vertexFree(s, x) && !legalSet.has(x)) g = Math.max(g, 0.45 * spotValue(s, p, x, prod, w));
+        });
+        // contested: opponent roads nearby make spot urgent
+        const contested = V.adj.some((x) => s.verts[x].edges.some((y) => s.edges[y].owner >= 0 && s.edges[y].owner !== p));
+        if (contested) g *= 1.15;
+        if (legalNow.length) g = Math.max(0, g - bestLegal * 0.6) * 0.6;
+        gain = Math.max(gain, g * gf - 2.5 + (legalNow.length ? 0 : 1));
+      }
+    }
+    // longest road
+    if (myLen >= 3 && holder !== p) {
+      Ed.owner = p; const nl = E.longestRoadOf(s, p); Ed.owner = -1;
+      if (nl > myLen) {
+        if (nl >= 5 && nl > holderLen) gain = Math.max(gain, 2 * VPVAL * 0.95);
+        else if (nl >= holderLen - 1) gain = Math.max(gain, 2.5 + (P.setts === 0 ? 5 : 0));
+      }
+    } else if (holder === p) {
+      // defend lead if someone is close
+      const close = s.players.some((Q, i) => i !== p && Q.longest >= myLen - 1);
+      if (close) { Ed.owner = p; const nl = E.longestRoadOf(s, p); Ed.owner = -1; if (nl > myLen) gain = Math.max(gain, 4); }
+    }
+    if (!best || gain > best.gain) best = { e, gain };
+  }
+  return best;
+}
+function chooseGoal(s, p) {
+  const P = s.players[p];
+  const gs = goals(s, p);
+  if (!gs.length) return null;
+  gs.forEach((g) => {
+    const pl = planTrades(s, p, P.hand, g.cost);
+    g.plan = pl;
+    g.ready = pl.missing === 0;
+    g.score = g.gain - pl.trades.length * 1.2 - pl.missing * 2.2;
+  });
+  const primary = gs.reduce((a, b) => (b.gain - missingFor(P.hand, b.cost) * 2 > a.gain - missingFor(P.hand, a.cost) * 2 ? b : a));
+  const ready = gs.filter((g) => g.ready).sort((a, b) => b.score - a.score);
+  for (const g of ready) {
+    if (g === primary) return { goal: g, primary };
+    // would spending on g set back primary?
+    const after = g.plan.after.map((x, i) => x - g.cost[i]);
+    const hurt = missingFor(after, primary.cost) > missingFor(P.hand, primary.cost);
+    if (!hurt || sum(P.hand) - sum(g.cost) > 7 || g.gain >= primary.gain * 0.85) return { goal: g, primary };
+  }
+  return { goal: null, primary };
+}
+
+// ---- trade responses ----
+function handUtility(s, p, hand) {
+  const gs = goals(s, p);
+  let best = 0;
+  gs.forEach((g) => {
+    const tot = sum(g.cost);
+    const m = missingFor(hand, g.cost);
+    best = Math.max(best, g.gain * Math.pow(1 - m / tot, 2));
+  });
+  const w = weights(s, p);
+  return best + hand.reduce((a, c, r) => a + c * w[r] * 0.35, 0) - Math.max(0, sum(hand) - 7) * 0.6;
+}
+function respondTrade(s, b, a, recv, givee) {
+  // bot b receives `recv`, gives `givee` to player a
+  if (!E.canAfford(s.players[b].hand, givee)) return false;
+  if (E.vp(s, a, false) >= 8) return false;
+  const before = handUtility(s, b, s.players[b].hand);
+  const h2 = s.players[b].hand.map((x, i) => x + recv[i] - givee[i]);
+  const after = handUtility(s, b, h2);
+  // give leaders worse deals
+  const margin = 0.4 + Math.max(0, E.vp(s, a, false) - E.vp(s, b, false)) * 0.4;
+  return after > before + margin;
+}
+
+// ---- discard ----
+function chooseDiscard(s, p) {
+  const n = s.discardNeed[p];
+  const hand = s.players[p].hand.slice();
+  const out = [0, 0, 0, 0, 0];
+  const cg = chooseGoal(s, p);
+  const target = cg && cg.primary ? cg.primary.cost : COST.settlement;
+  const w = weights(s, p);
+  for (let k = 0; k < n; k++) {
+    let worst = -1, wv = Infinity;
+    for (let r = 0; r < 5; r++) {
+      if (hand[r] <= 0) continue;
+      const v = (hand[r] <= target[r] ? 10 : 0) + w[r] - (hand[r] - target[r]) * 0.3;
+      if (v < wv) { wv = v; worst = r; }
+    }
+    hand[worst]--; out[worst]++;
+  }
+  return out;
+}
+
+// ---- robber ----
+function chooseRobber(s, p) {
+  let best = -1, bv = -Infinity, victim = -1;
+  const leaderVp = Math.max(...s.players.map((Q, i) => (i === p ? 0 : E.vp(s, i, false))));
+  s.hexes.forEach((H, h) => {
+    if (h === s.robber) return;
+    let v = 0;
+    let mine = false;
+    H.verts.forEach((x) => {
+      const V = s.verts[x]; if (V.owner < 0) return;
+      if (V.owner === p) { mine = true; return; }
+      const ov = E.vp(s, V.owner, false);
+      v += pips(H.num) * V.type * (1 + ov / 4 + (ov === leaderVp ? 0.5 : 0));
+    });
+    if (mine) v -= 40;
+    const vs = E.robberVictims(s, p, h);
+    if (vs.length) v += 3;
+    if (H.res < 0) v -= 1;
+    if (v > bv) { bv = v; best = h; }
+  });
+  const vs = E.robberVictims(s, p, best);
+  if (vs.length) {
+    vs.sort((a, b) => (E.vp(s, b, false) * 3 + sum(s.players[b].hand)) - (E.vp(s, a, false) * 3 + sum(s.players[a].hand)));
+    victim = vs[0];
+  }
+  return { hex: best, victim };
+}
+function robberHurtsMe(s, p) {
+  let hurt = 0;
+  s.hexes[s.robber].verts.forEach((x) => { if (s.verts[x].owner === p) hurt += pips(s.hexes[s.robber].num) * s.verts[x].type; });
+  return hurt;
+}
+
+// ---- setup ----
+function setupSettlement(s, p) {
+  const w = weights(s, p), prod = E.production(s, p, true);
+  const first = s.setupIdx < s.players.length;
+  let best = -1, bv = -Infinity;
+  E.legalSettlements(s, p, true).forEach((v) => {
+    let val = spotValue(s, p, v, prod, w);
+    // diversity & complementarity
+    const resSet = new Set(s.verts[v].hexes.map((h) => s.hexes[h].res).filter((r) => r >= 0));
+    val += resSet.size * 0.8;
+    if (!first) {
+      // want wood+brick for expansion if missing
+      if (prod[0] === 0 && resSet.has(0)) val += 2.5;
+      if (prod[1] === 0 && resSet.has(1)) val += 2.5;
+      if (prod[3] === 0 && resSet.has(3)) val += 1.5;
+    }
+    // expansion room nearby
+    let room = 0;
+    s.verts[v].adj.forEach((a) => s.verts[a].adj.forEach((b) => { if (b !== v && E.vertexFree(s, b)) room = Math.max(room, spotValue(s, p, b, prod, w)); }));
+    val += room * 0.12;
+    if (val > bv) { bv = val; best = v; }
+  });
+  return best;
+}
+function setupRoad(s, p) {
+  const w = weights(s, p), prod = E.production(s, p, true);
+  let best = -1, bv = -Infinity;
+  E.legalRoads(s, p).forEach((e) => {
+    const Ed = s.edges[e];
+    const far = Ed.a === s.lastSetupVert ? Ed.b : Ed.a;
+    let val = 0;
+    s.verts[far].adj.forEach((x) => { if (x !== s.lastSetupVert && E.vertexFree(s, x)) val = Math.max(val, spotValue(s, p, x, prod, w)); });
+    val -= s.verts[far].adj.filter((x) => s.verts[x].owner >= 0 && s.verts[x].owner !== p).length;
+    if (val > bv) { bv = val; best = e; }
+  });
+  return best;
+}
+
+// ---- dev card play decisions ----
+function tryDev(s, p, preRoll) {
+  const avail = E.playableDevs(s, p);
+  if (!avail.length) return null;
+  const P = s.players[p];
+  if (avail.includes(0)) {
+    const holder = s.armyOwner, hk = holder >= 0 ? s.players[holder].knights : 2;
+    const winsArmy = holder !== p && P.knights + 1 > hk && P.knights + 1 >= 3;
+    const winNow = winsArmy && E.vp(s, p) + 2 >= 10;
+    if (winNow || robberHurtsMe(s, p) >= 4 || winsArmy || (!preRoll && P.devs.filter((d) => d.type === 0).length >= 2)) {
+      E.playKnight(s, p); return 'knight';
+    }
+  }
+  if (preRoll) return null;
+  const cg = chooseGoal(s, p);
+  const prim = cg && cg.primary;
+  if (avail.includes(4) && prim) {
+    let br = -1, bc = 0;
+    for (let r = 0; r < 5; r++) {
+      const c = s.players.reduce((a, Q, i) => a + (i === p ? 0 : Q.hand[r]), 0);
+      const useful = c * (prim.cost[r] > P.hand[r] ? 1.5 : 0.6 / E.tradeRatios(s, p)[r] * 2);
+      if (useful > bc) { bc = useful; br = r; }
+    }
+    if (bc >= 3) { E.playMonopoly(s, p, br); return 'monopoly'; }
+  }
+  if (avail.includes(3) && prim) {
+    const need = [];
+    for (let r = 0; r < 5; r++) for (let k = P.hand[r]; k < prim.cost[r]; k++) need.push(r);
+    if (need.length >= 1 && need.length <= 2) {
+      const r1 = need[0], r2 = need[1] ?? need[0];
+      if (s.bank[r1] > 0 && s.bank[r2] > (r1 === r2 ? 1 : 0)) { E.playYearOfPlenty(s, p, r1, r2); return 'yop'; }
+    }
+  }
+  if (avail.includes(2) && P.roads > 0) {
+    const r = bestRoad(s, p, E.production(s, p), weights(s, p), gameFactor(s, p));
+    if (r && r.gain > 1) { E.playRoadBuilding(s, p); return 'roadBuilding'; }
+  }
+  return null;
+}
+
+// ---- domestic trade attempts (bot -> other bots) ----
+function tryDomestic(s, p, goal) {
+  const P = s.players[p];
+  s._tried = s._tried || {};
+  const key = s.turn + ':' + p;
+  s._tried[key] = s._tried[key] || 0;
+  if (s._tried[key] >= 3) return false;
+  const need = goal.cost.map((c, r) => Math.max(0, c - P.hand[r]));
+  const r = need.findIndex((x) => x > 0);
+  if (r < 0) return false;
+  const surplus = P.hand.map((c, i) => c - goal.cost[i]);
+  const order = [0, 1, 2, 3, 4].filter((g) => surplus[g] > 0).sort((a, b) => surplus[b] - surplus[a]);
+  for (const g of order) {
+    for (let q = 0; q < s.players.length; q++) {
+      if (q === p || !s.players[q].isBot || s.players[q].hand[r] < 1) continue;
+      for (const amt of [1, 2]) {
+        if (surplus[g] < amt) continue;
+        const giveArr = [0, 0, 0, 0, 0], getArr = [0, 0, 0, 0, 0];
+        giveArr[g] = amt; getArr[r] = 1;
+        if (respondTrade(s, q, p, giveArr, getArr)) {
+          s._tried[key]++;
+          E.playerTrade(s, p, q, giveArr, getArr);
+          return true;
+        }
+      }
+    }
+  }
+  s._tried[key]++;
+  return false;
+}
+
+// ---- one bot step. returns short string describing action or null if no bot needs to act ----
+function step(s) {
+  if (s.phase === 'over') return null;
+  if (s.phase === 'discard') {
+    const p = s.pendingDiscard.find((i) => s.players[i].isBot);
+    if (p === undefined) return null;
+    E.discard(s, p, chooseDiscard(s, p));
+    return 'discard';
+  }
+  const p = s.cur, P = s.players[p];
+  if (!P.isBot) return null;
+  s._steps = (s._steps || 0) + 1;
+  switch (s.phase) {
+    case 'setupSettlement': E.placeSettlement(s, p, setupSettlement(s, p)); return 'settlement';
+    case 'setupRoad': E.placeRoad(s, p, setupRoad(s, p)); return 'road';
+    case 'roll': {
+      s._steps = 0;
+      const d = tryDev(s, p, true);
+      if (d) return d;
+      E.roll(s, p); return 'roll';
+    }
+    case 'robber': { const c = chooseRobber(s, p); E.moveRobber(s, p, c.hex, c.victim); return 'robber'; }
+    case 'roadBuilding': {
+      const r = bestRoad(s, p, E.production(s, p), weights(s, p), gameFactor(s, p));
+      E.placeRoad(s, p, r ? r.e : E.legalRoads(s, p)[0]); return 'road';
+    }
+    case 'main': {
+      if (s._steps > 40) { E.endTurn(s); return 'end'; }
+      const d = tryDev(s, p, false);
+      if (d) return d;
+      const cg = chooseGoal(s, p);
+      if (cg && cg.goal) {
+        const g = cg.goal;
+        if (g.plan.trades.length) {
+          if (tryDomestic(s, p, g)) return 'trade';
+          const t = g.plan.trades[0];
+          E.bankTrade(s, p, t.give, t.get); return 'trade';
+        }
+        if (g.kind === 'city') E.buildCity(s, p, g.v);
+        else if (g.kind === 'settlement') E.placeSettlement(s, p, g.v);
+        else if (g.kind === 'road') E.placeRoad(s, p, g.e);
+        else E.buyDev(s, p);
+        return g.kind;
+      }
+      // not ready: try a domestic trade toward primary, or dump surplus if hand large
+      if (cg && cg.primary && missingFor(P.hand, cg.primary.cost) <= 2 && tryDomestic(s, p, cg.primary)) return 'trade';
+      if (cg && cg.primary && sum(P.hand) > 7) {
+        const pl = planTrades(s, p, P.hand, cg.primary.cost);
+        if (pl.trades.length) { const t = pl.trades[0]; E.bankTrade(s, p, t.give, t.get); return 'trade'; }
+      }
+      E.endTurn(s); return 'end';
+    }
+  }
+  return null;
+}
+
+const AI = { step, respondTrade, chooseGoal };
+if (typeof module !== 'undefined') module.exports = AI; else window.AI = AI;
+})();
+
+</script>
+<script>
+(function(){
+const E = window.Engine, AI = window.AI;
+const { RES, RES_ICON, COST, DEV_NAME, sum } = E;
+const SC = 50;
+const HEXCOL = ['#2f7d3a', '#c0623a', '#9ccc65', '#e8c547', '#8d99a6'];
+const DESERT = '#d9c79a';
+const COLORS = ['#e0453a', '#2f6fde', '#f39a2b', '#f2f2f2'];
+const CNAMES = ['Red', 'Blue', 'Orange', 'White'];
+const SAVE = 'hexlands-save-v1', CFG = 'hexlands-cfg-v1';
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+let s = null;
+const ui = { mode: null, viewer: -1, speed: 1, botTimer: null, lock: false };
+
+// ---------- helpers ----------
+const humans = () => s.players.filter((p) => !p.isBot).map((p) => p.id);
+const multiHuman = () => humans().length > 1;
+function needsViewer() {
+  // which human must be looking at the screen now (or -1)
+  if (!s || s.phase === 'over') return -1;
+  if (s.phase === 'discard') { const h = s.pendingDiscard.find((i) => !s.players[i].isBot); return h ?? -1; }
+  return s.players[s.cur].isBot ? -1 : s.cur;
+}
+function shownHand() {
+  if (!multiHuman()) { const h = humans(); return h.length ? h[0] : -1; }
+  return ui.viewer;
+}
+function save() { if (s && s.phase !== 'over') store.set(SAVE, { s, speed: ui.speed }); else store.del(SAVE); }
+
+// ---------- rendering ----------
+function hexPoints(h) {
+  const pts = [];
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); pts.push(((h.x + 0.97 * Math.cos(a)) * SC).toFixed(1) + ',' + ((h.y + 0.97 * Math.sin(a)) * SC).toFixed(1)); }
+  return pts.join(' ');
+}
+function renderBoard() {
+  const me = s.cur, P = s.players[me];
+  const humanTurn = !P.isBot && s.phase !== 'discard' && s.phase !== 'over';
+  let out = '';
+  const rolled = s.dice && s.phase !== 'roll' && s.phase !== 'over' ? s.dice[0] + s.dice[1] : 0;
+  // sea ring
+  out += `<polygon points="${[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i);return (Math.cos(a)*262).toFixed(0)+','+(Math.sin(a)*262).toFixed(0);}).join(' ')}" fill="#2a5d8a" stroke="#3a76a8" stroke-width="4"/>`;
+  // ports
+  s.ports.forEach((pt) => {
+    const e = s.edges[pt.edge], a = s.verts[e.a], b = s.verts[e.b];
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, len = Math.hypot(mx, my);
+    const px = mx + mx / len * 0.62, py = my + my / len * 0.62;
+    out += `<line x1="${a.x*SC}" y1="${a.y*SC}" x2="${px*SC}" y2="${py*SC}" stroke="#d8c08a" stroke-width="4"/><line x1="${b.x*SC}" y1="${b.y*SC}" x2="${px*SC}" y2="${py*SC}" stroke="#d8c08a" stroke-width="4"/>`;
+    out += `<circle cx="${px*SC}" cy="${py*SC}" r="17" fill="#f5ead0" stroke="#8a6d3b" stroke-width="2"/>`;
+    if (pt.res === -1) out += `<text x="${px*SC}" y="${py*SC+5}" text-anchor="middle" font-size="13" font-weight="800" fill="#333">3:1</text>`;
+    else out += `<text x="${px*SC}" y="${py*SC-1}" text-anchor="middle" font-size="13">${RES_ICON[pt.res]}</text><text x="${px*SC}" y="${py*SC+12}" text-anchor="middle" font-size="9" font-weight="800" fill="#333">2:1</text>`;
+  });
+  // hexes
+  s.hexes.forEach((h, i) => {
+    out += `<polygon points="${hexPoints(h)}" fill="${h.res < 0 ? DESERT : HEXCOL[h.res]}" stroke="#e9dcb5" stroke-width="3"/>`;
+    if (rolled && h.num === rolled && i !== s.robber) out += `<polygon points="${hexPoints(h)}" fill="none" stroke="#ffd25e" stroke-width="5"/>`;
+    const cx = h.x * SC, cy = h.y * SC;
+    if (h.res >= 0) out += `<text x="${cx}" y="${cy - 16}" text-anchor="middle" font-size="15" opacity=".9">${RES_ICON[h.res]}</text>`;
+    if (h.num) {
+      const hot = h.num === 6 || h.num === 8;
+      out += `<circle cx="${cx}" cy="${cy+6}" r="15" fill="#f8f1dc" stroke="#0004"/>`;
+      out += `<text x="${cx}" y="${cy+11}" text-anchor="middle" font-size="15" font-weight="800" fill="${hot ? '#c8231a' : '#222'}">${h.num}</text>`;
+      const pp = E.pips(h.num);
+      for (let k = 0; k < pp; k++) out += `<circle cx="${cx + (k - (pp - 1) / 2) * 3.6}" cy="${cy + 16}" r="1.3" fill="${hot ? '#c8231a' : '#222'}"/>`;
+    }
+    if (i === s.robber) out += `<g transform="translate(${cx+16},${cy-4})"><ellipse cx="0" cy="14" rx="9" ry="4" fill="#0006"/><path d="M-7 13 Q-8 0 -4 -3 A6 6 0 1 1 4 -3 Q8 0 7 13 Z" fill="#333" stroke="#000"/></g>`;
+  });
+  // roads
+  s.edges.forEach((e) => {
+    if (e.owner < 0) return;
+    const a = s.verts[e.a], b = s.verts[e.b];
+    const x1 = a.x + (b.x - a.x) * 0.12, y1 = a.y + (b.y - a.y) * 0.12, x2 = b.x + (a.x - b.x) * 0.12, y2 = b.y + (a.y - b.y) * 0.12;
+    out += `<line x1="${x1*SC}" y1="${y1*SC}" x2="${x2*SC}" y2="${y2*SC}" stroke="#111" stroke-width="10" stroke-linecap="round"/>`;
+    out += `<line x1="${x1*SC}" y1="${y1*SC}" x2="${x2*SC}" y2="${y2*SC}" stroke="${COLORS[e.owner]}" stroke-width="6.5" stroke-linecap="round"/>`;
+  });
+  // buildings
+  s.verts.forEach((v) => {
+    if (v.owner < 0) return;
+    const x = v.x * SC, y = v.y * SC, c = COLORS[v.owner];
+    if (v.type === 1) out += `<path transform="translate(${x},${y})" d="M-8 9 V-2 L0 -10 L8 -2 V9 Z" fill="${c}" stroke="#111" stroke-width="2"/>`;
+    else out += `<path transform="translate(${x},${y})" d="M-12 10 V-3 L-6 -10 L0 -3 V-1 H12 V10 Z" fill="${c}" stroke="#111" stroke-width="2.2"/>`;
+  });
+  // most recent piece placed by someone else
+  if (s.last && s.last.p !== shownHand() && s.phase !== 'over') {
+    if (s.last.v !== undefined) { const v = s.verts[s.last.v]; out += `<circle cx="${v.x*SC}" cy="${v.y*SC}" r="17" fill="none" stroke="#ffd25e" stroke-width="2.5" stroke-dasharray="4 3"/>`; }
+    else if (s.last.e !== undefined) { const a = s.verts[s.edges[s.last.e].a], b = s.verts[s.edges[s.last.e].b]; out += `<circle cx="${(a.x+b.x)/2*SC}" cy="${(a.y+b.y)/2*SC}" r="13" fill="none" stroke="#ffd25e" stroke-width="2.5" stroke-dasharray="4 3"/>`; }
+  }
+  // targets
+  if (humanTurn) {
+    const ph = s.phase;
+    if (ph === 'setupSettlement' || (ph === 'main' && ui.mode === 'settlement'))
+      E.legalSettlements(s, me, ph === 'setupSettlement').forEach((v) => (out += `<circle class="tgt" cx="${s.verts[v].x*SC}" cy="${s.verts[v].y*SC}" r="9"/><circle data-v="${v}" cx="${s.verts[v].x*SC}" cy="${s.verts[v].y*SC}" r="22" fill="transparent" style="cursor:pointer"/>`));
+    if (ph === 'main' && ui.mode === 'city')
+      E.legalCities(s, me).forEach((v) => (out += `<circle class="tgt" cx="${s.verts[v].x*SC}" cy="${s.verts[v].y*SC}" r="15" fill-opacity=".55"/><circle data-v="${v}" cx="${s.verts[v].x*SC}" cy="${s.verts[v].y*SC}" r="22" fill="transparent" style="cursor:pointer"/>`));
+    if (ph === 'setupRoad' || ph === 'roadBuilding' || (ph === 'main' && ui.mode === 'road'))
+      E.legalRoads(s, me).forEach((e) => {
+        const a = s.verts[s.edges[e].a], b = s.verts[s.edges[e].b];
+        const x1 = a.x + (b.x - a.x) * 0.2, y1 = a.y + (b.y - a.y) * 0.2, x2 = b.x + (a.x - b.x) * 0.2, y2 = b.y + (a.y - b.y) * 0.2;
+        out += `<line class="tgtE" x1="${x1*SC}" y1="${y1*SC}" x2="${x2*SC}" y2="${y2*SC}"/><line class="hit" data-e="${e}" x1="${x1*SC}" y1="${y1*SC}" x2="${x2*SC}" y2="${y2*SC}"/>`;
+      });
+    if (ph === 'robber')
+      s.hexes.forEach((h, i) => { if (i !== s.robber) out += `<polygon class="tgtH" data-h="${i}" points="${hexPoints(h)}"/>`; });
+  }
+  $('board').innerHTML = out;
+}
+function renderPlayers() {
+  $('players').innerHTML = s.players.map((P, i) => {
+    const showAll = i === shownHand() || s.phase === 'over';
+    const v = E.vp(s, i, showAll);
+    const nd = P.devs.length;
+    return `<div class="pl ${i === s.cur ? 'cur' : ''}"><div class="nm"><span class="dot" style="background:${P.color}"></span><span class="n">${P.name}${P.isBot ? ' 🤖' : ''}</span><span class="vp">${v}</span></div>
+      <div class="st"><span>🃏${sum(P.hand)}</span><span>📜${nd}</span><span>⚔️${P.knights}</span><span>🛣️${P.longest}</span></div>
+      ${s.longestOwner === i ? '<span class="badge">Road +2</span>' : ''}${s.armyOwner === i ? '<span class="badge">Army +2</span>' : ''}</div>`;
+  }).join('');
+}
+function statusText() {
+  const P = s.players[s.cur];
+  const nm = `<b>${P.name}</b>`;
+  if (s.phase === 'over') return `🏆 <b>${s.players[s.winner].name}</b> wins!`;
+  if (P.isBot) return `${nm} is thinking… <span class="muted">${s.log[s.log.length-1] || ''}</span>`;
+  switch (s.phase) {
+    case 'setupSettlement': return `${nm}: place a starting settlement`;
+    case 'setupRoad': return `${nm}: place a road next to it`;
+    case 'roll': return `${nm}: roll the dice${E.playableDevs(s, s.cur).length ? ' (or play a Knight first)' : ''}`;
+    case 'robber': return `${nm}: tap a tile to move the robber`;
+    case 'roadBuilding': return `${nm}: place ${s.freeRoads} free road${s.freeRoads > 1 ? 's' : ''}`;
+    case 'discard': return `Waiting for discards…`;
+    case 'main':
+      if (ui.mode === 'road') return 'Tap a highlighted edge to build a road';
+      if (ui.mode === 'settlement') return 'Tap a highlighted spot to build a settlement';
+      if (ui.mode === 'city') return 'Tap a settlement to upgrade it';
+      return `${nm}: build, trade, or end turn. <span class="muted">${s.log[s.log.length-1] || ''}</span>`;
+  }
+  return '';
+}
+function renderStatus() {
+  $('msg').innerHTML = statusText();
+  const sv = s.dice && s.dice[0] + s.dice[1] === 7 ? ' seven' : '';
+  $('dice').innerHTML = s.dice ? `<span class="die${sv}">${s.dice[0]}</span> <span class="die${sv}">${s.dice[1]}</span>` : '';
+}
+function renderHand() {
+  const h = shownHand();
+  if (h < 0) { $('hand').innerHTML = `<div class="card zero" style="flex:5;font-size:13px;padding:10px">Hands hidden</div>`; return; }
+  const P = s.players[h];
+  const over = sum(P.hand) > 7 ? ' over' : '';
+  $('hand').innerHTML = RES.map((r, i) => `<div class="card ${P.hand[i] ? '' : 'zero'}${over}">${RES_ICON[i]}<span>${P.hand[i]}</span></div>`).join('') +
+    `<div class="card ${P.devs.length ? '' : 'zero'}" style="background:#3b2b57">📜<span>${P.devs.length}</span></div>`;
+}
+function renderActions() {
+  const P = s.players[s.cur], me = s.cur;
+  const myTurn = !P.isBot && s.phase !== 'over' && s.phase !== 'discard';
+  const main = myTurn && s.phase === 'main';
+  const can = (c) => E.canAfford(P.hand, c);
+  const btn = (id, label, en, cls = '', cost) => `<button id="${id}" class="${cls}" ${en ? '' : 'disabled'}>${label}${cost ? `<span class="c">${COST[cost].map((n, i) => RES_ICON[i].repeat(n)).join('')}</span>` : ''}</button>`;
+  let html = '';
+  if (myTurn && s.phase === 'roll') {
+    html += btn('aRoll', '🎲 Roll', true, 'primary');
+    html += btn('aDev', '🃏 Play card', P.devs.length > 0 && E.playableDevs(s, s.cur).length > 0);
+    html += btn('aLog', '📖 Log', true) + btn('aHelp', '❓ Costs', true);
+  } else {
+    html += btn('aRoad', '🛣️ Road', main && P.roads > 0 && can(COST.road) && E.legalRoads(s, me).length, ui.mode === 'road' ? 'on' : '', 'road');
+    html += btn('aSett', '🏠 Settle', main && P.setts > 0 && can(COST.settlement) && E.legalSettlements(s, me).length, ui.mode === 'settlement' ? 'on' : '', 'settlement');
+    html += btn('aCity', '🏰 City', main && P.cities > 0 && can(COST.city) && E.legalCities(s, me).length, ui.mode === 'city' ? 'on' : '', 'city');
+    html += btn('aBuy', '📜 Buy card', main && s.devDeck.length > 0 && can(COST.dev), '', 'dev');
+    html += btn('aDev', '🃏 Play card', myTurn && P.devs.length > 0 && (s.phase === 'main'));
+    html += btn('aTrade', '🤝 Trade', main);
+    html += btn('aLog', '📖 Log', true);
+    html += btn('aEnd', 'End ▶', main, 'primary');
+  }
+  $('actions').innerHTML = html;
+}
+function render() {
+  collectNotices(); showNotices();
+  renderPlayers(); renderBoard(); renderStatus(); renderHand(); renderActions();
+}
+
+// ---------- modals ----------
+function modal(html) { $('ov').innerHTML = `<div class="overlay"><div class="modal">${html}</div></div>`; return $('ov'); }
+function closeModal() { $('ov').innerHTML = ''; }
+function stepper(id, label, max) {
+  return `<div class="row">${RES.map((r, i) => `<div class="step"><div class="ic">${RES_ICON[i]}</div><div class="n" id="${id}${i}">0</div><button data-s="${id}" data-r="${i}" data-d="-1">−</button><button data-s="${id}" data-r="${i}" data-d="1">+</button></div>`).join('')}</div>`;
+}
+function bindSteppers(vals, limits, onChange) {
+  $('ov').querySelectorAll('button[data-s]').forEach((b) => b.onclick = () => {
+    const id = b.dataset.s, r = +b.dataset.r, d = +b.dataset.d;
+    const nv = vals[id][r] + d;
+    if (nv < 0 || (limits[id] && nv > limits[id][r])) return;
+    vals[id][r] = nv; $(id + r).textContent = nv; onChange && onChange();
+  });
+}
+function coverFor(pid, why, then) {
+  const P = s.players[pid];
+  modal(`<div style="text-align:center"><div style="font-size:44px">📱</div><h2>Pass to <span style="color:${P.color}">${P.name}</span></h2><p class="muted">${why}</p><button class="primary" id="cv" style="width:100%;padding:14px">I'm ${P.name} — show my hand</button></div>`);
+  $('cv').onclick = () => { ui.viewer = pid; closeModal(); then(); };
+}
+function discardModal(pid) {
+  const P = s.players[pid], need = s.discardNeed[pid];
+  const vals = { d: [0, 0, 0, 0, 0] };
+  modal(`<h2>${P.name}: discard ${need}</h2><p class="muted">A 7 was rolled and you have ${sum(P.hand)} cards.</p>
+    <div class="row">${RES.map((r, i) => `<div class="step"><div class="ic">${RES_ICON[i]}</div><div class="muted">have ${P.hand[i]}</div></div>`).join('')}</div>
+    <h3>Discard</h3>${stepper('d')}<div class="btnrow"><button class="primary" id="dOk" disabled>Discard 0/${need}</button></div>`);
+  bindSteppers(vals, { d: P.hand }, () => { const n = sum(vals.d); $('dOk').disabled = n !== need; $('dOk').textContent = `Discard ${n}/${need}`; });
+  $('dOk').onclick = () => { E.discard(s, pid, vals.d); closeModal(); tick(); };
+}
+function victimModal(h) {
+  const vs = E.robberVictims(s, s.cur, h);
+  if (vs.length <= 1) { E.moveRobber(s, s.cur, h, vs[0] ?? -1); tick(); return; }
+  modal(`<h2>Steal from whom?</h2><div class="btnrow">${vs.map((v) => `<button data-v="${v}" style="background:${s.players[v].color};color:${v===3?'#222':'#fff'}">${s.players[v].name} (${sum(s.players[v].hand)})</button>`).join('')}</div>`);
+  $('ov').querySelectorAll('button[data-v]').forEach((b) => b.onclick = () => { closeModal(); E.moveRobber(s, s.cur, h, +b.dataset.v); tick(); });
+}
+function devModal() {
+  const me = s.cur, P = s.players[me];
+  const playable = E.playableDevs(s, me);
+  const counts = {};
+  P.devs.forEach((d) => { const k = d.type; counts[k] = counts[k] || { n: 0, fresh: 0 }; counts[k].n++; if (d.turn >= s.turn) counts[k].fresh++; });
+  const desc = ['Move the robber and steal a card.', '+1 VP (kept hidden; counts automatically).', 'Build 2 roads for free.', 'Take any 2 resources from the bank.', 'Take all of one resource from every player.'];
+  let html = `<h2>Development cards</h2>`;
+  Object.keys(counts).sort().forEach((k) => {
+    k = +k; const c = counts[k];
+    html += `<div class="row" style="background:#0f2438;border-radius:10px;padding:8px"><div style="flex:1"><b>${DEV_NAME[k]} ×${c.n}</b>${c.fresh ? ` <span class="muted">(${c.fresh} new)</span>` : ''}<div class="muted">${desc[k]}</div></div>${k !== 1 ? `<button data-k="${k}" ${playable.includes(k) ? '' : 'disabled'}>Play</button>` : ''}</div>`;
+  });
+  if (s.playedDev) html += `<p class="muted">You've already played a card this turn.</p>`;
+  html += `<div class="btnrow"><button class="ghost" id="mx">Close</button></div>`;
+  modal(html);
+  $('mx').onclick = closeModal;
+  $('ov').querySelectorAll('button[data-k]').forEach((b) => b.onclick = () => {
+    const k = +b.dataset.k;
+    if (k === 0) { E.playKnight(s, me); closeModal(); tick(); }
+    else if (k === 2) { E.playRoadBuilding(s, me); closeModal(); tick(); }
+    else if (k === 3) pickRes('Year of Plenty: pick 2', 2, (rs) => { E.playYearOfPlenty(s, me, rs[0], rs[1]); tick(); });
+    else if (k === 4) pickRes('Monopoly: pick a resource', 1, (rs) => { E.playMonopoly(s, me, rs[0]); tick(); });
+  });
+}
+function pickRes(title, n, cb) {
+  const chosen = [];
+  const draw = () => {
+    modal(`<h2>${title}</h2><div class="pick">${RES.map((r, i) => `<button data-r="${i}">${RES_ICON[i]}</button>`).join('')}</div><p>${chosen.map((r) => RES_ICON[r]).join(' ') || '&nbsp;'}</p><div class="btnrow"><button class="ghost" id="pc">Cancel</button></div>`);
+    $('pc').onclick = closeModal;
+    $('ov').querySelectorAll('button[data-r]').forEach((b) => b.onclick = () => {
+      chosen.push(+b.dataset.r);
+      if (chosen.length >= n) { closeModal(); cb(chosen); } else draw();
+    });
+  };
+  draw();
+}
+function tradeModal() {
+  const me = s.cur, P = s.players[me];
+  const ratios = E.tradeRatios(s, me);
+  let bg = -1, bgt = -1;
+  const vals = { g: [0, 0, 0, 0, 0], w: [0, 0, 0, 0, 0] };
+  const others = s.players.filter((Q) => Q.id !== me);
+  modal(`<div class="row" style="margin:0"><h2 style="flex:1;margin:0">Trade</h2><button class="ghost" id="tx2" style="padding:6px 14px">Done</button></div>
+    <h3>Bank / port</h3>
+    <div class="muted">Give (your rate shown)</div>
+    <div class="pick" id="bgv">${RES.map((r, i) => `<button data-r="${i}" ${P.hand[i] >= ratios[i] ? '' : 'disabled'}>${RES_ICON[i]}<div style="font-size:11px">${ratios[i]}:1</div></button>`).join('')}</div>
+    <div class="muted" style="margin-top:6px">Get</div>
+    <div class="pick" id="bgt">${RES.map((r, i) => `<button data-r="${i}">${RES_ICON[i]}</button>`).join('')}</div>
+    <div class="btnrow"><button id="bOk" class="primary" disabled>Trade with bank</button></div>
+    <h3>With players</h3>
+    <div class="muted">You give</div>${stepper('g')}
+    <div class="muted">You get</div>${stepper('w')}
+    <div class="btnrow">${others.map((Q) => `<button data-p="${Q.id}" style="background:${Q.color};color:${Q.id===3?'#222':'#fff'}">Offer ${Q.name}</button>`).join('')}</div>
+    <p id="tMsg" class="muted"></p>
+    <div class="btnrow"><button class="ghost" id="tx">Done</button></div>`);
+  const upd = () => {
+    $('ov').querySelectorAll('#bgv button').forEach((b) => b.classList.toggle('on', +b.dataset.r === bg));
+    $('ov').querySelectorAll('#bgt button').forEach((b) => b.classList.toggle('on', +b.dataset.r === bgt));
+    $('bOk').disabled = !(bg >= 0 && bgt >= 0 && bg !== bgt && P.hand[bg] >= ratios[bg] && s.bank[bgt] > 0);
+    if (bgt >= 0 && s.bank[bgt] <= 0) $('tMsg').textContent = `The bank is out of ${RES[bgt]}.`;
+  };
+  $('ov').querySelectorAll('#bgv button').forEach((b) => b.onclick = () => { bg = +b.dataset.r; upd(); });
+  $('ov').querySelectorAll('#bgt button').forEach((b) => b.onclick = () => { bgt = +b.dataset.r; upd(); });
+  $('bOk').onclick = () => { E.bankTrade(s, me, bg, bgt); render(); tradeModal(); };
+  bindSteppers(vals, { g: P.hand, w: null });
+  $('tx').onclick = $('tx2').onclick = () => { closeModal(); render(); };
+  $('ov').querySelectorAll('button[data-p]').forEach((b) => b.onclick = () => {
+    const q = +b.dataset.p, Q = s.players[q];
+    if (!sum(vals.g) || !sum(vals.w)) { $('tMsg').textContent = 'Pick what to give and what you want.'; return; }
+    const offerTxt = `${vals.g.map((n, i) => n ? n + RES_ICON[i] : '').join(' ')} for ${vals.w.map((n, i) => n ? n + RES_ICON[i] : '').join(' ')}`;
+    if (Q.isBot) {
+      if (!E.canAfford(Q.hand, vals.w)) { $('tMsg').textContent = `${Q.name}: "I don't have that."`; return; }
+      if (AI.respondTrade(s, q, me, vals.g, vals.w)) { E.playerTrade(s, me, q, vals.g, vals.w); render(); tradeModal(); $('tMsg').textContent = `${Q.name} accepted ${offerTxt}.`; }
+      else $('tMsg').textContent = `${Q.name} declined.`;
+    } else {
+      const g = vals.g.slice(), w = vals.w.slice();
+      modal(`<h2>${Q.name}, accept?</h2><p>${P.name} offers <b>${offerTxt}</b>.</p><div class="btnrow"><button id="ya" class="primary">Accept</button><button id="na" class="ghost">Decline</button></div>`);
+      $('na').onclick = () => tradeModal();
+      $('ya').onclick = () => {
+        if (!E.canAfford(Q.hand, w)) { tradeModal(); $('tMsg').textContent = `${Q.name} doesn't have those cards.`; return; }
+        E.playerTrade(s, me, q, g, w); render(); tradeModal(); $('tMsg').textContent = 'Trade done.';
+      };
+    }
+  });
+}
+function logModal() {
+  modal(`<h2>Game log</h2><div id="log">${s.log.slice(-80).reverse().map((l) => `<div>${l}</div>`).join('')}</div><div class="btnrow"><button class="ghost" id="lx">Close</button></div>`);
+  $('lx').onclick = closeModal;
+}
+function helpModal() {
+  const c = (k) => COST[k].map((n, i) => RES_ICON[i].repeat(n)).join('');
+  modal(`<h2>Costs</h2><p>🛣️ Road: ${c('road')}<br>🏠 Settlement: ${c('settlement')} (1 VP)<br>🏰 City: ${c('city')} (2 VP)<br>📜 Dev card: ${c('dev')}</p>
+  <p class="muted">First to 10 VP on their own turn wins. Longest Road (5+) and Largest Army (3+ knights) are worth 2 VP each. Roll a 7: anyone with 8+ cards discards half, then the robber moves.</p><div class="btnrow"><button class="ghost" id="hx">Close</button></div>`);
+  $('hx').onclick = closeModal;
+}
+function menuModal() {
+  modal(`<h2>Menu</h2>
+  <div class="btnrow"><button id="mSp">Bot speed: ${['Slow','Normal','Fast'][ui.speed]}</button></div>
+  <div class="btnrow"><button id="mHelp">Costs & rules</button></div>
+  <div class="btnrow"><button id="mNew" class="primary">New game</button></div>
+  <div class="btnrow"><button id="mx" class="ghost">Close</button></div>`);
+  $('mSp').onclick = () => { ui.speed = (ui.speed + 1) % 3; store.set(CFG, Object.assign(store.get(CFG) || {}, { speed: ui.speed })); menuModal(); };
+  $('mHelp').onclick = helpModal;
+  $('mNew').onclick = () => {
+    modal(`<h2>Quit this game?</h2><p class="muted">Your current game will be lost.</p><div class="btnrow"><button class="ghost" id="qn">Keep playing</button><button class="primary" id="qy">New game</button></div>`);
+    $('qn').onclick = closeModal;
+    $('qy').onclick = () => { clearTimeout(ui.botTimer); store.del(SAVE); s = null; setupScreen(); };
+  };
+  $('mx').onclick = closeModal;
+}
+function winModal() {
+  const order = s.players.map((P, i) => i).sort((a, b) => E.vp(s, b) - E.vp(s, a));
+  modal(`<div style="text-align:center"><div style="font-size:50px">🏆</div><h2>${s.players[s.winner].name} wins!</h2></div>
+  ${order.map((i) => `<div class="row"><span class="dot" style="background:${s.players[i].color}"></span><b style="flex:1">${s.players[i].name}</b>${E.vp(s, i)} VP</div>`).join('')}
+  <p class="muted">${Math.ceil(s.turn / s.players.length)} rounds</p>
+  <div class="btnrow"><button class="ghost" id="wBoard">See board</button><button class="primary" id="wNew">New game</button></div>`);
+  $('wBoard').onclick = closeModal;
+  $('wNew').onclick = () => { s = null; setupScreen(); };
+}
+
+// ---------- setup screen ----------
+function setupScreen() {
+  const cfg = store.get(CFG) || {};
+  const seats = cfg.seats || [{ name: 'You', bot: false }, { name: 'Ada', bot: true }, { name: 'Bjorn', bot: true }, { name: 'Cleo', bot: true }];
+  let n = cfg.n || 4;
+  const saved = store.get(SAVE);
+  const draw = () => {
+    modal(`<h2>⬡ Hexlands</h2><p class="muted">Settle, trade, build — offline. Bots or pass-and-play.</p>
+    ${saved ? `<div class="btnrow"><button class="primary" id="res">▶ Resume saved game</button></div>` : ''}
+    <h3>Players</h3>
+    <div class="pick"><button data-n="3" class="${n===3?'on':''}">3</button><button data-n="4" class="${n===4?'on':''}">4</button></div>
+    ${seats.slice(0, n).map((st, i) => `<div class="seat"><span class="dot" style="background:${COLORS[i]};width:16px;height:16px"></span><input id="nm${i}" value="${(st.name || '').replace(/[<>"'&`]/g, '')}" maxlength="12" autocomplete="off"><button data-b="${i}" class="${st.bot ? '' : 'on'}">${st.bot ? '🤖 Bot' : '🙂 Human'}</button></div>`).join('')}
+    <p class="muted">Seat 1 goes first. Multiple humans = pass-and-play (hands are hidden between turns).</p>
+    <div class="btnrow"><button class="primary" id="go" style="padding:14px">Start game</button></div>`);
+    if (saved) $('res').onclick = () => { s = saved.s; ui.viewer = -1; closeModal(); tick(); };
+    $('ov').querySelectorAll('button[data-n]').forEach((b) => b.onclick = () => { grab(); n = +b.dataset.n; draw(); });
+    $('ov').querySelectorAll('button[data-b]').forEach((b) => b.onclick = () => { grab(); seats[+b.dataset.b].bot = !seats[+b.dataset.b].bot; draw(); });
+    $('go').onclick = () => {
+      grab();
+      store.set(CFG, { seats, n, speed: ui.speed });
+      s = E.newGame({ players: seats.slice(0, n).map((st, i) => ({ name: (st.name || '').replace(/[<>"'&`]/g, '').trim() || CNAMES[i], color: COLORS[i], isBot: st.bot })) });
+      ui.viewer = -1; ui.mode = null;
+      closeModal(); tick();
+    };
+  };
+  const grab = () => seats.slice(0, n).forEach((st, i) => { const el = $('nm' + i); if (el) st.name = el.value.trim(); });
+  draw();
+}
+
+// ---------- safety net: simple legal move if a bot ever errors ----------
+function fallback() {
+  const p = s.cur, any = (a) => a[Math.floor(Math.random() * a.length)];
+  try {
+    if (s.phase === 'main') E.endTurn(s);
+    else if (s.phase === 'roll') E.roll(s, p);
+    else if (s.phase === 'robber') { const h = any(s.hexes.map((x, i) => i).filter((i) => i !== s.robber)); E.moveRobber(s, p, h, E.robberVictims(s, p, h)[0]); }
+    else if (s.phase === 'setupSettlement') E.placeSettlement(s, p, any(E.legalSettlements(s, p, true)));
+    else if (s.phase === 'setupRoad' || s.phase === 'roadBuilding') E.placeRoad(s, p, any(E.legalRoads(s, p)));
+    else if (s.phase === 'discard') { const q = s.pendingDiscard.find((i) => s.players[i].isBot); const h = s.players[q].hand.slice(), o = [0,0,0,0,0]; for (let k = 0; k < s.discardNeed[q]; k++) { const r = h.indexOf(Math.max(...h)); h[r]--; o[r]++; } E.discard(s, q, o); }
+  } catch (e) { console.error('fallback failed', e); }
+}
+
+// ---------- notices (what happened to *your* hand) ----------
+const ic = (r, n = 1) => RES_ICON[r].repeat(n);
+function collectNotices() {
+  s.notices = s.notices || {};
+  s.seenEvt = s.seenEvt || 0;
+  (s.events || []).forEach((ev) => {
+    if (ev.id <= s.seenEvt) return;
+    s.seenEvt = ev.id;
+    humans().forEach((h) => {
+      const add = (m) => (s.notices[h] = s.notices[h] || []).push(m);
+      const nm = (i) => (i === h ? 'You' : s.players[i].name);
+      if (ev.type === 'roll' && ev.sum !== 7 && sum(ev.got[h]) > 0) add(`🎲 ${ev.sum} → +${ev.got[h].map((n, r) => n ? ic(r, n) : '').join('')}`);
+      if (ev.type === 'roll' && ev.sum !== 7 && ev.p === h && sum(ev.got[h]) === 0) add(`🎲 ${ev.sum} — nothing for you`);
+      if (ev.type === 'steal' && ev.p === h) add(`You stole ${ic(ev.res)} from ${s.players[ev.victim].name}`);
+      if (ev.type === 'steal' && ev.victim === h) add(`${s.players[ev.p].name} stole your ${ic(ev.res)}`);
+      if (ev.type === 'mono' && ev.p !== h && ev.took[h] > 0) add(`${s.players[ev.p].name}'s Monopoly took ${ic(ev.res, ev.took[h])}`);
+      if (ev.type === 'mono' && ev.p === h) add(`Monopoly: +${sum(ev.took)} ${ic(ev.res)}`);
+    });
+  });
+}
+function showNotices() {
+  const h = shownHand();
+  if (h < 0 || !s.notices || !s.notices[h] || !s.notices[h].length) return;
+  const msgs = s.notices[h].splice(0).slice(-3);
+  const box = $('toasts');
+  msgs.forEach((m, k) => {
+    const d = document.createElement('div'); d.className = 'toast'; d.textContent = m;
+    box.appendChild(d);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => d.classList.add('out'), 2600 + k * 300);
+    setTimeout(() => d.remove(), 3100 + k * 300);
+  });
+}
+
+// ---------- game loop ----------
+function tick() {
+  clearTimeout(ui.botTimer);
+  if (!s) return;
+  save();
+  if (s.phase === 'over') { ui.viewer = -1; render(); winModal(); return; }
+  if (s.phase !== 'main') ui.mode = null;
+  // bots discard instantly
+  if (s.phase === 'discard' && s.pendingDiscard.some((i) => s.players[i].isBot)) { AI.step(s); return tick(); }
+  const need = needsViewer();
+  if (need < 0) {
+    if (multiHuman()) ui.viewer = -1;
+    render();
+    const delay = [900, 450, 120][ui.speed] * (s.phase.startsWith('setup') ? 0.8 : 1);
+    ui.botTimer = setTimeout(() => {
+      try { AI.step(s); } catch (e) { console.error(e); fallback(); }
+      tick();
+    }, delay);
+    return;
+  }
+  if (multiHuman() && ui.viewer !== need) {
+    render();
+    coverFor(need, s.phase === 'discard' ? 'A 7 was rolled — you need to discard.' : (s.phase === 'roll' || s.phase.startsWith('setup') ? "It's your turn." : 'Back to you to finish your turn.'), tick);
+    return;
+  }
+  render();
+  if (s.phase === 'discard') discardModal(need);
+}
+
+// ---------- input ----------
+$('board').addEventListener('click', (ev) => {
+  if (!s || s.players[s.cur].isBot) return;
+  const t = ev.target, me = s.cur;
+  try {
+    if (t.dataset.v !== undefined) {
+      const v = +t.dataset.v;
+      if (s.phase === 'setupSettlement' || ui.mode === 'settlement') { E.placeSettlement(s, me, v); ui.mode = null; }
+      else if (ui.mode === 'city') { E.buildCity(s, me, v); ui.mode = null; }
+      tick();
+    } else if (t.dataset.e !== undefined) {
+      E.placeRoad(s, me, +t.dataset.e); if (s.phase === 'main') ui.mode = null; tick();
+    } else if (t.dataset.h !== undefined) {
+      victimModal(+t.dataset.h);
+    }
+  } catch (e) { console.warn(e); render(); }
+});
+$('actions').addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b || b.disabled || !s) return;
+  const me = s.cur;
+  const toggle = (m) => { ui.mode = ui.mode === m ? null : m; render(); };
+  switch (b.id) {
+    case 'aRoll': E.roll(s, me); tick(); break;
+    case 'aRoad': toggle('road'); break;
+    case 'aSett': toggle('settlement'); break;
+    case 'aCity': toggle('city'); break;
+    case 'aBuy': { const t = E.buyDev(s, me); tick(); modal(`<h2>You drew: ${DEV_NAME[t]}</h2><p class="muted">${t === 1 ? 'Counts toward your score automatically.' : 'You can play it from a later turn.'}</p><div class="btnrow"><button class="primary" id="ok">OK</button></div>`); $('ok').onclick = closeModal; break; }
+    case 'aDev': devModal(); break;
+    case 'aTrade': ui.mode = null; tradeModal(); break;
+    case 'aLog': logModal(); break;
+    case 'aHelp': helpModal(); break;
+    case 'aEnd': ui.mode = null; E.endTurn(s); tick(); break;
+  }
+});
+$('menuBtn').onclick = () => { if (s) menuModal(); };
+$('msg').onclick = () => { if (s) logModal(); };
+
+window.__hx = { get s() { return s; }, tick: () => tick() };
+ui.speed = (store.get(CFG) || {}).speed ?? 1;
+setupScreen();
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+}
+})();
+</script>
+</body>
+</html>
