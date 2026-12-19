@@ -1441,7 +1441,7 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
 const SAVE = 'hexlands-save-v1', CFG = 'hexlands-cfg-v1';
-const VERSION = 'v8';
+const VERSION = 'v9';
 const COLORS = ['#e2493c', '#3b74e0', '#f2a23a', '#efe8d8'];
 const CNAMES = ['Red', 'Blue', 'Amber', 'Ivory'];
 const RNAME = ['Lumber', 'Brick', 'Wool', 'Grain', 'Ore'];
@@ -2249,7 +2249,7 @@ const Link = {
           let j = 0;
           for (; j + 1024 <= buf.length; j += 1024) {
             const r = this.gg.decode(this.rx, new Int8Array(buf.slice(j, j + 1024).buffer));
-            if (r && r.length) { const text = new TextDecoder().decode(r); this.heardAt = performance.now(); this.heardN = (this.heardN || 0) + 1; this.onMsg && this.onMsg(text); }
+            if (r && r.length) { const text = new TextDecoder().decode(r); this.heardAt = performance.now(); this.heardN = (this.heardN || 0) + 1; const k = text[0]; this.kinds = this.kinds || {}; this.kinds[k] = (this.kinds[k] || 0) + 1; this.onMsg && this.onMsg(text); }
           }
           this.carry = buf.slice(j);
         } catch (err) {}
@@ -2383,7 +2383,8 @@ function lobbyShell(title, body) {
 function diag() {
   const d = $('diag'); if (!d) return;
   const ago = Link.heardAt ? Math.round((performance.now() - Link.heardAt) / 1000) + 's ago' : 'never';
-  const txt = Link.listening ? `${VERSION} · mic ${Link.ctx ? Link.ctx.sampleRate / 1000 : '?'} kHz, audio ${Link.ctx ? Link.ctx.state : '?'} · chirps sent ${Link.sentN || 0} · heard ${Link.heardN || 0} (last ${ago})` : `${VERSION} · microphone off`;
+  const K = Link.kinds || {}, what = [['I', 'invites'], ['J', 'joins'], ['D', 'moves'], ['A', 'confirms'], ['H', 'hellos']].filter(([k]) => K[k]).map(([k, w]) => `${K[k]} ${w}`).join(', ');
+  const txt = Link.listening ? `${VERSION} · sent ${Link.sentN || 0} chirps · heard ${Link.heardN || 0}${what ? ` (${what})` : ''} · last ${ago} · mic ${Link.ctx ? Link.ctx.sampleRate / 1000 : '?'} kHz ${Link.ctx ? Link.ctx.state : ''}` : `${VERSION} · microphone off`;
   if (d.textContent !== txt) d.textContent = txt;
 }
 function stopLobby() { clearTimeout(ui.lobbyTimer); ui.lobbyTimer = null; ui.lobby = null; }
