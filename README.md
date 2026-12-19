@@ -8,6 +8,12 @@ Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in 
 
 Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`.
 
+## Battleship
+
+Classic Battleship: five ships (5, 4, 3, 3, 2) on a 10×10 sea, one shot a turn, sunk ships revealed. Play a bot (Easy fires mostly at random, Normal hunts in a pattern, Hard works out where ships can still fit, about 44 shots per game) or a friend with private pass-and-play. Tap to place ships (tap again to turn one) or place them at random. Aim-then-fire by default so a mis-tap never wastes a shot; one-tap firing in settings.
+
+**Play:** https://esawadhana.github.io/comet-dash/battle/
+
 ## Blackjack
 
 Casino blackjack for 1–5 seats on one phone (any can be bots): 6-deck shoe, blackjack pays 3:2, dealer peeks for blackjack, double on any two cards and after a split, split to four hands (aces get one card each), insurance, late surrender, and a choice of dealer standing or hitting on soft 17. A hint button shows the basic-strategy move; bots play it perfectly. Run out of chips and you can rebuy; the leaderboard counts rebuys.
