@@ -2,7 +2,7 @@
 // Network-first with a 3s timeout so updates arrive when online; cache fallback when offline.
 // Cache Storage is shared by every page on esawadhana.github.io, so only ever delete caches
 // that start with this file's own prefix ('games-').
-const C = 'games-v15';
+const C = 'games-v16';
 const FILES = [
   './games/', './games/manifest.json', './games/icon.png', './games/comet.png',
   './', './mqtt.min.js',
@@ -29,9 +29,21 @@ self.addEventListener('install', (e) => {
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('games-') && k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+// The hub asks for 'status' while it is open. If anything is missing (for example another page on this
+// origin cleared Cache Storage), fetch it again so offline play heals itself whenever the hub is opened online.
+let refill = null;
 self.addEventListener('message', (e) => {
   if (e.data !== 'status' || !e.source) return;
-  caches.open(C).then((c) => Promise.all(FILES.map((f) => c.match(f, { ignoreSearch: true })))).then((rs) => e.source.postMessage({ type: 'status', have: rs.filter(Boolean).length, total: FILES.length }));
+  const src = e.source;
+  e.waitUntil(caches.open(C).then(async (c) => {
+    const rs = await Promise.all(FILES.map((f) => c.match(f, { ignoreSearch: true })));
+    const missing = FILES.filter((f, i) => !rs[i]);
+    src.postMessage({ type: 'status', have: FILES.length - missing.length, total: FILES.length });
+    if (missing.length && !refill) {
+      refill = Promise.all(missing.map((f) => c.add(new Request(f, { cache: 'reload' })).catch(() => {}))).finally(() => { refill = null; });
+      await refill;
+    }
+  }));
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;

@@ -6,7 +6,7 @@ Add that page to your Home Screen once (Share → Add to Home Screen) and open i
 
 Each game's title screen keeps a link to `../games/` (Comet dash: `games/`); in a Home Screen app there is no browser back button, so a rebuilt game page must keep it.
 
-Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`.
+Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`. Never delete other prefixes' caches or unregister other service workers (Hexlands' update button and service worker once wiped every game's offline copy this way); the hub also refills anything missing from `games-` whenever it is opened online.
 
 ## Farkle
 

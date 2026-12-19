@@ -2638,8 +2638,9 @@ function showUpdate() {
 }
 async function forceUpdate() {
   const b = $('doUpd'); if (b) { b.disabled = true; b.textContent = 'Updating…'; }
-  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((r) => r.unregister())); } catch (e) {}
-  try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) {}
+  // only Hexlands' own service worker and caches: the other games on this site share Cache Storage
+  try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.filter((r) => /\/hexlands\/$/.test(r.scope)).map((r) => r.unregister())); } catch (e) {}
+  try { const ks = await caches.keys(); await Promise.all(ks.filter((k) => k.startsWith('hexlands-')).map((k) => caches.delete(k))); } catch (e) {}
   location.replace(location.pathname + '?u=' + Date.now());
 }
 function stopLobby() { clearTimeout(ui.lobbyTimer); ui.lobbyTimer = null; ui.lobby = null; }
