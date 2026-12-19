@@ -6,6 +6,14 @@ Add that page to your Home Screen once (Share → Add to Home Screen) and open i
 
 Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`.
 
+## Liar's Dice
+
+The bluffing dice game (Perudo rules) for 2–6 players. Pass-and-play hides everyone's dice; bots weigh binomial odds and what others have bid.
+
+**Play:** https://esawadhana.github.io/comet-dash/liars/
+
+Wild ones on or off (with the proper "half to switch to ones, double plus one to leave" rules), 3–5 dice each, a two-tap Liar call, and a full reveal after every challenge.
+
 ## Yacht
 
 The classic five-dice game (Yahtzee rules) for 1–6 players: solo high score, pass-and-play, or bots that plan every hold with exact expected values.
