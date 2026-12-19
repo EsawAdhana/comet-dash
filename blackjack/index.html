@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Blackjack">
+<meta name="theme-color" content="#0b2a3a">
+<title>Blackjack</title>
+<meta name="description" content="Casino blackjack for 1-5 seats on one phone: splits, doubles, insurance, surrender, and a basic-strategy hint. Works offline.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-500.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-600.woff2) format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-700.woff2) format('woff2');font-weight:700;font-display:swap}
+:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#eef6fa;--ink2:#a6c3d1;--ink3:#6a8b9b;--line:rgba(255,255,255,.1);--gold:#ffc65a;--red:#e0313f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;min-width:0}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation}
+body{color:var(--ink);font:500 15px/1.3 var(--font);overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;background:radial-gradient(130% 70% at 50% 0%,#17617f 0%,#0d3a4e 50%,#061a24 100%) fixed #0b2a3a}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+input{font:inherit;color:inherit;user-select:text;-webkit-user-select:text}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 10px;border-radius:16px;font-weight:600;font-size:16.5px;background:rgba(255,255,255,.09);border:1px solid var(--line);flex:1;transition:transform .08s,opacity .15s}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.3}
+.btn.pri{background:linear-gradient(180deg,#ffd27a,#f0a530);color:#2b1700;border:0}
+.btn.grn{background:linear-gradient(180deg,#4ad08e,#25a768);color:#04210f;border:0}
+.btn.red{background:linear-gradient(180deg,#ff7468,#d93a30);color:#fff;border:0}
+.btn.hint{box-shadow:0 0 0 3px #fff,0 0 16px rgba(255,255,255,.6)}
+.btn.sm{min-height:40px;font-size:14.5px;border-radius:12px}
+.row{display:flex;gap:7px}
+.dim{color:var(--ink3)}.muted{color:var(--ink2)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 2px;min-height:44px}
+.top a,.iconbtn{color:var(--ink2);text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:4px;min-height:40px;min-width:40px;justify-content:center;border-radius:12px}
+.top .ttl{flex:1;text-align:center;font-size:13px;color:var(--ink2);font-weight:600;line-height:1.2}
+.sec{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:20px;padding:12px;margin:12px 14px 0}
+.sec h2{margin:0 0 6px;font-size:17px;font-weight:600;display:flex;justify-content:space-between}
+.prow{display:flex;align-items:center;gap:8px;padding:5px 0}
+.prow+.prow{border-top:1px solid var(--line)}
+.sw{width:34px;height:34px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;font-weight:700;color:#0b1520;font-size:15px}
+.prow input{flex:1;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:16px;min-height:40px;outline:none}
+.seg{display:inline-flex;background:rgba(0,0,0,.25);border-radius:11px;padding:3px;flex:none}
+.seg button{padding:7px 10px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink2);min-height:34px}
+.seg button.on{background:rgba(255,255,255,.15);color:var(--ink)}
+.x{width:34px;height:36px;border-radius:10px;color:var(--ink3);font-size:20px;flex:none}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
+.opt+.opt{border-top:1px solid var(--line)}
+.opt small{display:block;color:var(--ink3);font-size:12.5px}
+.card{width:var(--cw);height:calc(var(--cw)*1.4);border-radius:calc(var(--cw)*.12);background:#fff;color:#16202a;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.35);flex:none;font-weight:700;overflow:hidden}
+.card .r{position:absolute;left:8%;top:4%;font-size:calc(var(--cw)*.36);line-height:1;letter-spacing:-1px}
+.card .s1{position:absolute;left:9%;top:32%;font-size:calc(var(--cw)*.28);line-height:1}
+.card .s2{position:absolute;right:6%;bottom:2%;font-size:calc(var(--cw)*.6);line-height:1}
+.card.red{color:var(--red)}
+.card.back{background:repeating-linear-gradient(45deg,#1b6f93 0 4px,#145a78 4px 8px);border:2px solid #fff}
+.card.in{animation:cin .25s ease-out}
+@keyframes cin{from{transform:translateY(-24px) rotate(-6deg);opacity:0}}
+.cards{display:flex}.cards .card+.card{margin-left:calc(var(--cw)*-.45)}
+#dealer{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 10px 10px;--cw:56px}
+#dealer .lbl{font-size:13px;color:var(--ink2);font-weight:600}
+.tot{display:inline-flex;align-items:center;justify-content:center;min-width:34px;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.35);font-weight:700;font-size:14px}
+.tot.bust{background:var(--red)}.tot.bj{background:var(--gold);color:#2b1700}
+#seats{flex:1;overflow-y:auto;padding:0 10px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
+.seat{background:rgba(255,255,255,.05);border:1.5px solid transparent;border-radius:16px;padding:8px 10px}
+.seat.turn{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 13%,transparent)}
+.seat .hd{display:flex;align-items:center;gap:8px}
+.seat .av{width:26px;height:26px;border-radius:50%;background:var(--pc);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:700;color:#0b1520;font-size:12px;flex:none}
+.seat .nm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .bk{font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.hands{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;--cw:40px}
+#app.n1 .hands,#app.n2 .hands{--cw:58px}#app.n3 .hands{--cw:46px}
+#app.n1 #dealer,#app.n2 #dealer{--cw:72px}#app.n3 #dealer{--cw:62px}
+#app.n1 .seat,#app.n2 .seat{padding:10px 12px}
+.hand{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:12px;border:1.5px solid transparent}
+.hand.cur{border-color:#fff;background:rgba(255,255,255,.08)}
+.hand .meta{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.chipb{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700}
+.chip{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#ffd75e 0 38%,#fff 39% 47%,#e3a31a 48%);box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.res{font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;background:#5d6b74}
+.res.win,.res.blackjack{background:#25a768;color:#fff}.res.lose,.res.bust{background:#9c2a33;color:#fff}.res.push{background:#7d8a92}
+#panel{flex:none;padding:8px 10px 10px;display:flex;flex-direction:column;gap:8px}
+.who{font-size:14.5px;color:var(--ink2);text-align:center}.who b{color:var(--ink)}
+.chips{display:flex;gap:6px}
+.chips button:disabled{opacity:.3}
+.chips button{flex:1;min-height:46px;border-radius:50%;aspect-ratio:1;max-width:58px;margin:0 auto;font-weight:700;font-size:14px;color:#fff;border:3px dashed rgba(255,255,255,.7);box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.betv{text-align:center;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.hintl{text-align:center;font-size:13px;color:var(--ink2);min-height:17px}
+#layer{position:fixed;inset:0;z-index:50;display:none}#layer.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(2,8,12,.65)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);background:#123d52;border:1px solid var(--line);border-radius:22px;padding:18px 16px 14px;max-height:86dvh;overflow-y:auto}
+.modal h3{margin:0 0 8px;font-size:20px}.modal p{margin:0 0 12px;color:var(--ink2)}
+.menu .btn{width:100%;margin-top:8px;justify-content:flex-start;flex:none}
+.help p{color:var(--ink2);margin:0 0 10px;font-size:14.5px;line-height:1.4}.help b{color:var(--ink)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 54px);transform:translateX(-50%);background:#174a62;border:1px solid var(--line);padding:9px 16px;border-radius:14px;font-size:14.5px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
+#toast.on{opacity:1}
+.hero{text-align:center;padding:4px 0}
+.hero img{width:78px;height:78px;border-radius:20px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+.hero h1{margin:6px 0 0;font-size:42px;font-weight:700;background:linear-gradient(90deg,#fff,#ffe1a8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--ink2)}
+.foot{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.cont{display:flex;align-items:center;gap:10px;background:rgba(255,198,90,.1);border:1px solid rgba(255,198,90,.35);border-radius:18px;padding:10px 12px;margin:10px 14px 0}
+.cont .t{flex:1}.cont .t b{display:block}.cont .t span{color:var(--ink2);font-size:13px}
+table.lb{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.lb td,table.lb th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;font-size:14.5px}
+table.lb td:first-child,table.lb th:first-child{text-align:left}
+table.lb th{color:var(--ink2);font-size:12.5px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="layer"></div><div id="toast"></div>
+<script>
+// Blackjack: 6-deck shoe, dealer peeks for blackjack, blackjack pays 3:2, double any two cards
+// (also after splits), split up to 4 hands (aces once, one card each), late surrender, insurance 2:1.
+// Bets are multiples of 10 so every payout is a whole number.
+(function (root) {
+'use strict';
+const DEFAULT_OPTS = { decks: 6, h17: false, bank: 1000, min: 10, max: 500 };
+function rand(st) { let t = (st.rng = (st.rng + 0x6D2B79F5) >>> 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+function seed32() { try { const a = new Uint32Array(1); (root.crypto || globalThis.crypto).getRandomValues(a); return a[0]; } catch (e) { return (Math.random() * 4294967296) >>> 0; } }
+const rankOf = (c) => c % 13; // 0=A,1=2..8=9,9=10,10=J,11=Q,12=K
+const valOf = (c) => { const r = rankOf(c); return r === 0 ? 11 : r >= 9 ? 10 : r + 1; };
+function total(cards) { let t = 0, a = 0; for (const c of cards) { const v = valOf(c); t += v; if (v === 11) a++; } while (t > 21 && a) { t -= 10; a--; } return { t, soft: a > 0 }; }
+const isBJ = (cards) => cards.length === 2 && total(cards).t === 21;
+function newShoe(st) { const n = st.opts.decks * 52, s = []; for (let i = 0; i < n; i++) s.push(i % 52); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand(st) * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } st.shoe = s; st.cut = Math.floor(n * 0.25); st.log.push({ t: 'Fresh shoe shuffled.' }); }
+function draw(st) { if (!st.shoe.length) newShoe(st); return st.shoe.pop(); }
+function newGame(players, opts, seed) {
+  opts = Object.assign({}, DEFAULT_OPTS, opts || {});
+  const st = { v: 1, opts, rng: (seed == null ? seed32() : seed) >>> 0, round: 0, shoe: [], cut: 0, dealer: [], hole: true, phase: 'bet', turn: null, log: [], seq: 0,
+    players: players.map((p, i) => ({ id: i, name: p.name, bot: !!p.bot, color: p.color, bank: opts.bank, bet: 0, last: opts.min, hands: [], ins: 0, rebuys: 0, net: 0 })) };
+  newShoe(st); startBetting(st);
+  return st;
+}
+function startBetting(st) {
+  st.round++; st.phase = 'bet'; st.dealer = []; st.hole = true; st.turn = null;
+  if (st.shoe.length < st.cut) newShoe(st);
+  st.players.forEach((P) => { P.hands = []; P.bet = 0; P.ins = 0; P.insDone = false; P.skip = false; P.roundNet = 0; });
+}
+function betting(st) { return st.players.filter((P) => !P.bet && !P.skip); }
+function act(st, p, a) {
+  const err = (e) => ({ ok: false, err: e });
+  const P = st.players[p], O = st.opts;
+  if (a.t === 'rebuy') { if (!P || P.bank >= O.min || st.phase !== 'bet') return err('Only when you\u2019re out of chips.'); P.bank += O.bank; P.rebuys++; st.seq++; return { ok: true }; }
+  if (a.t === 'skip') { if (st.phase !== 'bet') return err('Between rounds only.'); P.skip = true; P.bet = 0; if (!betting(st).length && st.players.some((Q) => Q.bet)) deal(st); st.seq++; return { ok: true }; }
+  if (st.phase === 'bet') {
+    if (a.t === 'bet') {
+      const amt = Math.floor(+a.amt / 10) * 10;
+      if (amt < O.min || amt > O.max) return err(`Bets are ${O.min}–${O.max}.`);
+      if (P.bank < O.min) return err('Out of chips. Rebuy or sit out.');
+      if (amt > P.bank) return err(`You only have ${P.bank}.`);
+      P.bet = amt; P.last = amt;
+      if (!betting(st).length) deal(st);
+      st.seq++; return { ok: true };
+    }
+    if (a.t === 'deal') { if (!st.players.some((Q) => Q.bet)) return err('Somebody has to bet.'); st.players.forEach((Q) => { if (!Q.bet) Q.skip = true; }); deal(st); st.seq++; return { ok: true }; }
+    return err('Place a bet.');
+  }
+  if (st.phase === 'insurance') {
+    if (a.t !== 'insure') return err('Take insurance or not.');
+    const q = st.players.find((Q) => Q.hands.length && !Q.insDone);
+    if (!q || q.id !== p) return err("It isn't your decision.");
+    if (a.v) { const cost = q.hands[0].bet / 2; if (cost > q.bank) return err('Not enough chips for insurance.'); q.ins = cost; q.bank -= cost; }
+    q.insDone = true;
+    if (st.players.every((Q) => !Q.hands.length || Q.insDone)) peek(st);
+    st.seq++; return { ok: true };
+  }
+  if (st.phase !== 'play') return err('Not now.');
+  const T = st.turn; if (!T || T.p !== p) return err("It isn't your turn.");
+  const H = P.hands[T.h], A = allowed(st, p, T.h);
+  if (!A[a.t]) return err({ double: 'You can only double on your first two cards (and if you can cover the bet).', split: 'You can only split two cards of the same value, up to four hands.', surrender: 'Surrender is only on your first two cards, before splitting.' }[a.t] || 'Not allowed.');
+  if (a.t === 'hit') { H.cards.push(draw(st)); const t = total(H.cards).t; if (t >= 21) H.done = true; }
+  else if (a.t === 'stand') H.done = true;
+  else if (a.t === 'double') { P.bank -= H.bet; H.bet *= 2; H.doubled = true; H.cards.push(draw(st)); H.done = true; }
+  else if (a.t === 'surrender') { H.surrendered = true; H.done = true; }
+  else if (a.t === 'split') {
+    P.bank -= H.bet;
+    const aces = rankOf(H.cards[0]) === 0;
+    const H2 = { cards: [H.cards.pop()], bet: H.bet, split: true, splitAces: aces, done: false };
+    H.split = true; H.splitAces = aces;
+    H.cards.push(draw(st)); H2.cards.push(draw(st));
+    P.hands.splice(T.h + 1, 0, H2);
+    if (aces) { H.done = true; H2.done = true; }
+    else { if (total(H.cards).t === 21) H.done = true; if (total(H2.cards).t === 21) H2.done = true; }
+  }
+  advance(st);
+  st.seq++; return { ok: true };
+}
+function allowed(st, p, h) {
+  const P = st.players[p], H = P.hands[h];
+  if (!H || H.done) return {};
+  const two = H.cards.length === 2;
+  const sameVal = two && valOf(H.cards[0]) === valOf(H.cards[1]);
+  return { hit: true, stand: true, double: two && !H.splitAces && P.bank >= H.bet, split: sameVal && P.hands.length < 4 && P.bank >= H.bet && !(H.splitAces), surrender: two && !H.split && P.hands.length === 1 };
+}
+function deal(st) {
+  const live = st.players.filter((P) => P.bet);
+  live.forEach((P) => { P.bank -= P.bet; P.hands = [{ cards: [], bet: P.bet, done: false }]; });
+  for (let r = 0; r < 2; r++) { live.forEach((P) => P.hands[0].cards.push(draw(st))); st.dealer.push(draw(st)); }
+  st.log.push({ t: `Round ${st.round}: dealer shows ${cardText(st.dealer[0])}.` });
+  if (valOf(st.dealer[0]) === 11) { st.phase = 'insurance'; return; }
+  peek(st);
+}
+function peek(st) {
+  const up = valOf(st.dealer[0]);
+  if ((up === 11 || up === 10) && isBJ(st.dealer)) { st.hole = false; st.log.push({ t: 'Dealer has blackjack.' }); return settle(st); }
+  st.phase = 'play';
+  st.players.forEach((P) => P.hands.forEach((H) => { if (isBJ(H.cards)) H.done = true; }));
+  st.turn = { p: -1, h: 0 };
+  advance(st);
+}
+function advance(st) {
+  // next hand that still needs a decision, in seat order
+  const T = st.turn;
+  for (let p = Math.max(0, T.p); p < st.players.length; p++) {
+    const P = st.players[p];
+    for (let h = p === T.p ? T.h : 0; h < P.hands.length; h++) if (!P.hands[h].done) { st.turn = { p, h }; return; }
+  }
+  st.turn = null; dealerPlay(st);
+}
+function dealerPlay(st) {
+  st.hole = false; st.phase = 'dealer';
+  const live = st.players.some((P) => P.hands.some((H) => !H.surrendered && total(H.cards).t <= 21 && !(isBJ(H.cards) && !H.split)));
+  if (live) for (;;) { const d = total(st.dealer); if (d.t < 17 || (d.t === 17 && d.soft && st.opts.h17)) st.dealer.push(draw(st)); else break; }
+  settle(st);
+}
+function settle(st) {
+  st.hole = false;
+  const d = total(st.dealer), dBJ = isBJ(st.dealer);
+  st.players.forEach((P) => {
+    let net = 0;
+    if (P.ins) { if (dBJ) { P.bank += P.ins * 3; net += P.ins * 2; } else net -= P.ins; }
+    P.hands.forEach((H) => {
+      const t = total(H.cards).t, bj = isBJ(H.cards) && !H.split;
+      let pay = 0, res;
+      if (H.surrendered) { pay = H.bet / 2; res = 'surrender'; }
+      else if (t > 21) { res = 'bust'; }
+      else if (dBJ) { if (bj) { pay = H.bet; res = 'push'; } else res = 'lose'; }
+      else if (bj) { pay = H.bet * 2.5; res = 'blackjack'; }
+      else if (d.t > 21 || t > d.t) { pay = H.bet * 2; res = 'win'; }
+      else if (t === d.t) { pay = H.bet; res = 'push'; }
+      else res = 'lose';
+      H.result = res; H.pay = pay; P.bank += pay; net += pay - H.bet;
+    });
+    if (P.hands.length) { P.net += net; P.roundNet = net; }
+  });
+  st.phase = 'settle'; st.turn = null;
+  st.log.push({ t: `Dealer ${dBJ ? 'blackjack' : d.t > 21 ? 'busts with ' + d.t : 'has ' + d.t}.` });
+}
+function next(st) { if (st.phase !== 'settle') return { ok: false, err: 'Finish the round.' }; startBetting(st); st.seq++; return { ok: true }; }
+const RN = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], SU = ['♠', '♥', '♦', '♣'];
+function cardText(c) { return RN[c % 13] + SU[Math.floor(c / 13) % 4]; }
+// ---------- basic strategy (multi-deck, dealer stands soft 17, double after split, late surrender) ----------
+function strategy(st, p, h) {
+  const P = st.players[p], H = P.hands[h], A = allowed(st, p, h);
+  const up = valOf(st.dealer[0]); // 2..11
+  const { t, soft } = total(H.cards);
+  const dbl = (x) => (A.double ? 'double' : x);
+  if (A.split) {
+    const v = valOf(H.cards[0]);
+    const pair = { 11: true, 8: true, 10: false, 9: up !== 7 && up < 10, 7: up <= 7, 6: up <= 6, 5: false, 4: up === 5 || up === 6, 3: up <= 7, 2: up <= 7 }[v];
+    if (pair) return 'split';
+  }
+  if (A.surrender && !soft && ((t === 16 && up >= 9) || (t === 15 && up === 10))) return 'surrender';
+  if (soft) {
+    if (t >= 19) return 'stand';
+    if (t === 18) return up >= 3 && up <= 6 ? dbl('stand') : up <= 8 ? 'stand' : 'hit';
+    if (t === 17) return up >= 3 && up <= 6 ? dbl('hit') : 'hit';
+    if (t >= 15) return up >= 4 && up <= 6 ? dbl('hit') : 'hit';
+    return up >= 5 && up <= 6 ? dbl('hit') : 'hit';
+  }
+  if (t >= 17) return 'stand';
+  if (t >= 13) return up <= 6 ? 'stand' : 'hit';
+  if (t === 12) return up >= 4 && up <= 6 ? 'stand' : 'hit';
+  if (t === 11) return up <= 10 ? dbl('hit') : 'hit';
+  if (t === 10) return up <= 9 ? dbl('hit') : 'hit';
+  if (t === 9) return up >= 3 && up <= 6 ? dbl('hit') : 'hit';
+  return 'hit';
+}
+function botBet(st, p) { const P = st.players[p]; return Math.max(st.opts.min, Math.min(st.opts.max, Math.floor(P.bank * 0.05 / 10) * 10)); }
+const api = { DEFAULT_OPTS, newGame, act, allowed, strategy, total, isBJ, valOf, rankOf, cardText, next, betting, botBet };
+if (typeof module !== 'undefined') module.exports = api; else root.BJ = api;
+})(this);
+
+</script>
+<script>
+'use strict';
+const SAVE = 'bj-save-v1', SETUP = 'bj-setup-v1', PREFS = 'bj-prefs-v1';
+const PCOL = ['#ff6b81', '#45b7ff', '#ffc93d', '#5be38e', '#b991ff'];
+const BOT_NAMES = ['Ada', 'Blake', 'Cleo', 'Dash', 'Ezra'];
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const fmt = (n) => Math.round(n).toLocaleString('en-US');
+let prefs = Object.assign({ sound: true, speed: 'normal', hint: false }, load(PREFS) || {});
+let st = null, screen = 'title', busy = false, botTimer = null, layerKind = null, betAmt = 0, betFor = null, seen = new Set(), seenRound = -1;
+const app = $('#app'), layer = $('#layer');
+let AC = null;
+function ac() { if (!prefs.sound) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } return AC; }
+function tone(f, d, type, vol, at) { const c = ac(); if (!c) return; const t = c.currentTime + (at || 0); const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }
+function sfx(k) { if (!prefs.sound) return; if (k === 'card') tone(1400 + Math.random() * 300, 0.035, 'triangle', 0.03); else if (k === 'chip') for (let i = 0; i < 3; i++) tone(2200 + Math.random() * 600, 0.03, 'square', 0.012, i * 0.04); else if (k === 'win') [659, 880].forEach((f, i) => tone(f, 0.15, 'sine', 0.05, i * 0.08)); else if (k === 'lose') tone(220, 0.2, 'triangle', 0.04); else if (k === 'bj') [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, 'sine', 0.05, i * 0.08)); }
+function speed() { return prefs.speed === 'fast' ? 0.45 : prefs.speed === 'instant' ? 0 : 1; }
+function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2000); }
+function cardHTML(c, cls) {
+  if (c === 'back') return `<div class="card back ${cls || ''}"></div>`;
+  const s = Math.floor(c / 13) % 4, red = s === 1 || s === 2;
+  const RN = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], SU = ['♠', '♥', '♦', '♣'];
+  return `<div class="card ${red ? 'red' : ''} ${cls || ''}"><span class="r">${RN[c % 13]}</span><span class="s1">${SU[s]}</span><span class="s2">${SU[s]}</span></div>`;
+}
+function defaultSetup() { return { players: [{ name: 'Player 1', bot: false, color: PCOL[0] }, { name: 'Ada', bot: true, color: PCOL[1] }], opts: Object.assign({}, BJ.DEFAULT_OPTS) }; }
+let setup = load(SETUP) || defaultSetup();
+if (!setup.players || !setup.players.length) setup = defaultSetup();
+setup.opts = Object.assign({}, BJ.DEFAULT_OPTS, setup.opts || {});
+function renderTitle() {
+  app.className = ''; screen = 'title'; clearTimeout(botTimer); closeLayer();
+  const saved = load(SAVE), canCont = saved && saved.v === 1;
+  const P = setup.players, O = setup.opts;
+  app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" id="help">How to play</button></div>
+  <div style="flex:1;overflow-y:auto"><div class="hero"><img src="icon.png" alt=""><h1>Blackjack</h1><p>Beat the dealer to 21. 6 decks, blackjack pays 3:2.</p></div>
+    ${canCont ? `<div class="cont"><div class="t"><b>Table in progress</b><span>Round ${saved.round} · ${saved.players.map((p) => `${esc(p.name)} ${fmt(p.bank)}`).join(' · ')}</span></div><button class="btn pri sm" id="contBtn" style="flex:none">Continue</button></div>` : ''}
+    <div class="sec"><h2>Seats <span class="dim" style="font-size:13px;font-weight:500">${P.length}/5</span></h2>
+    ${P.map((p, i) => `<div class="prow"><span class="sw" style="background:${p.color}">${esc((p.name || '?')[0].toUpperCase())}</span>
+      <input value="${esc(p.name)}" maxlength="12" data-name="${i}" aria-label="Name" autocomplete="off" spellcheck="false">
+      <div class="seg"><button class="${p.bot ? '' : 'on'}" data-kind="${i}:h">Human</button><button class="${p.bot ? 'on' : ''}" data-kind="${i}:b">Bot</button></div>
+      <button class="x" data-del="${i}" ${P.length <= 1 ? 'disabled style="opacity:.2"' : ''} aria-label="Remove">×</button></div>`).join('')}
+    ${P.length < 5 ? '<button class="btn sm" id="addP" style="width:100%;margin-top:8px">+ Add seat</button>' : ''}</div>
+    <div class="sec">
+      <div class="opt"><div>Starting chips</div><div class="seg">${[500, 1000, 5000].map((v) => `<button class="${O.bank === v ? 'on' : ''}" data-bank="${v}">${fmt(v)}</button>`).join('')}</div></div>
+      <div class="opt"><div>Dealer on soft 17<small>Standing is better for players</small></div><div class="seg"><button class="${O.h17 ? '' : 'on'}" data-h17="0">Stands</button><button class="${O.h17 ? 'on' : ''}" data-h17="1">Hits</button></div></div>
+    </div><div style="height:14px"></div></div>
+  <div class="foot"><button class="btn pri" id="startBtn" style="flex:none">${canCont ? 'New table' : 'Sit down'}</button></div>`;
+  app.querySelectorAll('[data-name]').forEach((el) => el.addEventListener('input', () => { setup.players[+el.dataset.name].name = el.value; store(SETUP, setup); el.parentNode.querySelector('.sw').textContent = (el.value.trim() || '?')[0].toUpperCase(); }));
+  app.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return; ac();
+    if (b.id === 'addP') { const used = new Set(P.map((p) => p.color)); P.push({ name: BOT_NAMES.find((n) => !P.some((p) => p.name === n)) || 'Bot', bot: true, color: PCOL.find((c) => !used.has(c)) }); }
+    else if (b.dataset.del != null) { if (P.length > 1) P.splice(+b.dataset.del, 1); }
+    else if (b.dataset.kind) { const [i, k] = b.dataset.kind.split(':'); P[+i].bot = k === 'b'; }
+    else if (b.dataset.bank) O.bank = +b.dataset.bank;
+    else if (b.dataset.h17) O.h17 = b.dataset.h17 === '1';
+    else if (b.id === 'help') return openHelp();
+    else if (b.id === 'contBtn') { st = saved; return enterGame(); }
+    else if (b.id === 'startBtn') { if (canCont) return confirmBox('Start a new table?', 'Everyone\u2019s chips reset.', 'New table', startGame); return startGame(); }
+    else return;
+    store(SETUP, setup); renderTitle();
+  };
+}
+function startGame() {
+  const P = setup.players.map((p, i) => ({ name: (p.name || '').trim() || (p.bot ? BOT_NAMES[i] : 'Player ' + (i + 1)), bot: p.bot, color: p.color }));
+  const seen = {}; P.forEach((p) => { let n = p.name, k = 2; while (seen[n]) n = p.name + ' ' + k++; seen[n] = 1; p.name = n; });
+  st = BJ.newGame(P, setup.opts); save(); enterGame();
+}
+function save() { if (st) store(SAVE, st); }
+function enterGame() {
+  screen = 'game';
+  app.innerHTML = `<div class="top"><button class="iconbtn" id="menuBtn" style="font-size:22px" aria-label="Menu">☰</button><div class="ttl" id="ttl"></div><button class="iconbtn" id="lbBtn" style="font-size:18px" aria-label="Leaderboard">🏆</button></div>
+    <div id="dealer"></div><div id="seats"></div><div id="panel"></div>`;
+  $('#menuBtn').onclick = openMenu; $('#lbBtn').onclick = openBoard;
+  seenRound = st.round; seen = new Set(cardKeys()); render(); afterStep();
+}
+function cardKeys() { const k = st.dealer.map((c, i) => 'd' + i + (i === 1 && st.hole ? 'h' : '')); st.players.forEach((P, p) => P.hands.forEach((H, h) => H.cards.forEach((c, i) => k.push(p + ':' + h + ':' + i + ':' + c)))); return k; }
+function render() {
+  if (screen !== 'game') return;
+  app.className = 'n' + Math.min(4, st.players.length);
+  $('#ttl').innerHTML = `Round ${st.round} · ${st.shoe.length} cards in the shoe<br><span class="dim">${st.opts.h17 ? 'dealer hits soft 17' : 'dealer stands on all 17s'} · bets ${st.opts.min}–${st.opts.max}</span>`;
+  if (st.round !== seenRound) { seenRound = st.round; seen = new Set(); }
+  const prev = seen; seen = new Set(cardKeys());
+  const cls = (key) => (prev.has(key) ? '' : 'in');
+  // dealer
+  const D = st.dealer, hid = st.hole && D.length === 2;
+  const dt = BJ.total(hid ? [D[0]] : D);
+  $('#dealer').innerHTML = `<div class="lbl">DEALER</div><div class="cards">${D.length ? D.map((c, i) => (i === 1 && hid ? cardHTML('back', cls('d1h')) : cardHTML(c, i === 1 && prev.has('d1h') ? '' : cls('d' + i)))).join('') : '<div class="dim" style="height:78px;display:flex;align-items:center">Place your bets</div>'}</div>${D.length ? `<span class="tot ${!hid && dt.t > 21 ? 'bust' : !hid && BJ.isBJ(D) ? 'bj' : ''}">${hid ? dt.t : BJ.isBJ(D) ? 'Blackjack' : dt.t > 21 ? 'Bust ' + dt.t : dt.t}</span>` : ''}`;
+  // seats
+  const T = st.turn;
+  $('#seats').innerHTML = st.players.map((P, i) => {
+    const hands = P.hands.map((H, h) => { const t = BJ.total(H.cards), bj = BJ.isBJ(H.cards) && !H.split; return `<div class="hand ${T && T.p === i && T.h === h ? 'cur' : ''}"><div class="cards">${H.cards.map((c, j) => cardHTML(c, cls(i + ':' + h + ':' + j + ':' + c))).join('')}</div><div class="meta"><span class="tot ${t.t > 21 ? 'bust' : bj ? 'bj' : ''}">${bj ? 'BJ' : t.t > 21 ? 'Bust' : (t.soft && t.t < 21 ? 'soft ' : '') + t.t}</span><span class="chipb"><span class="chip"></span>${fmt(H.bet)}${H.doubled ? ' ×2' : ''}</span>${H.result ? `<span class="res ${H.result}">${{ win: '+' + fmt(H.pay - H.bet), blackjack: 'BJ +' + fmt(H.pay - H.bet), push: 'Push', lose: '−' + fmt(H.bet), bust: '−' + fmt(H.bet), surrender: 'Surrender −' + fmt(H.bet / 2) }[H.result]}</span>` : ''}</div></div>`; }).join('');
+    const turn = (T && T.p === i) || (st.phase === 'bet' && BJ.betting(st)[0] === P) || (st.phase === 'insurance' && insQ() === P);
+    return `<div class="seat ${turn ? 'turn' : ''}" style="--pc:${P.color}"><div class="hd"><span class="av">${esc(P.name[0].toUpperCase())}</span><span class="nm">${esc(P.name)}${P.bot ? ' 🤖' : ''}</span>${P.ins ? `<span class="chipb dim">ins ${fmt(P.ins)}</span>` : ''}${st.phase === 'bet' && P.bet ? `<span class="chipb"><span class="chip"></span>${fmt(P.bet)}</span>` : ''}<span class="bk">${fmt(P.bank)}</span></div>${hands ? `<div class="hands">${hands}</div>` : st.phase !== 'bet' ? '<div class="dim" style="font-size:12.5px;margin-top:3px">sitting out</div>' : ''}</div>`;
+  }).join('');
+  renderPanel();
+  const cur = $('#seats .hand.cur') || $('#seats .seat.turn'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+}
+function insQ() { return st.players.find((Q) => Q.hands.length && !Q.insDone); }
+function renderPanel() {
+  const el = $('#panel');
+  el.onclick = null;
+  if (busy) { el.innerHTML = '<div class="who">…</div>'; return; }
+  if (st.phase === 'settle') {
+    const lines = st.players.filter((P) => P.hands.length).map((P) => `<b style="color:${P.color}">${esc(P.name)}</b> ${P.roundNet > 0 ? '+' : P.roundNet < 0 ? '−' : '±'}${fmt(Math.abs(P.roundNet))}`).join(' · ');
+    el.innerHTML = `<div class="who">${lines}</div><button class="btn pri" id="nextBtn" style="flex:none">Next round</button>`;
+    el.onclick = (e) => { if (!e.target.closest('#nextBtn') || st.phase !== 'settle') return; ac(); BJ.next(st); save(); render(); afterStep(); }; return;
+  }
+  if (st.phase === 'bet') {
+    const P = BJ.betting(st)[0];
+    if (!P) { el.innerHTML = '<div class="who">…</div>'; return; }
+    if (!P.bot && P.bank < st.opts.min) {
+      el.innerHTML = `<div class="who"><b style="color:${P.color}">${esc(P.name)}</b> is out of chips.</div><div class="row"><button class="btn" data-a="skip">Sit out</button><button class="btn pri" data-a="rebuy">Rebuy ${fmt(st.opts.bank)}</button></div>`;
+      el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ac(); if (b.dataset.a === 'rebuy') { BJ.act(st, P.id, { t: 'rebuy' }); sfx('chip'); save(); render(); } else { BJ.act(st, P.id, { t: 'skip' }); if (!st.players.some((Q) => Q.bet) && !BJ.betting(st).length) { toast('Nobody is betting this round.'); st.players.forEach((Q) => { Q.skip = false; }); } save(); afterDeal(); } };
+      return;
+    }
+    if (P.bot) { el.innerHTML = `<div class="who"><b style="color:${P.color}">${esc(P.name)}</b> is betting…</div>`; return; }
+    if (betFor !== P.id + ':' + st.round) { betFor = P.id + ':' + st.round; betAmt = Math.min(P.last || st.opts.min, P.bank, st.opts.max); betAmt = Math.max(st.opts.min, Math.floor(betAmt / 10) * 10); }
+    const can = (v) => betAmt + v <= Math.min(P.bank, st.opts.max);
+    el.innerHTML = `<div class="who"><b style="color:${P.color}">${esc(P.name)}</b>, place your bet · you have ${fmt(P.bank)}</div>
+      <div class="betv">${fmt(betAmt)}</div>
+      <div class="chips">${[[10, '#3b82f6'], [50, '#e0313f'], [100, '#1f9d55'], [500, '#6b21a8']].map(([v, c]) => `<button data-chip="${v}" style="background:${c}" ${can(v) ? '' : 'disabled'}>${v}</button>`).join('')}</div>
+      <div class="row"><button class="btn sm" data-a="clear">Min</button><button class="btn sm" data-a="skip">Sit out</button><button class="btn pri" data-a="bet" style="flex:1.6">Bet ${fmt(betAmt)}</button></div>`;
+    el.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return; ac();
+      if (b.dataset.chip) { if (can(+b.dataset.chip)) { betAmt += +b.dataset.chip; sfx('chip'); renderPanel(); } return; }
+      const a = b.dataset.a;
+      if (a === 'clear') { betAmt = st.opts.min; renderPanel(); }
+      else if (a === 'skip') { const r = BJ.act(st, P.id, { t: 'skip' }); if (!r.ok) return toast(r.err); if (!st.players.some((Q) => Q.bet) && !BJ.betting(st).length) { toast('Nobody is betting this round.'); st.players.forEach((Q) => { Q.skip = false; }); } save(); afterDeal(); }
+      else if (a === 'bet') { const r = BJ.act(st, P.id, { t: 'bet', amt: betAmt }); if (!r.ok) return toast(r.err); sfx('chip'); save(); afterDeal(); }
+    };
+    return;
+  }
+  if (st.phase === 'insurance') {
+    const Q = insQ(); if (!Q) { el.innerHTML = ''; return; }
+    if (Q.bot) { el.innerHTML = `<div class="who"><b style="color:${Q.color}">${esc(Q.name)}</b> is deciding on insurance…</div>`; return; }
+    const cost = Q.hands[0].bet / 2;
+    el.innerHTML = `<div class="who">Dealer shows an ace. <b style="color:${Q.color}">${esc(Q.name)}</b>, insurance for ${fmt(cost)}? It pays 2:1 if the dealer has blackjack.${prefs.hint ? '<br><span class="dim">Basic strategy: no insurance.</span>' : ''}</div><div class="row"><button class="btn" data-i="0">No thanks</button><button class="btn pri" data-i="1" ${Q.bank < cost ? 'disabled' : ''}>Insure ${fmt(cost)}</button></div>`;
+    el.onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b || b.disabled) return; ac(); BJ.act(st, Q.id, { t: 'insure', v: b.dataset.i === '1' }); save(); afterDeal(); };
+    return;
+  }
+  if (st.phase === 'play' && st.turn) {
+    const P = st.players[st.turn.p];
+    if (P.bot) { el.innerHTML = `<div class="who"><b style="color:${P.color}">${esc(P.name)}</b> is playing…</div>`; return; }
+    const A = BJ.allowed(st, st.turn.p, st.turn.h), rec = BJ.strategy(st, st.turn.p, st.turn.h);
+    const H = P.hands[st.turn.h];
+    const b = (k, label, cls) => `<button class="btn ${cls || ''} ${prefs.hint && rec === k ? 'hint' : ''}" data-a="${k}" ${A[k] ? '' : 'disabled'}>${label}</button>`;
+    el.innerHTML = `<div class="who"><b style="color:${P.color}">${esc(P.name)}</b>${P.hands.length > 1 ? ` · hand ${st.turn.h + 1} of ${P.hands.length}` : ''} · ${BJ.total(H.cards).t} vs dealer ${BJ.valOf(st.dealer[0]) === 11 ? 'A' : BJ.valOf(st.dealer[0])}</div>
+      <div class="row">${b('hit', 'Hit', 'grn')}${b('stand', 'Stand', 'red')}</div>
+      <div class="row">${b('double', 'Double')}${b('split', 'Split')}${b('surrender', 'Surrender')}</div>
+      <div class="hintl">${prefs.hint ? `Basic strategy says: <b>${{ hit: 'Hit', stand: 'Stand', double: 'Double', split: 'Split', surrender: 'Surrender' }[rec]}</b>` : '<button id="hintOn" style="color:var(--ink2);text-decoration:underline">Show basic-strategy hints</button>'}</div>`;
+    el.onclick = (e) => { const x = e.target.closest('button'); if (!x || x.disabled || busy) return; ac(); if (x.id === 'hintOn') { prefs.hint = true; store(PREFS, prefs); renderPanel(); return; } doPlay(st.turn.p, x.dataset.a); };
+    return;
+  }
+  el.innerHTML = '';
+}
+async function doPlay(p, a) {
+  const before = st.phase;
+  const r = BJ.act(st, p, { t: a }); if (!r.ok) { toast(r.err); return; }
+  sfx(a === 'double' || a === 'split' ? 'chip' : 'card'); save();
+  if (st.phase !== 'play') return afterDeal();
+  render(); afterStep();
+}
+async function afterDeal() {
+  // dealer reveal and drawing are already resolved in the state; show them step by step
+  if (st.phase === 'dealer' || st.phase === 'settle') {
+    busy = true;
+    const full = st.dealer.slice(), keepHole = st.hole;
+    if (speed() && full.length >= 2) {
+      st.dealer = full.slice(0, 2); st.hole = true; render(); await wait(350 * speed());
+      st.hole = false; render(); sfx('card'); await wait(550 * speed());
+      for (let k = 3; k <= full.length; k++) { st.dealer = full.slice(0, k); render(); sfx('card'); await wait(520 * speed()); }
+    }
+    st.dealer = full; st.hole = keepHole; busy = false;
+    const anyWin = st.players.some((P) => P.hands.some((H) => H.result === 'win' || H.result === 'blackjack'));
+    sfx(st.players.some((P) => P.hands.some((H) => H.result === 'blackjack')) ? 'bj' : anyWin ? 'win' : 'lose');
+  } else if (st.phase === 'play' || st.phase === 'insurance') { for (let i = 0; i < 3; i++) setTimeout(() => sfx('card'), i * 90); }
+  render(); afterStep();
+}
+function afterStep() {
+  clearTimeout(botTimer);
+  if (screen !== 'game' || busy) return;
+  let delay = prefs.speed === 'instant' ? 20 : 650 * speed() + 80;
+  if (st.phase === 'bet') {
+    st.players.forEach((Q) => { if (Q.bot && Q.bank < st.opts.min) BJ.act(st, Q.id, { t: 'rebuy' }); });
+    const P = BJ.betting(st)[0];
+    if (P && P.bot) botTimer = setTimeout(() => { if (st.phase !== 'bet' || BJ.betting(st)[0] !== P) return; BJ.act(st, P.id, { t: 'bet', amt: BJ.botBet(st, P.id) }); sfx('chip'); save(); afterDeal(); }, delay * 0.5);
+    return;
+  }
+  if (st.phase === 'insurance') { const Q = insQ(); if (Q && Q.bot) botTimer = setTimeout(() => { BJ.act(st, Q.id, { t: 'insure', v: false }); save(); afterDeal(); }, delay * 0.6); return; }
+  if (st.phase === 'play' && st.turn && st.players[st.turn.p].bot) botTimer = setTimeout(() => { if (!st.turn) return; doPlay(st.turn.p, BJ.strategy(st, st.turn.p, st.turn.h)); }, delay);
+  if (st.phase === 'settle' && st.players.every((P) => P.bot)) botTimer = setTimeout(() => { BJ.next(st); save(); render(); afterStep(); }, 1800 * speed() + 300);
+}
+function openLayer(kind, html, onclick) { layerKind = kind; layer.className = 'on'; layer.innerHTML = `<div class="scrim"></div>${html}`; layer.onclick = (e) => { if (e.target.classList.contains('scrim')) { closeLayer(); return; } onclick && onclick(e); }; }
+function closeLayer() { layerKind = null; layer.className = ''; layer.innerHTML = ''; }
+function confirmBox(title, text, yes, fn) { openLayer('confirm', `<div class="modal"><h3>${esc(title)}</h3><p>${text}</p><div class="row"><button class="btn" data-c="no">Cancel</button><button class="btn pri" data-c="yes">${esc(yes)}</button></div></div>`, (e) => { const b = e.target.closest('[data-c]'); if (!b) return; closeLayer(); if (b.dataset.c === 'yes') fn(); }); }
+function openBoard() {
+  const rows = st.players.slice().sort((a, b) => b.bank - b.rebuys * st.opts.bank - (a.bank - a.rebuys * st.opts.bank));
+  openLayer('lb', `<div class="modal"><h3>Leaderboard</h3><table class="lb"><tr><th>Player</th><th>Chips</th><th>Rebuys</th><th>Up/down</th></tr>${rows.map((P) => `<tr><td><span style="color:${P.color}">●</span> ${esc(P.name)}</td><td>${fmt(P.bank)}</td><td>${P.rebuys}</td><td style="color:${P.net >= 0 ? '#7cf2c4' : '#ffb3bb'}">${P.net >= 0 ? '+' : '−'}${fmt(Math.abs(P.net))}</td></tr>`).join('')}</table><button class="btn" style="width:100%;margin-top:12px;flex:none" data-x>Close</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
+}
+function openMenu() {
+  openLayer('menu', `<div class="modal menu"><h3>Menu</h3><button class="btn" data-m="resume">▶ Resume</button><button class="btn" data-m="hint">${prefs.hint ? '💡 Strategy hints on' : '💡 Strategy hints off'}</button><button class="btn" data-m="help">❔ How to play</button>
+    <button class="btn" data-m="sound">${prefs.sound ? '🔊 Sound on' : '🔇 Sound off'}</button><button class="btn" data-m="speed">🤖 Bot speed: ${prefs.speed === 'normal' ? 'Normal' : prefs.speed === 'fast' ? 'Fast' : 'Instant'}</button>
+    <button class="btn" data-m="quit">🏠 Leave the table (saved)</button></div>`, (e) => {
+    const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
+    if (m === 'resume') return closeLayer(); if (m === 'help') return openHelp();
+    if (m === 'hint') { prefs.hint = !prefs.hint; store(PREFS, prefs); closeLayer(); renderPanel(); return openMenu(); }
+    if (m === 'sound') { prefs.sound = !prefs.sound; store(PREFS, prefs); closeLayer(); return openMenu(); }
+    if (m === 'speed') { prefs.speed = { normal: 'fast', fast: 'instant', instant: 'normal' }[prefs.speed]; store(PREFS, prefs); closeLayer(); return openMenu(); }
+    if (m === 'quit') { save(); renderTitle(); }
+  });
+}
+function openHelp() {
+  openLayer('help', `<div class="modal help"><h3>How to play</h3>
+  <p>Get closer to <b>21</b> than the dealer without going over. Number cards count face value, J/Q/K count 10, and aces count 1 or 11.</p>
+  <p><b>Hit</b> takes a card; <b>Stand</b> stops. <b>Double</b> doubles your bet for exactly one more card. <b>Split</b> two cards of the same value into two hands (another bet). Split aces get one card each. <b>Surrender</b> gives up your first two cards for half your bet back.</p>
+  <p>An ace and a 10-card first up is <b>blackjack</b>, paying 3:2. If the dealer shows an ace you can buy <b>insurance</b> (half your bet), paying 2:1 if the dealer has blackjack. The dealer draws to 17.</p>
+  <p>Turn on <b>hints</b> in the menu to see the mathematically best move for every hand.</p>
+  <button class="btn" style="width:100%;flex:none" data-x>Got it</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
+}
+renderTitle();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));
+</script>
+</body>
+</html>
