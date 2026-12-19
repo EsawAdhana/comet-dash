@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dots & Boxes">
 <meta name="theme-color" content="#f4efe4">
-<title>Dots and Boxes</title>
+<title>Dots &amp; Boxes</title>
 <meta name="description" content="Draw lines, close boxes, take another turn. 2-4 players on one phone or against a bot. Works offline.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
@@ -28,6 +28,7 @@ input{font:inherit;color:inherit;user-select:text;-webkit-user-select:text}
 .top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 2px;min-height:44px}
 .top a,.iconbtn{color:var(--ink2);text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:4px;min-height:40px;min-width:40px;justify-content:center;border-radius:12px}
 h1{margin:0;font-size:22px;font-weight:700;text-align:center;flex:1}
+.hero{text-align:center;padding:4px 0 10px}.hero img{width:78px;height:78px;border-radius:20px;box-shadow:0 8px 22px rgba(60,40,10,.22)}.hero h1{margin:6px 0 0;font-size:40px;flex:none}.hero p{margin:0;color:var(--ink2)}
 .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:0 14px;border-radius:15px;font-weight:600;font-size:16px;background:#fff;border:1.5px solid rgba(0,0,0,.1);flex:1;box-shadow:0 2px 0 rgba(0,0,0,.06)}
 .btn:active:not(:disabled){transform:scale(.97)}
 .btn:disabled{opacity:.4}
@@ -170,8 +171,8 @@ const saveSetup = () => store(SETUP, setup), save = () => store(SAVE, st);
 function renderSetup() {
   clearTimeout(botTimer);
   const P = setup.players, canCont = st && st.v === 1 && !st.over && st.moves.length;
-  app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><h1>Dots &amp; Boxes</h1><button class="iconbtn" id="help">Rules</button></div>
-  <div style="flex:1;overflow-y:auto">
+  app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" id="help">How to play</button></div>
+  <div style="flex:1;overflow-y:auto"><div class="hero"><img src="icon.png" alt=""><h1>Dots &amp; Boxes</h1><p>Draw a line. Close a box. Go again.</p></div>
     ${canCont ? `<div class="sec" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>Game in progress</b><div class="dim" style="font-size:13px">${st.players.map((p) => `${esc(p.name)} ${p.score}`).join(' · ')}</div></div><button class="btn pri" id="cont" style="flex:none;min-height:42px">Continue</button></div>` : ''}
     <div class="sec"><h2>Players</h2>
     ${P.map((p, i) => `<div class="prow"><span class="sw" style="background:${PCOL[i]}">${esc((p.name || '?')[0].toUpperCase())}</span><input value="${esc(p.name)}" maxlength="12" data-name="${i}" aria-label="Name" autocomplete="off" spellcheck="false">
@@ -272,7 +273,7 @@ function undo() {
 function openLayer(html, onclick) { layer.className = 'on'; layer.innerHTML = `<div class="scrim"></div>${html}`; layer.onclick = (e) => { if (e.target.classList.contains('scrim')) { closeLayer(); return; } onclick && onclick(e); }; }
 function closeLayer() { layer.className = ''; layer.innerHTML = ''; }
 function openMenu() {
-  openLayer(`<div class="modal menu"><h3>Menu</h3><button class="btn" data-m="resume">▶ Resume</button><button class="btn" data-m="quick">${setup.quick ? '☝️ One-tap lines (on)' : '✌️ Two-tap lines (on)'}</button><button class="btn" data-m="sound">${setup.sound ? '🔊 Sound on' : '🔇 Sound off'}</button><button class="btn" data-m="help">❔ Rules</button><button class="btn" data-m="setup">⚙️ Players and board</button></div>`, (e) => {
+  openLayer(`<div class="modal menu"><h3>Menu</h3><button class="btn" data-m="resume">▶ Resume</button><button class="btn" data-m="quick">${setup.quick ? '☝️ One-tap lines (on)' : '✌️ Two-tap lines (on)'}</button><button class="btn" data-m="sound">${setup.sound ? '🔊 Sound on' : '🔇 Sound off'}</button><button class="btn" data-m="help">❔ How to play</button><button class="btn" data-m="setup">⚙️ Players and board</button></div>`, (e) => {
     const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
     if (m === 'resume') return closeLayer();
     if (m === 'quick') { setup.quick = !setup.quick; pre = null; saveSetup(); closeLayer(); draw(); return openMenu(); }
@@ -282,7 +283,7 @@ function openMenu() {
   });
 }
 function openHelp() {
-  openLayer(`<div class="modal"><h3>Rules</h3><p>Take turns drawing one line between two neighboring dots. Close the fourth side of a box and it's yours, and you must draw again. When every box is taken, whoever owns the most wins.</p><p class="dim" style="font-size:13.5px">Tip: avoid drawing the third side of a box; that hands it to the next player.</p><button class="btn" style="width:100%;flex:none" data-x>Got it</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
+  openLayer(`<div class="modal"><h3>How to play</h3><p>Take turns drawing one line between two neighboring dots. Close the fourth side of a box and it's yours, and you must draw again. When every box is taken, whoever owns the most wins.</p><p class="dim" style="font-size:13.5px">Tip: avoid drawing the third side of a box; that hands it to the next player.</p><button class="btn" style="width:100%;flex:none" data-x>Got it</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
 }
 renderSetup();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));

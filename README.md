@@ -66,7 +66,7 @@ Uno-style shedding card game for 2–6 players with the standard 108-card deck: 
 
 ## Connect 4 Dupe
 
-Drop discs, line up four. Two players on one screen, or a bot at easy, medium or hard (hard runs an alpha-beta search). Score tally, undo, and the starting player alternates each game.
+Drop discs, line up four. A friend on one phone, or a bot at easy, medium or hard (hard runs an alpha-beta search). Rematches keep a running score and swap who goes first; undo, a best-move hint, and an optional tap-to-aim, tap-to-drop mode.
 
 **Play:** https://esawadhana.github.io/comet-dash/four/
 

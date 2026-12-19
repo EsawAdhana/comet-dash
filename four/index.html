@@ -17,7 +17,7 @@
 @font-face{font-family:Fredoka;src:url(../fonts/fredoka-500.woff2) format('woff2');font-weight:500;font-display:swap}
 @font-face{font-family:Fredoka;src:url(../fonts/fredoka-600.woff2) format('woff2');font-weight:600;font-display:swap}
 @font-face{font-family:Fredoka;src:url(../fonts/fredoka-700.woff2) format('woff2');font-weight:700;font-display:swap}
-:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#f1f4ff;--ink2:#a9b4dc;--ink3:#6c78a6;--line:rgba(255,255,255,.09);--p1:#ff4d5e;--p1d:#c22a3a;--p2:#ffd23f;--p2d:#d4a514;--frame:#2457e0}
+:root{--font:Fredoka,ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#f1f4ff;--ink2:#a9b4dc;--ink3:#6c78a6;--line:rgba(255,255,255,.09);--p1:#ff4d5e;--p1d:#c22a3a;--p2:#ffd23f;--p2d:#d4a514;--cs:44px;--gap:6px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;min-width:0}
 html,body{height:100%;margin:0}
 html{touch-action:manipulation}
@@ -25,54 +25,73 @@ body{color:var(--ink);font:500 15px/1.3 var(--font);overflow:hidden;overscroll-b
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 input{font:inherit;color:inherit;user-select:text;-webkit-user-select:text}
 #app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 2px;min-height:44px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 12px;border-radius:16px;font-weight:600;font-size:16.5px;background:rgba(255,255,255,.08);border:1px solid var(--line);flex:1;transition:transform .08s,opacity .15s}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.35}
+.btn.pri{background:linear-gradient(180deg,#5c8cff,#2f5fe6);border:0}
+.btn.sm{min-height:44px;font-size:15px;border-radius:13px}
+.row{display:flex;gap:8px}
+.dim{color:var(--ink3)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 2px;min-height:44px;flex:none}
 .top a,.iconbtn{color:var(--ink2);text-decoration:none;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:4px;min-height:40px;min-width:40px;justify-content:center;border-radius:12px}
-h1{margin:0;font-size:22px;font-weight:700;text-align:center;flex:1}
-.seg{display:flex;background:rgba(0,0,0,.25);border-radius:13px;padding:3px;gap:2px}
-.seg button{flex:1;padding:8px 4px;border-radius:10px;font-size:14px;white-space:nowrap;font-weight:600;color:var(--ink2);min-height:38px}
-.seg button.on{background:rgba(255,255,255,.14);color:var(--ink)}
-.bar{padding:4px 12px;display:flex;flex-direction:column;gap:6px}
-.score{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:700;font-size:16px;padding:6px 0}
-.score .s{display:flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;border:2px solid transparent}
-.score .s.turn{border-color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
-.score .s i{width:16px;height:16px;border-radius:50%;background:var(--c)}
-.score .s input{width:84px;background:transparent;border:0;font-weight:700;font-size:16px;color:var(--ink);outline:none;padding:0}
-.score .n{font-size:22px;font-variant-numeric:tabular-nums}
-#wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;padding:4px 8px}
-#board{position:relative;background:linear-gradient(180deg,#2f66f0,#1c47c6);border-radius:18px;padding:var(--gap);box-shadow:0 16px 40px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.2);touch-action:none}
+.top .ttl{flex:1;text-align:center;font-size:14px;color:var(--ink2);font-weight:600}
+.sec{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:20px;padding:12px;margin:12px 14px 0}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
+.opt+.opt{border-top:1px solid var(--line)}
+.opt small{display:block;color:var(--ink3);font-size:12.5px}
+.opt input{width:140px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:11px;padding:8px 10px;font-size:16px;min-height:40px;outline:none;text-align:right}
+.seg{display:inline-flex;background:rgba(0,0,0,.25);border-radius:11px;padding:3px;flex:none}
+.seg button{padding:7px 11px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink2);min-height:34px}
+.seg button.on{background:rgba(255,255,255,.15);color:var(--ink)}
+.hero{text-align:center;padding:4px 0}
+.hero img{width:78px;height:78px;border-radius:20px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+.hero h1{margin:6px 0 0;font-size:40px;font-weight:700;background:linear-gradient(90deg,#fff,#c9d6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--ink2)}
+.foot{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px;flex:none}
+.cont{display:flex;align-items:center;gap:10px;background:rgba(92,140,255,.12);border:1px solid rgba(92,140,255,.4);border-radius:18px;padding:10px 12px;margin:10px 14px 0}
+.cont .t{flex:1}.cont .t b{display:block}.cont .t span{color:var(--ink2);font-size:13px}
+.scores{display:flex;gap:10px;padding:6px 12px 6px;flex:none}
+.sc{flex:1;display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:16px;background:rgba(255,255,255,.05);border:1.5px solid transparent;transition:border-color .2s,background .2s}
+.sc.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent)}
+.sc .nm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.sc .nm small{display:block;font-weight:500;color:var(--ink3);font-size:12px}
+.sc .n{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.chip{width:22px;height:22px;border-radius:50%;flex:none}
+.chip.p1,.disc.p1{background:radial-gradient(circle at 35% 30%,#ff8a96,var(--p1) 45%,var(--p1d))}
+.chip.p2,.disc.p2{background:radial-gradient(circle at 35% 30%,#fff09a,var(--p2) 45%,var(--p2d))}
+#wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding:4px 8px}
+#aim{position:relative;height:calc(var(--cs) * .5 + 6px);flex:none}
+#aim .arrow{position:absolute;top:0;width:var(--cs);display:flex;justify-content:center;transition:left .12s}
+#aim .arrow i{width:calc(var(--cs) * .5);height:calc(var(--cs) * .5);border-radius:50%;opacity:.9}
+#aim .arrow.best i{background:#ffd27a !important;box-shadow:0 0 12px #ffd27a}
+#board{position:relative;background:linear-gradient(180deg,#2f66f0,#1c47c6);border-radius:18px;padding:var(--gap);box-shadow:0 16px 40px rgba(0,0,0,.45),inset 0 2px 0 rgba(255,255,255,.2);touch-action:none;flex:none}
 #grid{display:grid;grid-template-columns:repeat(7,var(--cs));grid-template-rows:repeat(6,var(--cs));gap:var(--gap);position:relative}
 .hole{border-radius:50%;background:#0b1530;box-shadow:inset 0 4px 8px rgba(0,0,0,.6)}
 .disc{position:absolute;width:var(--cs);height:var(--cs);border-radius:50%;z-index:2;transition:transform var(--fall,.35s) cubic-bezier(.45,0,1,1)}
 .disc::after{content:'';position:absolute;inset:16%;border-radius:50%;border:3px solid rgba(0,0,0,.14)}
-.disc.p1{background:radial-gradient(circle at 35% 30%,#ff8a96,var(--p1) 45%,var(--p1d))}
-.disc.p2{background:radial-gradient(circle at 35% 30%,#fff09a,var(--p2) 45%,var(--p2d))}
+.disc.last::before{content:'';position:absolute;left:50%;top:50%;width:18%;height:18%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.75);z-index:1}
 .disc.win{animation:pulse .7s infinite alternate;z-index:3}
 @keyframes pulse{to{box-shadow:0 0 0 4px #fff,0 0 22px #fff}}
-.disc.ghost{opacity:.35;transition:none}
 #cols{position:absolute;inset:0;display:grid;grid-template-columns:repeat(7,1fr);z-index:4}
 #cols button{height:100%}
-.status{text-align:center;font-weight:600;font-size:17px;min-height:24px}
-.acts{display:flex;gap:8px;padding:8px 12px 12px}
-.btn{flex:1;display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:15px;font-weight:600;font-size:16px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
-.btn:disabled{opacity:.35}
-.btn.pri{background:linear-gradient(180deg,#5c8cff,#2f5fe6);border:0}
-.btn:active:not(:disabled){transform:scale(.97)}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 54px);transform:translateX(-50%);background:#1f2d63;border:1px solid var(--line);padding:9px 16px;border-radius:14px;font-size:14.5px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+#cols button.aimed{background:rgba(255,255,255,.08);border-radius:12px}
+.status{text-align:center;padding:8px 12px 2px;font-size:15.5px;min-height:38px;flex:none;color:var(--ink2)}
+.status b{color:var(--ink)}
+#bar{padding:6px 12px 10px;flex:none}
+#layer{position:fixed;inset:0;z-index:50;display:none}#layer.on{display:block}
+.scrim{position:absolute;inset:0;background:rgba(3,6,20,.66)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,380px);background:#18245a;border:1px solid var(--line);border-radius:22px;padding:18px 16px 14px;max-height:86dvh;overflow-y:auto}
+.modal h3{margin:0 0 8px;font-size:21px}.modal p{margin:0 0 12px;color:var(--ink2)}
+.menu .btn{width:100%;margin-top:8px;justify-content:flex-start;flex:none}
+.help p{color:var(--ink2);margin:0 0 10px;font-size:14.5px;line-height:1.4}.help b{color:var(--ink)}
+.final{display:flex;justify-content:center;gap:16px;margin:6px 0 14px;align-items:flex-start}
+.final>div{flex:1;text-align:center;min-width:0}.final b{display:block;font-size:34px;line-height:1.1}.final small{display:block;color:var(--ink2);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.final>span{font-size:24px;padding-top:4px}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 50px);transform:translateX(-50%);background:#1f2d63;border:1px solid var(--line);padding:9px 16px;border-radius:14px;font-size:14.5px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:88vw;text-align:center}
 #toast.on{opacity:1}
 </style>
 </head>
 <body>
-<div id="app">
-  <div class="top"><a href="../games/">‹ Games</a><h1>Connect 4 Dupe</h1><button class="iconbtn" id="snd" aria-label="Sound"></button></div>
-  <div class="bar">
-    <div class="seg" id="mode"><button data-m="2p">2 players</button><button data-m="easy">Easy 🤖</button><button data-m="medium">Medium 🤖</button><button data-m="hard">Hard 🤖</button></div>
-    <div class="score" id="score"></div>
-  </div>
-  <div id="wrap"><div id="board"><div id="grid"></div><div id="cols"></div></div></div>
-  <div class="status" id="status"></div>
-  <div class="acts"><button class="btn" id="undo">↶ Undo</button><button class="btn pri" id="new">New game</button></div>
-</div>
-<div id="toast"></div>
+<div id="app"></div><div id="layer"></div><div id="toast"></div>
 <script>
 // Four in a Row: 7 columns x 6 rows. Board is an array of 42 cells (row 0 = bottom), 0 empty, 1/2 players.
 (function (root) {
@@ -193,122 +212,251 @@ if (typeof module !== 'undefined') module.exports = api; else root.FR = api;
 </script>
 <script>
 'use strict';
-const SAVE = 'four-save-v1';
-const $ = (s) => document.querySelector(s);
+const SAVE = 'four-save-v2', SETUP = 'four-setup-v1', PREFS = 'four-prefs-v1';
+const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-let S = load(SAVE);
-if (!S || S.v !== 1) S = { v: 1, mode: 'medium', names: ['Red', 'Yellow'], score: { '2p': [0, 0], easy: [0, 0], medium: [0, 0], hard: [0, 0] }, next: 1, g: FR.newGame(1), sound: true, counted: false };
-let thinking = false, dropping = false, hoverCol = null;
+const old = load('four-save-v1'); // the first version kept only a sound switch worth carrying over
+let prefs = Object.assign({ sound: old && old.sound === false ? false : true, taps: 1 }, load(PREFS) || {});
+let setup = Object.assign({ mode: 'bot', level: 'medium', order: 'first', n1: 'Player 1', n2: 'Player 2' }, load(SETUP) || {});
+const LEVEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+const LEVEL_INFO = { easy: 'Misses things now and then', medium: 'Looks a few moves ahead', hard: 'Searches deep, rarely slips' };
+const COL = { 1: 'Red', 2: 'Yellow' };
+// st: { v, who: [{name, bot, level, wins}] x2, red: index of who plays red (red always moves first), g: engine game, draws, counted }
+let st = null, screen = 'title', thinking = false, dropping = false, botTimer = null, aimCol = null, bestCol = null, overShown = false, gen = 0;
+const app = $('#app'), layer = $('#layer');
 let AC = null;
-function ac() { if (!S.sound) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } return AC; }
+function ac() { if (!prefs.sound) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } return AC; }
 function tone(f, d, type, vol, at) { const c = ac(); if (!c) return; const t = c.currentTime + (at || 0); const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02); }
-function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); }
-const save = () => store(SAVE, S);
-const vsBot = () => S.mode !== '2p';
-const names = () => vsBot() ? ['You', `Bot (${S.mode})`] : S.names;
+function sfx(k, r) { if (!prefs.sound) return; if (k === 'drop') tone(260 + (r || 0) * 40, 0.08, 'triangle', 0.05); else if (k === 'win') [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'sine', 0.06, i * 0.1)); else if (k === 'lose') [392, 330, 262].forEach((f, i) => tone(f, 0.22, 'triangle', 0.05, i * 0.12)); else if (k === 'aim') tone(620, 0.03, 'sine', 0.03); }
+function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), ms || 2000); }
+function save() { if (st) store(SAVE, st); }
+const seatOf = (side) => st.who[side === 1 ? st.red : 1 - st.red]; // side 1 = red, 2 = yellow
+const vsBot = () => st.who.some((w) => w.bot);
+const humanSide = () => { if (!vsBot()) return 0; return st.who[st.red].bot ? 2 : 1; };
+const isBotTurn = () => !over() && seatOf(st.g.turn).bot;
+const over = () => !!(st.g.winner || st.g.draw);
+const humanTurn = () => !over() && !seatOf(st.g.turn).bot && !thinking && !dropping;
+// ---------- title ----------
+function renderTitle() {
+  screen = 'title'; gen++; clearTimeout(botTimer); thinking = false; dropping = false; closeLayer();
+  const saved = load(SAVE), canCont = saved && saved.v === 2 && saved.g && !(saved.g.winner || saved.g.draw) && saved.g.moves.length;
+  const bot = setup.mode === 'bot';
+  app.innerHTML = `<div class="top"><a href="../games/">‹ Games</a><span></span><button class="iconbtn" id="help">How to play</button></div>
+  <div style="flex:1;overflow-y:auto"><div class="hero"><img src="icon.png" alt=""><h1>Connect 4 Dupe</h1><p>Drop discs. Line up four. Block theirs.</p></div>
+  ${canCont ? `<div class="cont"><div class="t"><b>Game in progress</b><span>${esc(saved.who[saved.red].name)} vs ${esc(saved.who[1 - saved.red].name)} · ${saved.g.moves.length} discs down</span></div><button class="btn pri sm" id="contBtn" style="flex:none">Continue</button></div>` : ''}
+  <div class="sec">
+    <div class="opt"><div>Opponent</div><div class="seg"><button class="${bot ? 'on' : ''}" data-mode="bot">Bot</button><button class="${bot ? '' : 'on'}" data-mode="pnp">Friend</button></div></div>
+    ${bot ? `<div class="opt"><div>Bot<small>${LEVEL_INFO[setup.level]}</small></div><div class="seg">${Object.keys(LEVEL).map((k) => `<button class="${setup.level === k ? 'on' : ''}" data-lv="${k}">${LEVEL[k]}</button>`).join('')}</div></div>
+    <div class="opt"><div>You go<small>Red goes first; rematches take turns</small></div><div class="seg">${[['first', 'First'], ['second', 'Second'], ['random', 'Random']].map(([k, t]) => `<button class="${setup.order === k ? 'on' : ''}" data-ord="${k}">${t}</button>`).join('')}</div></div>
+    <div class="opt"><div>Your name</div><input id="n1" value="${esc(setup.n1)}" maxlength="12" autocomplete="off" spellcheck="false"></div>`
+    : `<div class="opt"><div><span class="chip p1" style="display:inline-block;vertical-align:-5px;margin-right:6px"></span>Red<small>goes first</small></div><input id="n1" value="${esc(setup.n1)}" maxlength="12" autocomplete="off" spellcheck="false"></div><div class="opt"><div><span class="chip p2" style="display:inline-block;vertical-align:-5px;margin-right:6px"></span>Yellow</div><input id="n2" value="${esc(setup.n2)}" maxlength="12" autocomplete="off" spellcheck="false"></div>`}
+    <div class="opt"><div>Drop with<small>${prefs.taps === 2 ? 'Tap a column to aim, tap again to drop' : 'A tap drops right away (you can undo)'}</small></div><div class="seg"><button class="${prefs.taps === 2 ? '' : 'on'}" data-taps="1">One tap</button><button class="${prefs.taps === 2 ? 'on' : ''}" data-taps="2">Two taps</button></div></div>
+  </div><div style="height:14px"></div></div>
+  <div class="foot"><button class="btn pri" id="startBtn" style="flex:none">${canCont ? 'New game' : 'Start'}</button></div>`;
+  app.querySelectorAll('input').forEach((el) => el.addEventListener('input', () => { setup[el.id] = el.value; store(SETUP, setup); }));
+  app.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return; ac();
+    if (b.dataset.mode) setup.mode = b.dataset.mode;
+    else if (b.dataset.lv) setup.level = b.dataset.lv;
+    else if (b.dataset.ord) setup.order = b.dataset.ord;
+    else if (b.dataset.taps) { prefs.taps = +b.dataset.taps; store(PREFS, prefs); }
+    else if (b.id === 'help') return openHelp();
+    else if (b.id === 'contBtn') { st = saved; return enterGame(); }
+    else if (b.id === 'startBtn') { if (canCont) return confirmBox('Start a new game?', 'The one in progress will be lost.', 'New game', startGame); return startGame(); }
+    else return;
+    store(SETUP, setup); renderTitle();
+  };
+}
+function startGame() {
+  const n1 = (setup.n1 || '').trim() || 'Player 1';
+  let who, red;
+  if (setup.mode === 'bot') {
+    who = [{ name: n1, bot: false, wins: 0 }, { name: LEVEL[setup.level] + ' bot', bot: true, level: setup.level, wins: 0 }];
+    red = setup.order === 'random' ? (Math.random() < 0.5 ? 0 : 1) : setup.order === 'first' ? 0 : 1;
+  } else {
+    let n2 = (setup.n2 || '').trim() || 'Player 2'; if (n2.toLowerCase() === n1.toLowerCase()) n2 += ' 2';
+    who = [{ name: n1, bot: false, wins: 0 }, { name: n2, bot: false, wins: 0 }]; red = 0;
+  }
+  st = { v: 2, who, red, g: FR.newGame(1), draws: 0, counted: false }; save(); enterGame();
+}
+function enterGame() { gen++; clearTimeout(botTimer); thinking = false; dropping = false; aimCol = bestCol = null; screen = 'game'; app.onclick = null; overShown = over(); renderGame(); schedule(); }
+// ---------- game ----------
 let G = { cs: 44, gap: 6 };
+function renderGame() {
+  if (screen !== 'game') return;
+  const g = st.g;
+  let status;
+  if (g.winner) { const W = seatOf(g.winner); status = humanSide() ? (W.bot ? `<b>${esc(W.name)}</b> wins this one.` : '<b>You win!</b> 🎉') : `<b>${esc(W.name)}</b> wins! 🎉`; }
+  else if (g.draw) status = '<b>Board full.</b> It’s a draw.';
+  else if (thinking) status = `${esc(seatOf(g.turn).name)} is thinking…`;
+  else if (seatOf(g.turn).bot) status = `${esc(seatOf(g.turn).name)} to move`;
+  else status = `<span style="color:var(--p${g.turn})">●</span> <b>${esc(seatOf(g.turn).name)}</b>, ${prefs.taps === 2 ? (aimCol == null ? 'tap a column to aim' : 'tap again to drop') : 'your move'}`;
+  const game = st.who[0].wins + st.who[1].wins + st.draws + (st.counted ? 0 : 1);
+  app.innerHTML = `<div class="top"><button class="iconbtn" id="menuBtn" style="font-size:22px" aria-label="Menu">☰</button><div class="ttl">Game ${game}${st.draws ? ` · ${st.draws} draw${st.draws > 1 ? 's' : ''}` : ''}</div><button class="iconbtn" id="helpBtn" aria-label="How to play">?</button></div>
+    <div class="scores">${[1, 2].map((s) => { const W = seatOf(s); return `<div class="sc ${!over() && g.turn === s ? 'on' : ''}" style="--c:var(--p${s})"><span class="chip p${s}"></span><span class="nm">${esc(W.name)}<small>${COL[s]}${s === 1 ? ' · first' : ''}</small></span><span class="n" aria-label="wins">${W.wins}</span></div>`; }).join('')}</div>
+    <div id="wrap"><div id="aim"></div><div id="board"><div id="grid"></div><div id="cols"></div></div></div>
+    <div class="status">${status}</div>
+    <div id="bar">${over() ? `<div class="row"><button class="btn" data-a="menu">Menu</button><button class="btn pri" data-a="again">Rematch</button></div>` : `<div class="row"><button class="btn sm" data-a="undo" ${canUndo() ? '' : 'disabled'}>↶ Undo</button><button class="btn sm" data-a="hint" ${humanTurn() ? '' : 'disabled'}>💡 Best move</button></div>`}</div>`;
+  $('#menuBtn').onclick = openMenu; $('#helpBtn').onclick = openHelp;
+  layout();
+  app.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b || !b.isConnected) return; ac();
+    if (b.dataset.c != null) return tapCol(+b.dataset.c);
+    const a = b.dataset.a;
+    if (a === 'undo') return doUndo();
+    if (a === 'hint') return showBest();
+    if (a === 'again') return rematch();
+    if (a === 'menu') { save(); return renderTitle(); }
+  };
+}
 function layout() {
-  const wrap = $('#wrap'), W = wrap.clientWidth - 16, H = wrap.clientHeight - 8;
-  const cs = Math.floor(Math.min((W - 8 * 6) / 7, (H - 7 * 6) / 6, 64));
+  const wrap = $('#wrap'); if (!wrap) return;
+  const W = wrap.clientWidth - 16, H = wrap.clientHeight - 8;
+  // 7 columns + 8 gaps across; 6 rows + 7 gaps + the aim row (half a cell) down
+  let cs = Math.floor(Math.min((W - 8 * 6) / 7, (H - 7 * 6 - 6) / 6.5, 64)); cs = Math.max(cs, 26);
   const gap = Math.max(4, Math.round(cs * 0.12));
   G = { cs, gap };
-  const b = $('#board'); b.style.setProperty('--cs', cs + 'px'); b.style.setProperty('--gap', gap + 'px');
+  app.style.setProperty('--cs', cs + 'px'); app.style.setProperty('--gap', gap + 'px');
+  $('#aim').style.width = (7 * cs + 8 * gap) + 'px';
   $('#grid').innerHTML = Array.from({ length: 42 }, () => '<div class="hole"></div>').join('');
-  $('#cols').innerHTML = Array.from({ length: 7 }, (_, c) => `<button data-c="${c}" aria-label="Column ${c + 1}"></button>`).join('');
-  drawDiscs();
+  $('#cols').innerHTML = Array.from({ length: 7 }, (_, c) => `<button data-c="${c}" class="${aimCol === c ? 'aimed' : ''}" aria-label="Column ${c + 1}"></button>`).join('');
+  drawDiscs(); drawAim();
 }
 function pos(c, r) { return [G.gap + c * (G.cs + G.gap), G.gap + (5 - r) * (G.cs + G.gap)]; }
 function drawDiscs() {
-  const g = S.g, board = $('#board');
+  const g = st.g, board = $('#board'); if (!board) return;
   board.querySelectorAll('.disc').forEach((d) => d.remove());
-  for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) { const v = g.board[FR.idx(c, r)]; if (!v) continue; const [x, y] = pos(c, r); const d = document.createElement('div'); d.className = `disc p${v}` + (g.line && g.line.includes(FR.idx(c, r)) ? ' win' : ''); d.style.left = x + 'px'; d.style.top = y + 'px'; board.appendChild(d); }
+  const lastI = g.moves.length ? FR.idx(g.moves[g.moves.length - 1], g.heights[g.moves[g.moves.length - 1]] - 1) : -1;
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) {
+    const i = FR.idx(c, r), v = g.board[i]; if (!v) continue;
+    if (dropping && i === dropping.i) continue;
+    const [x, y] = pos(c, r); const d = document.createElement('div');
+    d.className = `disc p${v}` + (g.line && g.line.includes(i) ? ' win' : '') + (i === lastI && !g.line ? ' last' : '');
+    d.style.left = x + 'px'; d.style.top = y + 'px'; board.appendChild(d);
+  }
 }
-function render() {
-  const g = S.g, nm = names(), sc = S.score[S.mode];
-  document.querySelectorAll('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.m === S.mode));
-  $('#snd').textContent = S.sound ? '🔊' : '🔇';
-  $('#score').innerHTML = [1, 2].map((p) => `<div class="s ${!g.winner && !g.draw && g.turn === p ? 'turn' : ''}" style="--c:var(--p${p})"><i></i>${vsBot() ? `<span>${esc(nm[p - 1])}</span>` : `<input value="${esc(nm[p - 1])}" maxlength="10" data-n="${p - 1}" aria-label="Name">`}<span class="n">${sc[p - 1]}</span></div>`).join('');
-  $('#score').querySelectorAll('input').forEach((el) => el.addEventListener('input', () => { S.names[+el.dataset.n] = el.value || (el.dataset.n === '0' ? 'Red' : 'Yellow'); save(); }));
-  let st;
-  if (g.winner) st = `${vsBot() ? (g.winner === 1 ? 'You win! 🎉' : 'The bot wins.') : `${esc(nm[g.winner - 1])} wins! 🎉`}`;
-  else if (g.draw) st = 'Board full. It\u2019s a draw.';
-  else if (thinking) st = 'Bot is thinking…';
-  else st = `<span style="color:var(--p${g.turn})">●</span> ${vsBot() ? (g.turn === 1 ? 'Your move' : 'Bot\u2019s move') : `${esc(nm[g.turn - 1])}'s move`}`;
-  $('#status').innerHTML = st;
-  $('#undo').disabled = !g.moves.length || thinking || dropping || (vsBot() && g.moves.length < 1);
+function drawAim() {
+  const el = $('#aim'); if (!el) return;
+  const c = bestCol != null ? bestCol : aimCol;
+  if (c == null || !humanTurn()) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="arrow ${bestCol != null ? 'best' : ''}" style="left:${G.gap + c * (G.cs + G.gap)}px"><i class="chip p${st.g.turn}"></i></div>`;
+}
+addEventListener('resize', () => { if (screen === 'game') layout(); });
+function tapCol(c) {
+  if (!humanTurn()) { if (over()) toast('Tap Rematch to play again'); return; }
+  if (!FR.canPlay(st.g, c)) { toast('That column is full'); return; }
+  if (prefs.taps === 2 && aimCol !== c) { aimCol = c; bestCol = null; sfx('aim'); renderGame(); return; }
+  drop(c);
 }
 async function drop(c) {
-  const g = S.g; if (!FR.canPlay(g, c) || dropping) return false;
-  const r = g.heights[c], p = g.turn;
+  const g = st.g; if (!FR.canPlay(g, c) || dropping) return;
+  const my = gen, r = g.heights[c], p = g.turn, i = FR.idx(c, r);
+  aimCol = bestCol = null;
   FR.play(g, c); save();
-  dropping = true; render();
+  dropping = { i }; renderGame();
   const [x, y] = pos(c, r);
   const d = document.createElement('div'); d.className = `disc p${p}`; d.style.left = x + 'px'; d.style.top = y + 'px';
   const fall = 0.12 + 0.05 * (6 - r); d.style.setProperty('--fall', fall + 's');
   d.style.transform = `translateY(${-(y + G.cs + G.gap)}px)`;
   $('#board').appendChild(d); void d.offsetWidth; d.style.transform = 'translateY(0)';
   await new Promise((res) => setTimeout(res, fall * 1000 + 30));
-  tone(260 + r * 40, 0.08, 'triangle', 0.05);
+  if (my !== gen) return; // left the game or undid meanwhile
+  sfx('drop', r);
   dropping = false;
-  if (g.winner || g.draw) finishGame();
-  drawDiscs(); render();
-  return true;
+  if (over()) finishGame();
+  renderGame();
+  if (over() && !overShown) { overShown = true; setTimeout(() => { if (my === gen && over()) showOver(); }, 650); return; }
+  schedule();
 }
 function finishGame() {
-  const g = S.g;
-  if (!S.counted) { if (g.winner) S.score[S.mode][g.winner - 1]++; S.counted = true; save(); }
-  if (g.winner) [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'sine', 0.05, i * 0.1));
+  const g = st.g;
+  if (!st.counted) { if (g.winner) seatOf(g.winner).wins++; else st.draws++; st.counted = true; save(); }
+  const hs = humanSide();
+  sfx(hs && g.winner && g.winner !== hs ? 'lose' : 'win');
 }
-async function botTurn() {
-  if (!vsBot() || S.g.turn !== 2 || S.g.winner || S.g.draw) return;
-  thinking = true; render();
-  await new Promise((r) => setTimeout(r, 250));
-  const t0 = Date.now();
-  const c = FR.bestMove(S.g, S.mode);
-  const wait = Math.max(0, 450 - (Date.now() - t0)); await new Promise((r) => setTimeout(r, wait));
-  thinking = false;
-  if (S.g.turn === 2) await drop(c);
+function canUndo() {
+  if (thinking || dropping || !st.g.moves.length) return false;
+  const hs = humanSide(); if (!hs) return true;
+  // vs a bot, undo goes back to your last move; nothing to undo if you haven't moved yet
+  const n = st.g.moves.length, firstMine = st.who[st.red].bot ? 1 : 0; // index of your first disc
+  return n > firstMine;
 }
-$('#cols').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-c]'); if (!b || thinking || dropping) return; ac();
-  const g = S.g;
-  if (g.winner || g.draw) { toast('Tap New game to play again'); return; }
-  if (vsBot() && g.turn !== 1) return;
-  const c = +b.dataset.c;
-  if (!FR.canPlay(g, c)) { toast('That column is full'); return; }
-  if (await drop(c)) botTurn();
-});
-$('#new').onclick = () => {
-  if (thinking || dropping) return; ac();
-  const g = S.g;
-  const inProgress = g.moves.length && !g.winner && !g.draw;
-  if (inProgress && !confirm('Start a new game? This one will count as unfinished.')) return;
-  S.next = 3 - S.next; // alternate who starts
-  S.g = FR.newGame(S.next); S.counted = false; save(); drawDiscs(); render();
-  botTurn();
-};
-$('#undo').onclick = () => {
-  if (thinking || dropping) return; ac();
-  const g = S.g; if (!g.moves.length) return;
-  const wasOver = g.winner || g.draw;
-  if (wasOver && S.counted && g.winner) S.score[S.mode][g.winner - 1]--;
-  S.counted = false;
-  FR.undo(g);
-  if (vsBot() && g.turn === 2 && g.moves.length) FR.undo(g); // take back the bot's reply too
-  if (vsBot() && g.turn === 2 && !g.moves.length) { /* bot started: let it move again */ }
-  save(); drawDiscs(); render(); botTurn();
-};
-$('#mode').onclick = (e) => {
-  const b = e.target.closest('[data-m]'); if (!b || thinking || dropping || b.dataset.m === S.mode) return; ac();
-  const g = S.g; const inProgress = g.moves.length && !g.winner && !g.draw;
-  if (inProgress && !confirm('Switch mode? The current game will be cleared.')) return;
-  S.mode = b.dataset.m; S.g = FR.newGame(S.next); S.counted = false; save(); drawDiscs(); render(); botTurn();
-};
-$('#snd').onclick = () => { S.sound = !S.sound; save(); render(); };
-window.addEventListener('resize', layout);
-layout(); render(); botTurn();
+function uncount() {
+  if (!st.counted) return;
+  const g = st.g; if (g.winner) seatOf(g.winner).wins--; else if (g.draw) st.draws--; st.counted = false;
+}
+function doUndo() {
+  if (!canUndo()) return;
+  gen++; clearTimeout(botTimer); aimCol = bestCol = null;
+  uncount();
+  const hs = humanSide();
+  if (hs) { do FR.undo(st.g); while (st.g.moves.length && st.g.turn !== hs); }
+  else FR.undo(st.g);
+  overShown = false; save(); renderGame(); schedule();
+}
+function showBest() {
+  if (!humanTurn()) return;
+  bestCol = FR.bestMove(st.g, 'hard'); aimCol = prefs.taps === 2 ? bestCol : null;
+  renderGame(); toast(`Try column ${bestCol + 1}`, 1500);
+}
+function schedule() {
+  clearTimeout(botTimer);
+  if (screen !== 'game' || !isBotTurn() || dropping) return;
+  const my = gen;
+  botTimer = setTimeout(() => {
+    if (my !== gen || screen !== 'game' || !isBotTurn()) return;
+    if (layer.classList.contains('on')) { botTimer = setTimeout(schedule, 400); return; } // wait while a menu is open
+    thinking = true; renderGame();
+    setTimeout(() => { // let "thinking" paint before searching
+      if (my !== gen) return;
+      const t0 = Date.now(), c = FR.bestMove(st.g, seatOf(st.g.turn).level);
+      setTimeout(() => { if (my !== gen) return; thinking = false; drop(c); }, Math.max(0, 420 - (Date.now() - t0)));
+    }, 30);
+  }, 250);
+}
+function showOver() {
+  const g = st.g, hs = humanSide(), W = g.winner ? seatOf(g.winner) : null;
+  const title = !W ? 'It’s a draw!' : hs ? (W.bot ? `${esc(W.name)} wins` : 'You win! 🎉') : `${esc(W.name)} wins! 🎉`;
+  const A = st.who[0], B = st.who[1];
+  openLayer(`<div class="modal"><h3 style="text-align:center">${title}</h3>
+    <div class="final"><div><b>${A.wins}</b><small>${esc(A.name)}</small></div><span class="dim">–</span><div><b>${B.wins}</b><small>${esc(B.name)}</small></div></div>
+    ${st.draws ? `<p style="text-align:center;margin-top:-8px">${st.draws} draw${st.draws > 1 ? 's' : ''}</p>` : ''}
+    <p style="text-align:center;font-size:13.5px">Rematch: ${esc(st.who[1 - st.red].name)} goes first.</p>
+    <div class="row"><button class="btn" data-o="look">See board</button><button class="btn pri" data-o="again">Rematch</button></div></div>`, (e) => {
+    const b = e.target.closest('[data-o]'); if (!b) return; closeLayer(); if (b.dataset.o === 'again') rematch();
+  });
+}
+function rematch() {
+  if (!over()) return;
+  st.red = 1 - st.red; st.g = FR.newGame(1); st.counted = false; save(); closeLayer(); enterGame();
+}
+// ---------- layers ----------
+function openLayer(html, onclick) { layer.className = 'on'; layer.innerHTML = `<div class="scrim"></div>${html}`; layer.onclick = (e) => { if (e.target.classList.contains('scrim')) { closeLayer(); return; } onclick && onclick(e); }; }
+function closeLayer() { const was = layer.classList.contains('on'); layer.className = ''; layer.innerHTML = ''; if (was && screen === 'game') schedule(); }
+function confirmBox(title, text, yes, fn) { openLayer(`<div class="modal"><h3>${esc(title)}</h3><p>${text}</p><div class="row"><button class="btn" data-c="no">Cancel</button><button class="btn pri" data-c="yes">${esc(yes)}</button></div></div>`, (e) => { const b = e.target.closest('[data-c]'); if (!b) return; closeLayer(); if (b.dataset.c === 'yes') fn(); }); }
+function openMenu() {
+  openLayer(`<div class="modal menu"><h3>Menu</h3><button class="btn" data-m="resume">▶ Resume</button><button class="btn" data-m="help">❔ How to play</button>
+    <button class="btn" data-m="taps">${prefs.taps === 2 ? '👆 Drop with two taps' : '👆 Drop with one tap'}</button><button class="btn" data-m="sound">${prefs.sound ? '🔊 Sound on' : '🔇 Sound off'}</button>
+    <button class="btn" data-m="restart">🔄 Restart this game</button><button class="btn" data-m="quit">🏠 Main menu (saved)</button></div>`, (e) => {
+    const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
+    if (m === 'resume') return closeLayer(); if (m === 'help') return openHelp();
+    if (m === 'taps') { prefs.taps = prefs.taps === 2 ? 1 : 2; store(PREFS, prefs); aimCol = null; layer.className = ''; renderGame(); return openMenu(); }
+    if (m === 'sound') { prefs.sound = !prefs.sound; store(PREFS, prefs); layer.className = ''; return openMenu(); }
+    if (m === 'restart') { layer.className = ''; return confirmBox('Restart?', 'Same players, same first move, empty board. This game won’t count.', 'Restart', () => { gen++; clearTimeout(botTimer); uncount(); st.g = FR.newGame(1); st.counted = false; save(); enterGame(); }); }
+    if (m === 'quit') { closeLayer(); save(); renderTitle(); }
+  });
+}
+function openHelp() {
+  openLayer(`<div class="modal help"><h3>How to play</h3>
+  <p>Take turns dropping a disc into one of the seven columns. It falls to the lowest empty space.</p>
+  <p>Get <b>four of your colour in a row</b> (across, up and down, or diagonally) to win. If all 42 spaces fill with no four in a row, it’s a draw.</p>
+  <p>Red always goes first; in a rematch the other player takes red. Undo takes back your last move (and the bot’s reply).</p>
+  <p>Tip: the middle column is part of the most lines. Watch for a space your opponent needs: don’t fill the space right below it.</p>
+  <button class="btn" style="width:100%;flex:none" data-x>Got it</button></div>`, (e) => { if (e.target.closest('[data-x]')) closeLayer(); });
+}
+renderTitle();
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));
 </script>
 </body>
