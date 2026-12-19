@@ -6,6 +6,14 @@ Add that page to your Home Screen once (Share → Add to Home Screen) and open i
 
 Developer note: every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`.
 
+## Hold'em
+
+No-limit Texas Hold'em tournament for 2–8 players on one phone. With two or more humans a "pass to" screen keeps every hand private.
+
+**Play:** https://esawadhana.github.io/comet-dash/holdem/
+
+Correct no-limit rules: heads-up blind order, minimum raises, short all-ins that don't reopen the betting, side pots, split pots with odd chips to the left of the button, rising blinds, and places for players who bust in the same hand. Bots use Monte Carlo equity against each opponent's likely range.
+
 ## Tycoon
 
 Property trading board game for one phone: 2–6 players, any mix of pass-and-play humans and bots.
