@@ -6,6 +6,12 @@ Add that page to your Home Screen once (Share → Add to Home Screen) and open i
 
 Developer note: run `node --check sw.js` before pushing a change to it (a syntax error there silently turns off offline saving for every game). Every page on esawadhana.github.io shares one Cache Storage. A service worker must only delete caches that start with its own prefix (`games-`, `hexlands-`, `imposter-`). The root `sw.js` caches the whole site; list new games in its `FILES`.
 
+## Four in a Row
+
+Drop discs, line up four. Two players on one screen, or a bot at easy, medium or hard (hard runs an alpha-beta search). Score tally, undo, and the starting player alternates each game.
+
+**Play:** https://esawadhana.github.io/comet-dash/four/
+
 ## Liar's Dice
 
 The bluffing dice game (Perudo rules) for 2–6 players. Pass-and-play hides everyone's dice; bots weigh binomial odds and what others have bid.
