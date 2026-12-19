@@ -1314,6 +1314,7 @@ function parse(f) {
   if (t === 'A') return { t, gid, seat: +r[0], upto: un36(r.slice(1, 4)) };
   if (t === 'R') return { t, gid, seat: +r[0], from: un36(r.slice(1, 4)) };
   if (t === 'J') return { t, gid, seat: +r[0] };
+  if (t === 'B') return { t, gid, seat: +r[0], len: un36(r.slice(1, 4)), h: r.slice(4, 7) };
   if (t === 'I') {
     const seed = un36(r.slice(0, 7)), n = +r[7], kinds = r.slice(8, 8 + n), level = r[8 + n] === 'c' ? 'casual' : 'strong', mask = un36(r[9 + n]), names = r.slice(10 + n).split(',');
     if (!(n >= 2 && n <= 4) || names.length !== n) return null;
@@ -1323,61 +1324,110 @@ function parse(f) {
 }
 
 // ---------- session ----------
-// Protocol: silence means "fine". New moves are chirped once by the phone holding the talking stick (latest author).
-// Phones that spot a gap ask for exactly what they missed (R). The phone whose turn it now is chirps one short
-// "I'm up" (A); until it's heard, the stick-holder repeats the tail of its turn. No per-move ack storms.
-// transport: { send(text) -> Promise (resolves when done playing), heardAt }   clock: { now(), later(fn, ms) }
+// Moves are chirped by whoever holds the "talking stick" (made the latest move). Hand-off moves (end of turn,
+// discard, trade offer/answer) must be confirmed by EVERY phone, each in its own time slot; the stick-holder repeats
+// until all confirm, getting louder each time. A phone that hears a hand-off again knows its confirmation was lost
+// and re-confirms louder. When the channel is idle, phones send tiny check-ins (position + state code) so anyone
+// behind catches up and any drift is caught. Duplicates are always harmless: every move has a fixed index.
+// transport: { send(text, level) -> Promise (resolves when done playing), heardAt }   clock: { now(), later(fn, ms) }
+const HANDOFF = new Set(['e', 'X', 'O', 'Y', 'N']);
 class Net {
   constructor(o) {
-    Object.assign(this, { log: [], acks: {}, sentUpTo: 0, lastRange: null, rq: [], ackQ: null, ackedLen: -1, busyUntil: 0, sending: false, reqAt: -1e9, maxSeen: 0,
-      waitingOn: -1, repeatAt: 0, repeats: 0, onEntries: null, onLobby: null, lobby: null, stats: { tx: 0, rx: 0, bad: 0 } }, o);
+    Object.assign(this, { log: [], acks: {}, heard: {}, sentUpTo: 0, rq: [], ackQ: null, ackedLen: -1, busyUntil: 0, sending: false, reqAt: -1e9, maxSeen: 0,
+      waitingOn: -1, repeatAt: 0, repeats: 0, quietUntil: 0, level: 0, minLevel: 0, maxLevel: 4, okStreak: 0, lastBarrier: 0, activityAt: 0, beaconAt: 0,
+      onEntries: null, onLobby: null, onDesync: null, getState: null, stats: { tx: 0, rx: 0, bad: 0, repeats: 0 } }, o);
     this.peers = (this.humanSeats || []).filter((x) => x !== this.seat);
+    this.activityAt = this.clock.now();
+    if (this.peers.length) this.clock.later(() => this.tickBeacon(), 2000);
   }
   rand() { return Math.random(); }
+  setLevels(minL, maxL) { this.minLevel = minL; this.maxLevel = maxL; this.level = Math.max(minL, Math.min(maxL, this.level)); }
+  louder() { this.level = Math.min(this.maxLevel, this.level + 1); this.okStreak = 0; this.louderAt = this.clock.now(); }
+  quieter() { if (++this.okStreak >= 3) { this.okStreak = 0; this.level = Math.max(this.minLevel, this.level - 1); } }
   talker() { return this.log.length > 0 && this.log[this.log.length - 1].au === this.seat && this.log.length >= this.maxSeen; }
+  isBarrier(i) { return i >= 0 && i < this.log.length && HANDOFF.has(this.log[i].a[0]); }
+  markBarriers() { for (let i = this.log.length - 1; i >= this.lastBarrier; i--) if (this.isBarrier(i)) { this.lastBarrier = i + 1; break; } }
   // --- local decisions ---
-  author(a, hash) { this.log.push({ a, au: this.seat, h: hash }); this.acks[this.seat] = this.log.length; this.repeats = 0; this.pump(); }
-  // controller tells us whose decision the game now waits on, after applying everything it can
+  author(a, hash) { this.log.push({ a, au: this.seat, h: hash }); this.acks[this.seat] = this.log.length; this.repeats = 0; this.markBarriers(); this.pump(); }
   setDecider(d, upToDate) {
-    if (d === this.seat && upToDate) { if (this.ackedLen !== this.log.length && this.log.length && this.log[this.log.length - 1].au !== this.seat) { this.ackedLen = this.log.length; this.ackQ = mk('A' + this.gid + this.seat + b36(this.log.length, 3)); } this.waitingOn = -1; }
-    else if (d < 0) {
-      if (this.waitingOn !== 'end') { this.waitingOn = 'end'; this.repeats = 0; this.repeatAt = this.clock.now() + 2600; }
-      // everyone confirms they saw the final move, so the winner's phone knows when to stop
-      if (upToDate && this.ackedLen !== this.log.length && this.log.length && this.log[this.log.length - 1].au !== this.seat) { this.ackedLen = this.log.length; this.ackQ = mk('A' + this.gid + this.seat + b36(this.log.length, 3)); }
-    }
-    else if (d !== this.seat) { if (this.waitingOn !== d) { this.waitingOn = d; this.repeats = 0; this.repeatAt = this.clock.now() + 2600; } }
+    if (d === this.seat && upToDate) { this.waitingOn = -1; this.queueAckIfNeeded(); }
+    else if (d < 0) { if (this.waitingOn !== 'end') { this.waitingOn = 'end'; this.repeats = 0; this.repeatAt = Math.max(this.repeatAt, this.clock.now() + 2600); } if (upToDate) this.queueAckIfNeeded(); }
+    else if (d !== this.seat) { if (this.waitingOn !== d) { this.waitingOn = d; this.repeats = 0; this.repeatAt = Math.max(this.repeatAt, this.clock.now() + 2600); } }
     this.pump();
   }
-  synced() { if (this.waitingOn === 'end') return this.peers.every((p) => (this.acks[p] || 0) >= this.log.length); return this.waitingOn === -1 || (this.acks[this.waitingOn] || 0) >= this.log.length; }
+  queueAckIfNeeded() {
+    if (this.ackTimer || this.ackedLen === this.log.length || !this.log.length || this.log[this.log.length - 1].au === this.seat) return; // a slotted confirmation is already on its way
+    this.ackedLen = this.log.length; this.ackQ = this.ackFrame();
+  }
+  ackFrame() { return mk('A' + this.gid + this.seat + b36(this.log.length, 3)); }
+  // who must have everything before the stick-holder may stop repeating
+  needFrom() {
+    if (this.waitingOn === 'end' || this.lastBarrier === this.log.length) return this.peers;
+    if (this.waitingOn !== -1 && this.peers.includes(this.waitingOn)) return [this.waitingOn];
+    return [];
+  }
+  synced() { return this.needFrom().every((p) => (this.acks[p] || 0) >= this.log.length); }
   seen(n) { if (n > this.maxSeen) this.maxSeen = n; if (n > this.log.length) this.requestResend(); }
+  peerStatus(p) {
+    const ago = (this.clock.now() - (this.heard[p] ?? -1e12)) / 1000, have = this.acks[p] || 0;
+    return { ago, have, behind: Math.max(0, this.lastBarrier - have), state: ago > 60 ? 'silent' : have >= this.lastBarrier ? 'ok' : 'behind' };
+  }
   // --- receiving ---
   receive(text) {
     const f = parse(text); if (!f) { this.stats.bad++; return; }
     if (f.gid !== this.gid && f.t !== 'I') return;
     this.stats.rx++;
+    const t = this.clock.now(); this.activityAt = t;
     if (f.t === 'I' || f.t === 'J') { this.onLobby && this.onLobby(f); return; }
-    if (f.t === 'A') { this.acks[f.seat] = Math.max(this.acks[f.seat] || 0, f.upto); this.seen(f.upto); this.pump(); return; }
+    if (f.seat !== undefined) this.heard[f.seat] = t;
+    if (f.t === 'A') { const before = this.acks[f.seat] || 0; this.acks[f.seat] = Math.max(before, f.upto); this.seen(f.upto); if (this.talker() && f.upto >= this.log.length && before < this.log.length && this.synced() && this.repeats === 0) this.quieter(); this.pump(); return; }
+    if (f.t === 'B') {
+      this.acks[f.seat] = Math.max(this.acks[f.seat] || 0, f.len); this.seen(f.len);
+      if (f.len < this.log.length && this.talker()) { if (!this.rq.includes(f.len)) this.rq.push(f.len); this.rq.sort((a, b) => a - b); this.holdUntil = t + 400; this.wake(450); }
+      const st = this.getState && this.getState();
+      if (st && st.len === f.len && f.len === this.log.length && st.h !== f.h && this.onDesync) this.onDesync(f.seat);
+      return;
+    }
     if (f.t === 'R') {
       this.seen(f.from);
-      if (this.talker() && f.from < this.log.length) { if (!this.rq.includes(f.from)) this.rq.push(f.from); this.rq.sort((a, b) => a - b); this.holdUntil = this.clock.now() + 200 + this.humanSeats.length * 1400; this.wake(this.holdUntil - this.clock.now()); }
+      if (this.talker() && f.from < this.log.length) { if (!this.rq.includes(f.from)) this.rq.push(f.from); this.rq.sort((a, b) => a - b); this.holdUntil = t + 200 + this.humanSeats.length * 1400; this.wake(this.holdUntil - t); }
       return;
     }
     if (f.t === 'D') {
+      this.heard[f.au] = t;
       this.acks[f.au] = Math.max(this.acks[f.au] || 0, f.seq + f.acts.length);
       if (f.seq > this.log.length) { this.seen(f.seq + f.acts.length); return; }
       let added = 0;
       f.acts.forEach((a, i) => { const idx = f.seq + i; if (idx >= this.log.length) { this.log.push({ a, au: f.au, h: i === f.acts.length - 1 && f.h !== '---' ? f.h : null }); added++; } });
-      this.acks[this.seat] = this.log.length; this.sentUpTo = Math.max(this.sentUpTo, this.log.length); // others' moves were already chirped by their author
-      this.seen(f.seq + f.acts.length);
-      if (!added && (this.waitingOn === -1 || this.waitingOn === 'end') && this.ackedLen === this.log.length) { this.ackQ = mk('A' + this.gid + this.seat + b36(this.log.length, 3)); this.pump(); } // our "I'm up" was missed
+      this.acks[this.seat] = this.log.length; this.sentUpTo = Math.max(this.sentUpTo, this.log.length);
+      this.markBarriers(); this.seen(f.seq + f.acts.length);
+      const endsHandoff = HANDOFF.has(f.acts[f.acts.length - 1][0]) && f.seq + f.acts.length === this.log.length;
+      if (endsHandoff && f.au !== this.seat) {
+        // everyone confirms hand-offs, each in its own slot so confirmations never overlap
+        const others = this.humanSeats.filter((x) => x !== f.au).sort(), rank = others.indexOf(this.seat);
+        this.quietUntil = Math.max(this.quietUntil, t + 150 + others.length * ACK_SLOT + 250);
+        if (!added && this.ackedLen === this.log.length) this.louder(); // we'd confirmed already — they didn't hear us
+        if (!this.ackTimer) { this.ackTimer = true; this.clock.later(() => { this.ackTimer = false; this.ackedLen = this.log.length; this.ackQ = this.ackFrame(); this.pump(); }, 150 + Math.max(0, rank) * ACK_SLOT); }
+      } else if (!added && (this.waitingOn === -1 || this.waitingOn === 'end') && this.ackedLen === this.log.length) { this.louder(); this.ackQ = this.ackFrame(); this.pump(); }
       if (added && this.onEntries) this.onEntries();
     }
   }
   requestResend() {
     const t = this.clock.now(); if (t - this.reqAt < 3500) return; this.reqAt = t;
-    // each phone asks in its own time slot so several lagging phones don't talk over each other
     const rank = this.humanSeats.indexOf(this.seat);
-    this.clock.later(() => { if (this.maxSeen > this.log.length) { this.rqOut = mk('R' + this.gid + this.seat + b36(this.log.length, 3)); this.pump(); } }, 200 + rank * 1400 + this.rand() * 300);
+    // wait out a whole confirmation round first: we may have missed the very chirp that started one
+    this.clock.later(() => { if (this.maxSeen > this.log.length) { this.rqOut = mk('R' + this.gid + this.seat + b36(this.log.length, 3)); this.pump(); } }, 300 + this.humanSeats.length * ACK_SLOT + rank * 1400 + this.rand() * 400);
+  }
+  // --- idle check-ins ---
+  tickBeacon() {
+    if (!this.peers.length) return;
+    const t = this.clock.now(), rank = this.humanSeats.indexOf(this.seat);
+    // drift back toward the quietest level whenever things have been working for a while
+    if (this.level > this.minLevel && t - (this.louderAt || 0) > 25000) { this.level--; this.louderAt = t; }
+    const idle = 11000 + rank * 1700, every = this.level <= 0 ? 16000 : 40000;
+    const st = this.getState && this.getState();
+    if (st && !this.sending && t - this.activityAt > idle && t - this.beaconAt > every && t >= this.quietUntil) { this.beaconAt = t; this.bq = mk('B' + this.gid + this.seat + b36(st.len, 3) + st.h); this.pump(); }
+    this.clock.later(() => this.tickBeacon(), 1500 + this.rand() * 500);
   }
   // --- transmitting ---
   dataFrame(lo) {
@@ -1392,28 +1442,35 @@ class Net {
     const t = this.clock.now();
     if (t < this.busyUntil || t - (this.transport.heardAt || -1e9) < 400) { this.wake(Math.max(this.busyUntil - t, 400 - (t - (this.transport.heardAt || -1e9))) + 20 + this.rand() * 200); return; }
     let frame = null;
+    const quiet = t >= this.quietUntil;
+    const silentFor = t - Math.max(this.transport.heardAt || -1e9, this.lastTxEnd || -1e9);
     if (this.ackQ) { frame = this.ackQ; this.ackQ = null; }
+    else if ((this.rqOut || (this.bq && !this.rq.length && !(this.talker() && this.sentUpTo < this.log.length))) && silentFor < 1500 + this.humanSeats.indexOf(this.seat) * 350) { this.wake(1500 + this.humanSeats.indexOf(this.seat) * 350 - silentFor + 20 + this.rand() * 150); return; }
     else if (this.rqOut) { frame = this.rqOut; this.rqOut = null; }
-    else if (this.rq.length && this.talker() && t < (this.holdUntil || 0)) { this.wake(this.holdUntil - t + 5); return; }
-    else if (this.rq.length && this.talker()) { const from = this.rq.shift(); const d = this.dataFrame(from); frame = d.frame; if (d.hi < this.log.length) this.rq.unshift(d.hi); }
+    else if (!quiet && (this.rq.length || (this.talker() && this.sentUpTo < this.log.length) || this.bq)) { this.wake(this.quietUntil - t + 10); return; }
+    else if (this.rq.length && t < (this.holdUntil || 0)) { this.wake(this.holdUntil - t + 5); return; }
+    else if (this.rq.length && this.peers.every((p) => (this.acks[p] || 0) > this.rq[0])) { this.rq.shift(); this.wake(20); return; } // everyone already has it
+    else if (this.rq.length) { const from = this.rq.shift(); if (from < this.log.length) { const d = this.dataFrame(from); frame = d.frame; if (d.hi < this.log.length && this.talker()) this.rq.unshift(d.hi); } }
     else if (this.talker() && this.sentUpTo < this.log.length) {
-      const d = this.dataFrame(Math.max(this.sentUpTo, this.log.findIndex((e, i) => i >= this.sentUpTo)));
-      frame = d.frame; this.sentUpTo = d.hi; this.lastRange = [d.lo, d.hi];
-      this.repeatAt = t + 3000 + this.rand() * 1500;
-    } else if (this.talker() && !this.synced() && this.repeats < 400) {
+      const d = this.dataFrame(this.sentUpTo); frame = d.frame; this.sentUpTo = d.hi;
+      // after a hand-off, leave the next player a clear window to start talking before we'd repeat ourselves
+      if (HANDOFF.has(this.log[d.hi - 1].a[0])) { this.quietUntil = t + 1800 + 150 + this.peers.length * ACK_SLOT + 250; this.repeatAt = this.quietUntil + 2500 + this.rand() * 1200; this.repeats = 0; }
+      else this.repeatAt = t + 3000 + this.rand() * 1500;
+    } else if (this.bq) { frame = this.bq; this.bq = null; }
+    else if (this.talker() && !this.synced() && this.repeats < 400) {
       if (t < this.repeatAt) { this.wake(this.repeatAt - t); return; }
-      // repeat the tail of what we said (the part the waited-on phone may have missed)
-      // repeat our own latest run of moves (anything older that someone lacks, they'll ask for by gap)
       let lo = this.log.length - 1; while (lo > 0 && this.log[lo - 1].au === this.seat) lo--;
-      const known = this.waitingOn === 'end' ? Math.min(...this.peers.map((p) => this.acks[p] || 0)) : (this.acks[this.waitingOn] || 0);
+      const need = this.needFrom(), known = need.length ? Math.min(...need.map((p) => this.acks[p] || 0)) : lo;
       if (known > lo && known < this.log.length) lo = known;
-      let fr = this.dataFrame(lo); while (fr.hi < this.log.length) fr = this.dataFrame(fr.hi); // the very end, which reveals any gap
+      let fr = this.dataFrame(lo); while (fr.hi < this.log.length) fr = this.dataFrame(fr.hi);
       frame = fr.frame;
-      this.repeats++; this.repeatAt = t + Math.min(9000, 3200 + 700 * this.repeats) + this.rand() * 1800;
+      this.repeats++; this.stats.repeats++; this.louder();
+      this.quietUntil = t + 1800 + 150 + this.peers.length * ACK_SLOT + 250;
+      this.repeatAt = this.quietUntil + Math.min(6000, 400 * this.repeats) + this.rand() * 1500;
     }
     if (!frame) return;
-    this.sending = true; this.stats.tx++;
-    this.transport.send(frame).then(() => { this.sending = false; this.busyUntil = this.clock.now() + 150 + Math.floor(this.rand() * 300); this.wake(this.busyUntil - this.clock.now() + 10); });
+    this.sending = true; this.stats.tx++; this.activityAt = t;
+    this.transport.send(frame, this.level).then(() => { this.sending = false; this.activityAt = this.lastTxEnd = this.clock.now(); this.busyUntil = this.clock.now() + 150 + Math.floor(this.rand() * 300); this.wake(this.busyUntil - this.clock.now() + 10); });
   }
 }
 
@@ -1442,7 +1499,7 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
 const SAVE = 'hexlands-save-v1', CFG = 'hexlands-cfg-v1';
-const VERSION = 'v10';
+const VERSION = 'v11';
 const COLORS = ['#e2493c', '#3b74e0', '#f2a23a', '#efe8d8'];
 const CNAMES = ['Red', 'Blue', 'Amber', 'Ivory'];
 const RNAME = ['Lumber', 'Brick', 'Wool', 'Grain', 'Ore'];
@@ -2149,7 +2206,6 @@ function titleScreen() {
   document.body.appendChild(el);
   const draw = () => {
     $('tw').innerHTML = `
-      <a href="../games/" style="position:absolute;top:calc(env(safe-area-inset-top) + 6px);left:12px;color:#9fb6cc;font-weight:600;font-size:14px;text-decoration:none;padding:8px 6px;z-index:2">‹ All games</a>
       <div class="logo"><svg class="mk" viewBox="-30 -30 60 60">${[[0, 0, 3], [17, 0, 4], [8.5, 14.7, 2], [-8.5, 14.7, 1], [-17, 0, 3], [-8.5, -14.7, 0], [8.5, -14.7, 0]].map(([x, y, k]) => `<polygon points="${hexPts(x, y, 9.4)}" fill="${TER[k].a}" stroke="#f3e6c2" stroke-width="1.4"/>`).join('')}</svg>
         <h1>Hexlands</h1><p>Settle. Trade. Build. Anywhere.</p></div>
       ${saved ? `<button class="btn cta resume" id="res">${icon('play', 20)}${saved.sg ? 'Rejoin sound game' : 'Resume game'}</button>` : ''}
@@ -2279,9 +2335,13 @@ const Link = {
     try { this.stream && this.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
     this.proc = null; this.stream = null; this.listening = false;
   },
-  send(text) {
+  // level ladder: 0 = full-strength near-ultrasonic (practically unnoticeable), 1-4 = audible from a whisper to loud
+  LADDER: [['ultra', 100], ['audible', 12], ['audible', 28], ['audible', 55], ['audible', 100]],
+  send(text, level) {
     this.sentN = (this.sentN || 0) + 1;
-    const wav = this.gg.encode(this.tx, text, this.protoId(), 70);
+    let proto = this.protoId(), vol = 70;
+    if (level !== undefined) { const L = this.LADDER[Math.max(0, Math.min(4, level))], P = this.gg.ProtocolId; proto = L[0] === 'ultra' ? P.GGWAVE_PROTOCOL_ULTRASOUND_FASTEST : P.GGWAVE_PROTOCOL_AUDIBLE_FASTEST; vol = L[1]; this.lastLevel = level; }
+    const wav = this.gg.encode(this.tx, text, proto, vol);
     const f = new Float32Array(wav.buffer.slice(wav.byteOffset, wav.byteOffset + wav.byteLength));
     const buf = this.ctx.createBuffer(1, f.length, 48000); buf.copyToChannel(f, 0);
     const node = this.ctx.createBufferSource(); node.buffer = buf; node.connect(this.ctx.destination);
@@ -2374,7 +2434,10 @@ function linkTest() {
 
 // =============== SOUND GAME: LOBBY ===============
 const netClock = { now: () => performance.now(), later: (fn, ms) => setTimeout(fn, ms) };
-const transport = { send: (txt) => Link.send(txt), get heardAt() { return Link.heardAt || -1e9; } };
+const transport = { send: (txt, level) => Link.send(txt, level), get heardAt() { return Link.heardAt || -1e9; } };
+const SOUND_MODES = { auto: [0, 4], ultra: [0, 0], audible: [1, 4] };
+const soundMode = () => (store.get(CFG) || {}).sgMode || 'auto';
+function lobbyLevel(k) { const [lo, hi] = SOUND_MODES[soundMode()]; return Math.max(lo, Math.min(hi, [0, 0, 2, 0, 3, 0, 4][k % 7])); }
 function micError(e) { return `<b>Couldn't start sound</b> at step “${esc(e && e.step || '?')}”: ${esc(e && (e.message || e.name) || e)}`; }
 function lobbyShell(title, body) {
   const old = $('lt'); if (old) old.remove();
@@ -2452,7 +2515,7 @@ function openTable(use, level) {
   const sendInvite = async () => {
     if (ui.lobby !== L) return;
     if (performance.now() - (Link.heardAt || 0) < 600 || Link.sendingNow) { ui.lobbyTimer = setTimeout(sendInvite, 400 + Math.random() * 500); return; }
-    Link.sendingNow = true; await Link.send(NL.Lobby.invite(gid, seed, kinds, level, L.mask, names)); Link.sendingNow = false;
+    L.k = (L.k || 0) + 1; Link.sendingNow = true; await Link.send(NL.Lobby.invite(gid, seed, kinds, level, L.mask, names), lobbyLevel(L.k)); Link.sendingNow = false;
     if (ui.lobby === L) ui.lobbyTimer = setTimeout(sendInvite, 2600 + Math.random() * 1800);
   };
   sendInvite();
@@ -2462,7 +2525,7 @@ function openTable(use, level) {
     $('hStart').disabled = true; $('hStart').textContent = 'Telling everyone…';
     // one last invite carrying every confirmed seat, so phones that missed their "you're in" chirp still get it
     while (Link.sendingNow) await new Promise((r) => setTimeout(r, 100));
-    Link.sendingNow = true; await Link.send(NL.Lobby.invite(gid, seed, kinds, level, L.mask, names)); Link.sendingNow = false;
+    Link.sendingNow = true; await Link.send(NL.Lobby.invite(gid, seed, kinds, level, L.mask, names), SOUND_MODES[soundMode()][1]); Link.sendingNow = false;
     const cfg = { seed, players: use.map((x, i) => ({ name: x.name, color: COLORS[i], isBot: x.kind === 'bot', level })) };
     beginSoundGame({ gid, seat: 0, cfg, humanSeats: use.map((x, i) => (x.kind !== 'bot' ? i : -1)).filter((i) => i >= 0), log: [] });
     el.remove();
@@ -2494,7 +2557,7 @@ function joinScreen() {
     if (mine < 0 || !table) return;
     if ((table.mask >> mine) & 1) return;
     if (performance.now() - (Link.heardAt || 0) < 500 || Link.sendingNow) { ui.lobbyTimer = setTimeout(sendJoin, 300 + Math.random() * 600); return; }
-    Link.sendingNow = true; await Link.send(NL.Lobby.join(table.gid, mine)); Link.sendingNow = false;
+    Link.sendingNow = true; await Link.send(NL.Lobby.join(table.gid, mine), lobbyLevel(ui.joinTries || 0)); Link.sendingNow = false;
     ui.joinTries = (ui.joinTries || 0) + 1;
     if (ui.joinTries >= 4 && $('jErr')) $('jErr').innerHTML = "The host hasn't heard this phone yet. Check <b>silent mode is off</b> on this phone and the volume is up, and hold the phones bottom edge to bottom edge.";
     ui.lobbyTimer = setTimeout(sendJoin, 3000 + Math.random() * 2500);
@@ -2529,7 +2592,10 @@ function beginSoundGame(o) {
   const t = $('title'); if (t) t.remove();
   closeSheet(true); closeFull();
   Object.assign(SG, { on: true, seat: o.seat, gid: o.gid, cfg: o.cfg, humanSeats: o.humanSeats });
-  net = new NL.Net({ transport, clock: netClock, seat: o.seat, gid: o.gid, humanSeats: o.humanSeats, onEntries: () => { if (!ui.rolling) tick(); } });
+  net = new NL.Net({ transport, clock: netClock, seat: o.seat, gid: o.gid, humanSeats: o.humanSeats, onEntries: () => { if (!ui.rolling) tick(); },
+    getState: () => (s && caughtUp() && !ui.rolling ? { len: net.log.length, h: NL.stateHash(s) } : null),
+    onDesync: () => { const t = performance.now(); if (t - (ui.lastDesyncFix || 0) > 20000) { ui.lastDesyncFix = t; resync('check-in mismatch'); tick(); } } });
+  net.setLevels(...SOUND_MODES[soundMode()]);
   (o.log || []).forEach((e) => net.log.push({ a: e[0], au: e[1], h: e[2] }));
   net.sentUpTo = net.log.length; net.acks[o.seat] = net.log.length; net.maxSeen = net.log.length;
   const r = NL.replay(o.cfg, net.log);
@@ -2537,6 +2603,7 @@ function beginSoundGame(o) {
   s.seenEvt = s.evtId || 0;
   Link.onMsg = (text) => net && net.receive(text);
   ui.sgSound = ui.sound; ui.sound = false; // game sound effects would talk over the chirps
+  ui.sgStart = performance.now();
   startPlay();
   ui.lastRollAnim = Math.max(0, ...(s.events || []).filter((e) => e.type === 'roll').map((e) => e.id));
   clearInterval(ui.pillTimer); ui.pillTimer = setInterval(renderPill, 400);
@@ -2568,8 +2635,12 @@ function pillState() {
     return { c: 'ok', t: `Waiting for ${s.players[d].name}` };
   }
   if (!caughtUp()) return { c: 'tx', t: 'Receiving moves…' };
+  const st = SG.humanSeats.filter((p) => p !== SG.seat).map((p) => [p, net.peerStatus(p)]);
+  const silent = st.find(([, x]) => x.state === 'silent'), behind = st.find(([, x]) => x.state === 'behind');
+  if (silent && performance.now() - ui.sgStart > 60000) return { c: 'warn', t: `Haven't heard ${s.players[silent[0]].name} in ${Math.floor(silent[1].ago)}s` };
+  if (behind && net.talker() && net.repeats >= 2) return { c: 'warn', t: `${s.players[behind[0]].name} is catching up…` };
   if (net.talker() && net.sentUpTo < net.log.length) return { c: 'tx', t: 'Queued to send…' };
-  return { c: 'ok', t: d === SG.seat ? 'Your move · linked' : 'Linked' };
+  return { c: 'ok', t: d === SG.seat ? 'Your move · all phones in sync' : 'All phones in sync' };
 }
 function renderPill() {
   const p = $('linkPill'), st = pillState();
@@ -2582,16 +2653,23 @@ $('linkPill').onclick = async () => {
   linkSheet();
 };
 function linkSheet() {
-  const names = SG.humanSeats.filter((x) => x !== SG.seat).map((x) => s.players[x].name);
+  const lvlName = ['near-silent (ultrasonic)', 'whisper', 'soft', 'medium', 'loud'][net.level] || '?';
+  const rows = SG.humanSeats.filter((p) => p !== SG.seat).map((p) => {
+    const x = net.peerStatus(p), P = s.players[p];
+    const lab = x.state === 'ok' ? '<span class="chip ok">✓ In sync</span>' : x.state === 'behind' ? `<span class="chip wait">⏳ Catching up</span>` : '<span class="chip wait">⚠️ Not heard</span>';
+    return `<div class="seatrow">${crest(P)}<b>${esc(P.name)}</b><span style="font-size:12px;color:var(--ink3)">${x.ago < 1e6 ? `heard ${Math.round(x.ago)}s ago` : 'not heard yet'}</span>${lab}</div>`;
+  }).join('');
+  const mode = soundMode();
   sheet(`<div class="shd"><h2 class="grow">Sound link</h2><button class="pill" id="lkx">Close</button></div>
-    <p class="sub">Linked with ${names.map(esc).join(', ')}. Moves sent: ${net.log.filter((e) => e.au === SG.seat).length} · chirps sent ${net.stats.tx} · heard ${net.stats.rx}${net.stats.bad ? ` · garbled ${net.stats.bad}` : ''}</p>
-    <h3>CHIRP SOUND (this phone)</h3><div class="seg"><button data-pp="audible" class="${Link.proto === 'audible' ? 'on' : ''}">Audible</button><button data-pp="ultra" class="${Link.proto === 'ultra' ? 'on' : ''}">Near-ultrasonic</button></div>
-    <p class="sub" style="margin-top:8px">Phones understand both — switch if one works better at your table.</p>
-    <div class="btns col"><button class="btn" id="lkRe">Re-send my last moves</button><button class="btn" id="lkSync">Rebuild game from move history</button></div>
-    <p class="sub" style="margin-top:12px">If a phone falls behind it asks for what it missed automatically. Keep phones within about a metre, screens on, volume up.</p>`);
+    <div style="margin-top:10px">${rows}</div>
+    <h3>SOUND</h3><div class="seg"><button data-sm="auto" class="${mode === 'auto' ? 'on' : ''}">Auto</button><button data-sm="ultra" class="${mode === 'ultra' ? 'on' : ''}">Ultrasonic only</button><button data-sm="audible" class="${mode === 'audible' ? 'on' : ''}">Audible only</button></div>
+    <p class="sub" style="margin-top:8px">Auto uses near-silent ultrasonic and only gets audible — as quietly as works — when messages aren't getting through. This phone right now: <b>${lvlName}</b>.</p>
+    <p class="sub">Chirps sent ${net.stats.tx} · heard ${net.stats.rx} · re-sent ${net.stats.repeats}${net.stats.bad ? ` · garbled ${net.stats.bad}` : ''} · ${VERSION}</p>
+    <div class="btns col"><button class="btn" id="lkRe">Re-send my last moves now</button><button class="btn" id="lkSync">Rebuild game from move history</button></div>
+    <p class="sub" style="margin-top:12px">Every turn hand-off is confirmed by every phone, and idle phones check in every few seconds, so anyone who misses something catches up automatically.</p>`);
   $('lkx').onclick = () => closeSheet();
-  qa('[data-pp]').forEach((b) => b.onclick = () => { Link.proto = b.dataset.pp; save(); linkSheet(); });
-  $('lkRe').onclick = () => { net.repeats = 0; net.repeatAt = 0; net.sentUpTo = Math.max(0, net.log.length - 1); while (net.sentUpTo > 0 && net.log[net.sentUpTo - 1].au === SG.seat) net.sentUpTo--; if (net.log.length && net.log[net.log.length - 1].au !== SG.seat) net.sentUpTo = net.log.length; net.pump(); toast('', 'Re-sending'); closeSheet(); };
+  qa('[data-sm]').forEach((b) => b.onclick = () => { const c = store.get(CFG) || {}; c.sgMode = b.dataset.sm; store.set(CFG, c); net.setLevels(...SOUND_MODES[b.dataset.sm]); linkSheet(); });
+  $('lkRe').onclick = () => { net.repeats = 0; net.repeatAt = 0; net.quietUntil = 0; let lo = net.log.length; while (lo > 0 && net.log[lo - 1].au === SG.seat) lo--; if (lo < net.log.length) net.sentUpTo = lo; net.louder(); net.pump(); toast('', 'Re-sending'); closeSheet(); };
   $('lkSync').onclick = () => { closeSheet(); resync('manual'); tick(); };
 }
 function offerSheet() {
