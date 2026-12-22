@@ -153,8 +153,11 @@ body.prac #sc,body.prac #hb,body.prac #mid{visibility:hidden}
 #rmw{margin-top:12px}
 .over #modes{order:6;margin:6px 0 0}.over #mdesc{order:6;margin:8px 0 12px}
 body.sprint #hb{font-size:16px;font-weight:600;opacity:.95;font-variant-numeric:tabular-nums}body.sprint.low #hb{color:#ffd23f}#rmodes{margin-top:0}
-#lbm{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}#lbm button{flex:none;font:600 14px Fredoka,sans-serif;background:#ffffff0d;color:#fff;border:1.5px solid #ffffff24;border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}#lbm button.on{background:var(--acc);color:#1a0f3a;border-color:var(--acc)}
+#lbm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}#lbm button{font:600 14px Fredoka,sans-serif;background:#ffffff0d;color:#fff;border:1.5px solid #ffffff24;border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}#lbm button.on{background:var(--acc);color:#1a0f3a;border-color:var(--acc)}
 #spr{font:600 14px Fredoka,sans-serif;background:var(--hot);color:#fff;border:0;border-radius:999px;padding:8px 16px;min-height:36px;cursor:pointer;flex:none}
+@media (max-height:800px){.menu #hero{height:84px;margin-bottom:-8px}.menu #ttl{font-size:46px}.menu #legend{margin-bottom:14px;font-size:14px}.menu #news{margin:-4px 0 10px}#modes{margin-top:8px!important}#modes button{min-height:34px;padding:5px 12px}.menu #mdesc{margin:6px 0 0}.menu #go{padding:12px 46px}.menu #frb{margin-top:10px;min-height:40px;padding:7px 20px}.menu #sub{margin-top:10px}.menu #row{margin-top:10px}.menu #row>*{min-height:40px}}
+@media (max-width:400px){#row{gap:7px}#row button,#row a{padding-left:15px;padding-right:15px;font-size:15px}}
+@media (max-height:690px){.menu #hero{height:64px}.menu #ttl{font-size:40px}#ov{padding-top:10px;padding-bottom:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -668,7 +671,7 @@ function spawnMeteor(w){rocks.push({x:w.x,y:-30,r:10,vy:Math.min(17,9+lvl*1.5),v
 function spawnChain(){const n=5,id=++chainId,x0=60+GR()*(W-120),amp=(GR()<.5?-1:1)*(34+GR()*40),v=2+Math.min(lvl,6)*.7;chains[id]={n,got:0};
  for(let i=0;i<n;i++){const sid=++starN;stars.push({x:cl(x0+Math.sin(i/(n-1)*3.14)*amp,30,W-30),y:-20-i*46,r:13,vy:v,a:i*.5,ch:id,id:sid})}}
 
-function grab(s){s.got=1;combo=Math.min(combo+1,8);cmeter=1;streak++;stat.stars++;if(combo>stat.maxCombo)stat.maxCombo=combo;if(streak>stat.maxStreak)stat.maxStreak=streak;
+function grab(s){if(state!=='play'){s.got=1;return}s.got=1;combo=Math.min(combo+1,8);cmeter=1;streak++;stat.stars++;if(combo>stat.maxCombo)stat.maxCombo=combo;if(streak>stat.maxStreak)stat.maxStreak=streak;
  const g=Math.round(10*combo*lf());score+=g;p.pop=.8;spop=.22;cpop=.25;
  burst(s.x,s.y,'#ffd23f',4,2.5,3);txt('+'+fmt(g),s.x,s.y-10,'#ffd23f',14+combo*.5);sStar(combo);buzz(6);
  if(streak%25===0){const m=streak/25,b=Math.round(150*Math.min(m,4)*lf());score+=b;stat.sBonus=(stat.sBonus||0)+b;const gs=m%3===0&&!shield&&MODE!=='pure'&&MODE!=='zen';showBanner({s:'Streak '+streak+'!',sub:'+'+fmt(b)+(gs?' and a shield':'')});
@@ -703,11 +706,11 @@ function update(rd){
   if(R()<.012*dt)stars.push({x:30+R()*(W-60),y:-20,r:13,vy:1.6,a:R()*6,ch:0});
   if(R()<.014*dt){const r=13+R()*20;rocks.push({x:R()*W,y:-40,r,vy:1.2+R()*1.4,vx:(R()-.5)*.6,a:R()*6,va:(R()-.5)*.05,k:shape(R),v:R()*4|0,hue:[262,280,300,248][R()*4|0],md:99,nm:1,wb:0,ph:0})}}
  if(state==='play'){
-  secs+=rd/60;wacc+=dt;while(wacc>=1){wacc-=1;wtick()}
+  secs+=rd/60;wacc+=dt;while(wacc>=1&&state==='play'){wacc-=1;wtick()}
   if(keys.size){const kx=(keys.has('arrowright')||keys.has('d'))-(keys.has('arrowleft')||keys.has('a')),ky=(keys.has('arrowdown')||keys.has('s'))-(keys.has('arrowup')||keys.has('w'));tx=cl(p.x+kx*60,16,W-16);ty=cl(p.y+ky*60,70,H-16)}
   const f=Math.min(1,.5*rd),ox=p.x;p.x+=(cl(tx,16,W-16)-p.x)*f;p.y+=(cl(ty,70,H-16)-p.y)*f;p.vx=(p.x-ox)/rd;
   slowT-=rd;magT-=rd;inv-=rd;
-  surv+=dt;if(surv>=40){surv=0;score++}
+  if(state==='play'){surv+=dt;if(surv>=40){surv=0;score++}}
   if(combo>0){cmeter-=dt/(60*(4.4-.45*combo));if(cmeter<=0){combo--;if(combo){cmeter=.5;sDrop()}else{cmeter=0;streak=0}}}
   if(nextU&&score>=nextU.at&&MODE!=='zen'){toast('<b>Unlocked</b>'+nextU.name);tone(1175,.15,'triangle',.1);tone(1760,.25,'triangle',.08,0,.12);buzz(15);nextU=ALLU.find(u=>u.at>score)}
   mCheck();
@@ -718,7 +721,7 @@ function update(rd){
    if(d<0&&inv<=0){if(shield){shield=false;inv=70;r.dead=1;burst(r.x,r.y,'#b9a6ff',10,4,3);ring(p.x,p.y,'#4fe3ff');txt('Shield!',p.x,p.y-30,'#4fe3ff');sShield();buzz(25);shake=6;continue}else{die(r);break}}
    if(d<r.md)r.md=d;
    if(!r.nm&&r.y>p.y+r.r+8){r.nm=1;if(r.met)stat.mets++;else stat.rocks++;
-    if(r.md<14&&inv<=0){stat.grazes++;const b=Math.round(8*Math.max(1,combo)*lf());score+=b;if(combo)cmeter=Math.min(1,cmeter+.5);txt('Close +'+fmt(b),p.x,p.y-34,'#4fe3ff',14);sNear();buzz(8);spop=.18}}}}
+    if(r.md<14&&inv<=0&&state==='play'){stat.grazes++;const b=Math.round(8*Math.max(1,combo)*lf());score+=b;if(combo)cmeter=Math.min(1,cmeter+.5);txt('Close +'+fmt(b),p.x,p.y-34,'#4fe3ff',14);sNear();buzz(8);spop=.18}}}}
  rocks=rocks.filter(r=>r.y<H+70);
  for(const s of stars){s.y+=s.vy*mdt;s.a+=.06*mdt;
   if(state==='play'){
@@ -892,7 +895,7 @@ function skLabel(){let n=ALLU.filter(u=>u.at<=best&&u.at>seen).length;try{if(low
 function buildSkins(){for(const [el,list,kind] of [[$('gc'),COMETS,'comet'],[$('gw'),WORLDS,'world']]){el.textContent='';
  for(const o of list){if(o.who&&!isUn(o))continue;const lk=!isUn(o),b=document.createElement('button'),nm=document.createElement('span');b.className='tile'+(lk?' lk':'')+((kind==='comet'?SK:WD)===o?' on':'');
   b.setAttribute('aria-label',o.name+(lk?', locked until '+o.at.toLocaleString():''));
-  b.append(kind==='comet'?previewC(o,lk):previewW(o,lk));nm.textContent=lk?(o.mb?MODES.find(m=>m.id===o.mb.m).n+' '+o.mb.s.toLocaleString():o.stk?o.stk+'-star streak':o.day?'Streak '+Math.min(dst.b||0,o.day)+'/'+o.day:o.mis?'Missions '+MS.done+'/'+o.mis:o.low?'Lose under 1k ('+lows+'/'+o.low+')':o.at.toLocaleString()):o.name;b.append(nm);
+  b.append(kind==='comet'?previewC(o,lk):previewW(o,lk));nm.textContent=lk?(o.mb?MODES.find(m=>m.id===o.mb.m).n+' '+o.mb.s.toLocaleString():o.stk?o.stk+' in a row':o.day?'Daily '+Math.min(dst.b||0,o.day)+'/'+o.day:o.mis?'Missions '+MS.done+'/'+o.mis:o.low?'Under 1k '+Math.min(lows,o.low)+'/'+o.low:o.at.toLocaleString()):o.name;b.append(nm);
   b.onclick=()=>{if(lk){$('skh').textContent=o.mb?'Score '+o.mb.s.toLocaleString()+' in one '+MODES.find(m=>m.id===o.mb.m).n+' run. '+o.fun+(getBest(o.mb.m)?' Your best: '+fmt(getBest(o.mb.m))+'.':''):o.stk?'Grab '+o.stk+' stars in a row in one run. '+o.fun+(bstk?' Your best: '+bstk+'.':''):o.day?'Play the Daily '+o.day+' days in a row to unlock '+o.name+'.':o.mis?'Complete '+o.mis+' missions to unlock '+o.name+'.':o.low?'Finish '+o.low+' runs under 1,000 to unlock '+o.name+'. Yes, really.':'Score '+o.at.toLocaleString()+' in one run to unlock '+o.name+'.'+(o.fun?' '+o.fun:'');tone(220,.12,'triangle',.08);try{b.animate([{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],{duration:220})}catch(e){}return}
    audio();tone(880,.08,'triangle',.1);buzz(8);if(kind==='comet')SK=o;else{WD=o;mkbg()}$('skh').textContent=o.name+' selected.';
    try{localStorage.setItem(kind==='comet'?'cd-comet':'cd-world',o.id)}catch(e){}buildSkins();const on=el.querySelector('.on');if(on)anim(on,[{transform:'scale(.9)'},{transform:'scale(1.04)'},{transform:'none'}],300)};
@@ -959,7 +962,7 @@ function hero(now){if(state!=='menu'||ov.classList.contains('skins')||ov.style.d
  hx.globalAlpha=1;hx.drawImage(glowOf(SK.glow),px-34,py-34,68,68);const vx=Math.cos(t)*2;hx.save();hx.translate(px,py);hx.rotate(cl(vx*.06,-.3,.3));drawBody(hx,SK,13,vx,blink>0,true,now);hx.restore()}
 /* leaderboards: one board per game version. Kept as saved messages on every public relay and cached on each phone,
    so whichever copy survives fills the others back in. */
-const GV='2026-12-18',BUILD='20261222k',LBN=50;
+const GV='2026-12-18',BUILD='20261222l',LBN=50;
 const ldj=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}},svj=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const pid=(()=>{try{let v=localStorage.getItem('cd-pid');if(!v){v=Math.random().toString(36).slice(2,12);localStorage.setItem('cd-pid',v)}return v}catch(e){return myId}})();
 let LB=ldj('cd-lb'),LBme=ldj('cd-lbme'),lbNews=setTimeout(()=>{newsRender();whoCheck();nameUI()},0),lbV=GV,lbC=[],lbT=0,lbPend=0,lbAnn=false,lbHeard=false;
@@ -1001,7 +1004,7 @@ if(Object.keys(LBme).length)setTimeout(()=>lbSync(),3000);   // make sure this p
 /* phones hold on to old copies of the page; load the newest one when sitting on the menu */
 let newB='';const goNew=()=>{const q=new URLSearchParams(location.search);q.set('u',newB||'1');if(roomC)q.set('r',roomC);location.replace(location.pathname+'?'+q)};$('upd').onclick=goNew;
 $('ver').textContent='Version '+BUILD.slice(4,6)+'/'+BUILD.slice(6,8)+BUILD.slice(8);
-setInterval(()=>{document.body.classList.toggle('menu',state==='menu'&&!roomC);$('upd').classList.toggle('on',!!newB&&state!=='play'&&state!=='count'&&!spec)},500);
+setInterval(()=>{document.body.classList.toggle('menu',state==='menu'&&!roomC&&!/\b(lbv|skins|roomv|namev)\b/.test(ov.className));$('upd').classList.toggle('on',!!newB&&state!=='play'&&state!=='count'&&!spec)},500);
 function chkUpd(){if(state==='play'||state==='count')return;fetch(location.pathname,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=/,BUILD='([^']+)'/.exec(t);if(!m||m[1]===BUILD)return;newB=m[1];if(state!=='menu'||RACE)return;
  const k='cd-upd-'+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}const q=new URLSearchParams(location.search);q.set('u',m[1]);location.replace(location.pathname+'?'+q)}).catch(()=>{})}
 try{const q=new URLSearchParams(location.search);if(q.has('u')){q.delete('u');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}}catch(e){}
