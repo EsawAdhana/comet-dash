@@ -48,7 +48,7 @@ Classic Battleship: five ships (5, 4, 3, 3, 2) on a 10×10 sea, one shot a turn,
 
 ## Blackjack
 
-Casino blackjack for 1–5 seats on one phone (any can be bots): 6-deck shoe, blackjack pays 3:2, dealer peeks for blackjack, double on any two cards and after a split, split to four hands (aces get one card each), insurance, late surrender, and a choice of dealer standing or hitting on soft 17. A hint button shows the basic-strategy move; bots play it perfectly. Run out of chips and you can rebuy; the leaderboard counts rebuys.
+Casino blackjack for 1–5 seats on one phone (any can be bots): 6-deck shoe, blackjack pays 3:2, dealer peeks for blackjack, double on any two cards and after a split, split to four hands (aces get one card each), insurance, late surrender, and a choice of dealer standing or hitting on soft 17. A hint switch shows the basic-strategy move and turns itself off after each hand; bots play it perfectly. Run out of chips and you can rebuy; the leaderboard counts rebuys.
 
 **Play:** https://esawadhana.github.io/comet-dash/blackjack/
 
