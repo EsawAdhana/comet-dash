@@ -112,6 +112,16 @@ No-limit Texas Hold'em tournament for 2–8 players on one phone. With two or mo
 
 Correct no-limit rules: heads-up blind order, minimum raises, short all-ins that don't reopen the betting, side pots, split pots with odd chips to the left of the button, rising blinds, and places for players who bust in the same hand. Bots use Monte Carlo equity against each opponent's likely range.
 
+## Catan Dupe
+
+Settlement and trading game for one phone: 1v1, 3 or 4 players, any mix of pass-and-play humans and bots (Casual or Strong).
+
+**Play:** https://esawadhana.github.io/comet-dash/hexlands/
+
+The bank strip shows how many of each resource and development card are left; tap it to see what is in circulation. Ten maps (one is a new random island every game) plus a map editor. Points to win, hand limit, dice, robber, number layout and who goes first can all be changed, and each player picks a color. 1v1 starts with 15 points, a 9-card hand limit, balanced dice and a friendly robber. High point targets are capped on small maps, where the pieces and cards can run out before anyone gets there. Saves after every move.
+
+Tests: `node hexlands/test.js` plays full bot games on every map and rule set and checks each fixed bug. For a release, bump the version in `hexlands/index.html`, `hexlands/version.json` and `hexlands/sw.js` together, and the root `sw.js`.
+
 ## Monopoly Dupe
 
 Property trading board game for one phone: 2–6 players, any mix of pass-and-play humans and bots.
