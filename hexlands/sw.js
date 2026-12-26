@@ -1,6 +1,6 @@
 // Hexlands offline cache. Always asks the network first (bypassing the browser's HTTP cache) so updates arrive,
 // and falls back to the saved copy when offline or the network is very slow.
-const C = 'hexlands-v17';
+const C = 'hexlands-v18';
 const FILES = ['./', './index.html', './manifest.json', './icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(C).then((c) => Promise.all(FILES.map((f) => fetch(new Request(f, { cache: 'reload' })).then((r) => r.ok && c.put(f, r)).catch(() => {})))));
