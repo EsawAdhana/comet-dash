@@ -268,6 +268,18 @@ svg{display:block}
 .brush svg{width:22px;height:22px}
 .edmsg{min-height:20px;margin-top:10px;font-size:13px;font-weight:700;color:var(--ink2)}.edmsg.no{color:var(--bad)}
 .ttoasts{position:fixed;top:calc(env(safe-area-inset-top) + 50px);left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:27}
+#net{position:absolute;left:10px;top:6px;z-index:4;display:flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:rgba(9,22,36,.72);border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--ink2);max-width:46%}
+#net[hidden]{display:none}#net span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--good)}.dot.mid{background:var(--gold)}.dot.off{background:var(--bad)}
+#net~#toasts{top:36px}
+.code{font-size:52px;font-weight:900;letter-spacing:9px;text-align:center;line-height:1.05;margin:2px -9px 4px 0;color:#fff}
+.lead{text-align:center;color:var(--ink2);font-size:13.5px;margin:0 0 12px}
+.mem{display:flex;align-items:center;gap:10px;height:46px;margin:6px 0;padding:0 12px 0 8px;border-radius:13px;background:rgba(0,0,0,.22);border:1px solid var(--line);font-weight:700}
+.mem .crest{width:30px;height:30px;font-size:13px;padding:0}.mem .crest svg{width:17px;height:17px}.mem .g{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem small{color:var(--ink3);font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;flex:none}.mem.empty{border-style:dashed;background:none;color:var(--ink3);font-weight:600}
+.mem .rm{width:30px;height:30px;border-radius:9px;background:var(--glass);font-size:16px;color:var(--ink2)}
+.field{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);padding:0 14px;font-size:16px;font-weight:700;outline:none;user-select:text;-webkit-user-select:text}
+.field:focus{border-color:rgba(255,255,255,.4)}.joinrow{display:flex;gap:8px}.joinrow .field{flex:1;font-size:20px;letter-spacing:5px;text-transform:uppercase}.joinrow .field::placeholder{letter-spacing:5px;color:var(--ink3);opacity:.6}.joinrow .btn{width:110px;height:46px;flex:none}
 .fine{font-size:12px;color:var(--ink3);margin:12px 2px 0;line-height:1.4}
 .resume{margin-bottom:12px}
 @media (max-height:720px){#title .wrap{padding-top:calc(env(safe-area-inset-top) + 14px)}.logo{margin:4px 0 12px}.logo .mk{width:44px;height:44px;margin-bottom:6px}.logo h1{font-size:34px}.logo p{font-size:13.5px;margin-top:4px}.panel{padding:12px 14px}.seat{margin:6px 0}.seat input{height:38px}.panel h3{margin:2px 0 8px}.fine{margin-top:8px}.btns{margin-top:12px}}
@@ -325,6 +337,7 @@ svg{display:block}
   <button id="bank" aria-label="Cards left in the bank"></button>
   <div id="stage">
     <svg id="board" viewBox="-276 -262 552 524" preserveAspectRatio="xMidYMid meet"><g id="gStatic"></g><g id="gDyn"></g><g id="robber"></g><g id="gTgt"></g></svg>
+    <button id="net" hidden></button>
     <div id="toasts"></div>
     <div id="feed"></div>
     <div id="dice"></div>
@@ -378,7 +391,7 @@ const pips = (n) => (!n || n === 7 ? 0 : 6 - Math.abs(7 - n));
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 
 // ---- rules and maps ----
-// Saves from before v18 have no rules object, so they keep playing by these.
+// Saves from before v19 have no rules object, so they keep playing by these.
 const RULES = { target: 10, limit: 7, dice: 'random', friendly: false, numbers: 'balanced', first: 'seat1' };
 // 1 v 1 starts from Colonist's ranked settings: 15 points, 9-card limit, friendly robber, balanced dice.
 const RULES_DUEL = { ...RULES, target: 15, limit: 9, dice: 'balanced', friendly: true };
@@ -1357,6 +1370,7 @@ if (typeof module !== 'undefined') module.exports = AI; else window.AI = AI;
 })();
 
 </script>
+<script src="../link.js"></script>
 <script>
 {
 const E = window.Engine, AI = window.AI;
@@ -1585,7 +1599,10 @@ function buildingSVG(v, cls) {
 const robberSVG = () => `<ellipse cy="12" rx="10" ry="3.2" fill="#000" opacity=".4"/><path d="M-8.5 12 C-8.5 3 -6.5 -1 -4 -3.5 A7 7 0 1 1 4 -3.5 C6.5 -1 8.5 3 8.5 12Z" fill="#2b2d33" stroke="#0e0f12" stroke-width="1.4"/><path d="M-4 -3.5 A7 7 0 0 1 -1 -14.5 A6 6 0 0 0 -4.5 -6 C-6 -2 -7 3 -7 11 H-8.5 C-8.5 3 -6.5 -1 -4 -3.5Z" fill="#fff" opacity=".18"/><circle cx="-2.4" cy="-9" r="1" fill="#ffd27a"/><circle cx="2.4" cy="-9" r="1" fill="#ffd27a"/>`;
 
 // =============== HELPERS ===============
-const humans = () => s.players.filter((p) => !p.isBot).map((p) => p.id);
+// net: a game where everyone is on their own phone. The host's phone holds the real game; see NET below.
+let net = null;
+const myTurn = () => (net ? s.cur === net.seat && !s.players[s.cur].isBot : !s.players[s.cur].isBot);
+const humans = () => net ? [net.seat] : s.players.filter((p) => !p.isBot).map((p) => p.id);
 const multiHuman = () => humans().length > 1;
 function needsViewer() {
   if (!s || s.phase === 'over') return -1;
@@ -1593,8 +1610,8 @@ function needsViewer() {
   return s.players[s.cur].isBot ? -1 : s.cur;
 }
 function shownHand() { if (!multiHuman()) { const h = humans(); return h.length ? h[0] : -1; } return ui.viewer; }
-function save() { if (s && s.phase !== 'over') store.set(SAVE, { s }); else store.del(SAVE); }
-const humanActing = () => s && !s.players[s.cur].isBot && s.phase !== 'discard' && s.phase !== 'over';
+function save() { if (net) return netSave(); if (s && s.phase !== 'over') store.set(SAVE, { s }); else store.del(SAVE); }
+const humanActing = () => s && myTurn() && s.phase !== 'discard' && s.phase !== 'over';
 function boardToScreen(x, y) {
   const svg = $('board'), m = svg.getScreenCTM(); if (!m) return { x: 0, y: 0 };
   const p = svg.createSVGPoint(); p.x = x; p.y = y; const qq = p.matrixTransform(m); return { x: qq.x, y: qq.y };
@@ -1656,7 +1673,7 @@ function renderDyn() {
   setHTML($('gTgt'), t);
 }
 function renderPlayers() {
-  const box = $('players'), key = s.seed + ':' + s.players.map((p) => p.name + p.color + p.isBot).join('|');
+  const box = $('players'), key = s.seed + ':' + s.players.map((p) => p.name + p.color + p.isBot).join('|') + (net ? net.gid : '');
   if (ui.plKey !== key) {
     ui.plKey = key;
     const four = s.players.length > 3; box.classList.toggle('four', four);
@@ -1667,7 +1684,7 @@ function renderPlayers() {
   s.players.forEach((P, i) => {
     const v = E.vp(s, i, i === shownHand() || s.phase === 'over');
     $('pl' + i).classList.toggle('cur', i === s.cur && s.phase !== 'over');
-    $('th' + i).style.display = i === s.cur && P.isBot && s.phase !== 'over' ? '' : 'none';
+    $('th' + i).style.display = i === s.cur && (net ? i !== net.seat : P.isBot) && s.phase !== 'over' ? '' : 'none';
     const vp = $('vp' + i); if (vp.textContent !== String(v)) vp.textContent = v;
     setHTML($('st' + i), `<span>${icon('cards', 11)}${sum(P.hand) - (ui.held ? sum(ui.held[i]) : 0)}</span><span>${icon('scroll', 11)}${P.devs.length}</span>${P.knights ? `<span>${icon('knight', 11)}${P.knights}</span>` : ''}`);
     setHTML($('aw' + i), `${s.longestOwner === i ? '<span class="aw">ROAD</span>' : ''}${s.armyOwner === i ? '<span class="aw">ARMY</span>' : ''}`);
@@ -1706,6 +1723,7 @@ function renderHand() {
 function hintText() {
   const P = s.players[s.cur];
   if (s.phase === 'over') return `<b>${esc(s.players[s.winner].name)}</b> won the game`;
+  if (net) { const w = netHint(); if (w) return w; }
   if (P.isBot) return `<b>${esc(P.name)}</b> is taking their turn…`;
   switch (s.phase) {
     case 'setupSettlement': return s.setupIdx < s.players.length ? 'Place your <b>first settlement</b>' : 'Place your <b>second settlement</b>, it pays out now';
@@ -1724,7 +1742,7 @@ function hintText() {
 }
 const hintHTML = () => { const [words, btn] = hintText().split('<button'); return `<span>${words}</span>${btn ? '<button' + btn : ''}`; };
 function renderDock() {
-  setHTML($('hint'), ui.rolling ? (s.players[s.cur].isBot ? `<b>${esc(s.players[s.cur].name)}</b> is rolling…` : 'Rolling…') : hintHTML());
+  setHTML($('hint'), ui.rolling ? (!myTurn() ? `<b>${esc(s.players[s.cur].name)}</b> is rolling…` : 'Rolling…') : hintHTML());
   const cm = $('cancelMode'); if (cm) cm.onclick = () => { Snd.tap(); ui.mode = null; render(); };
   const P = s.players[s.cur], me = s.cur, mine = humanActing() && !ui.rolling, main = mine && s.phase === 'main';
   const can = (c) => E.canAfford(P.hand, c);
@@ -1739,10 +1757,10 @@ function renderDock() {
   if (mine && s.phase === 'roll') cta = `<button class="ab cta pulse" id="aRoll">${icon('dice', 22, 'style="color:#fff6e6"')}Roll</button>`;
   else if (main) cta = `<button class="ab cta" id="aEnd">End turn${icon('next', 20)}</button>`;
   else if (ui.rolling) cta = `<button class="ab cta" disabled>${icon('dice', 22)}Rolling…</button>`;
-  else cta = `<button class="ab cta" disabled>${s.phase === 'over' ? 'Game over' : P.isBot ? 'Waiting…' : ({ robber: 'Move robber', roadBuilding: 'Place roads', discard: 'Discarding…' }[s.phase] || 'Place pieces')}</button>`;
+  else cta = `<button class="ab cta" disabled>${s.phase === 'over' ? 'Game over' : !myTurn() ? 'Waiting…' : ({ robber: 'Move robber', roadBuilding: 'Place roads', discard: 'Discarding…' }[s.phase] || 'Place pieces')}</button>`;
   setHTML($('acts'),
     `<button class="ab" id="aTrade" ${main ? '' : 'disabled'}>${icon('trade', 20)}Trade</button>` +
-    `<button class="ab" id="aCards" ${mine && P.devs.length && (s.phase === 'main' || s.phase === 'roll') ? '' : 'disabled'}>${icon('play', 20)}Cards${playable ? `<span class="badge">${playable}</span>` : ''}</button>` + cta);
+    `<button class="ab" id="aCards" ${net ? (!ui.rolling && s.phase !== 'over' && s.players[net.seat].devs.length ? '' : 'disabled') : mine && P.devs.length && (s.phase === 'main' || s.phase === 'roll') ? '' : 'disabled'}>${icon('play', 20)}Cards${playable ? `<span class="badge">${playable}</span>` : ''}</button>` + cta);
 }
 const logPlayer = (l) => s.players.find((p) => l.startsWith(p.name + ' ') || l.startsWith(p.name + "'s "));
 function renderFeed() {
@@ -1766,6 +1784,7 @@ function render() {
   if (!s) return;
   renderStatic(); renderPlayers(); renderBank(); renderDyn(); renderHand(); renderDock(); renderFeed(); renderDice();
   if (!ui.rolling) { collectNotices(); showNotices(); }
+  netPill();
 }
 
 // =============== ANIMATION ===============
@@ -1901,20 +1920,20 @@ function discardSheet(pid) {
   const P = s.players[pid], need = s.discardNeed[pid], vals = [0, 0, 0, 0, 0];
   sheet(`<h2>Discard ${need} cards</h2><p class="sub">A 7 was rolled and you're holding ${sum(P.hand)} cards.</p>
     <h3>CHOOSE WHAT TO GIVE UP</h3>${stepperRow('d', vals, P.hand)}
-    <div class="btns"><button class="btn cta" id="dOk" disabled>Select ${need} more</button></div>`, { dismiss: false });
+    <div class="btns"><button class="btn cta" id="dOk" disabled>Select ${need} more</button></div>`, { dismiss: false, key: 'discard' });
   bindSteppers('d', vals, P.hand, () => {
     const n = sum(vals), b = $('dOk');
     b.disabled = n !== need; b.textContent = n === need ? `Discard ${need}` : n < need ? `Select ${need - n} more` : `Remove ${n - need}`;
   });
-  $('dOk').onclick = () => { E.discard(s, pid, vals.slice()); Snd.place(); closeSheet(); tick(); };
+  $('dOk').onclick = () => act(pid, 'discard', [vals.slice()], () => { Snd.place(); closeSheet(); tick(); });
 }
 function victimSheet(h) {
   const vs = E.robberVictims(s, s.cur, h);
-  if (vs.length <= 1) { E.moveRobber(s, s.cur, h, vs[0] ?? -1); Snd.place(); tick(); return; }
+  if (vs.length <= 1) { act(s.cur, 'robber', [h, vs[0] ?? -1], () => { Snd.place(); tick(); }); return; }
   sheet(`<h2>Steal a card</h2><p class="sub">Take one random card from a player on that tile.</p>
     <div class="who" style="margin-top:16px">${vs.map((v) => `<button data-v="${v}">${crest(s.players[v])}${esc(s.players[v].name)}<span style="color:var(--ink3);font-size:12px">${sum(s.players[v].hand)} cards</span></button>`).join('')}</div><div class="btns"><button class="btn" id="vx">Pick another tile</button></div>`);
   $('vx').onclick = () => { Snd.tap(); closeSheet(); };
-  qa('button[data-v]').forEach((b) => b.onclick = () => { closeSheet(); E.moveRobber(s, s.cur, h, +b.dataset.v); Snd.steal(); tick(); });
+  qa('button[data-v]').forEach((b) => b.onclick = () => { closeSheet(); act(s.cur, 'robber', [h, +b.dataset.v], () => { Snd.steal(); tick(); }); });
 }
 const DEVINFO = [
   { ic: 'knight', t: 'Knight', d: 'Move the robber and steal a card. Play 3 to claim Largest Army.' },
@@ -1924,7 +1943,7 @@ const DEVINFO = [
   { ic: 'mono', t: 'Monopoly', d: 'Name a resource. Everyone hands you all of theirs.' },
 ];
 function devSheet() {
-  const me = s.cur, P = s.players[me], playable = E.playableDevs(s, me), groups = {};
+  const me = net ? net.seat : s.cur, P = s.players[me], playable = E.playableDevs(s, me), groups = {};
   P.devs.forEach((d) => { groups[d.type] = groups[d.type] || { n: 0, fresh: 0 }; groups[d.type].n++; if (d.turn >= s.turn) groups[d.type].fresh++; });
   const keys = Object.keys(groups).map(Number).sort();
   const why = (k, g) => s.playedDev ? 'Used one' : g.fresh === g.n ? 'Next turn' : k === 2 ? 'No road to place' : k === 3 ? 'Bank is empty' : 'Not now';
@@ -1934,10 +1953,10 @@ function devSheet() {
   $('dx').onclick = () => closeSheet();
   qa('button[data-k]').forEach((b) => b.onclick = () => {
     const k = +b.dataset.k; Snd.card();
-    if (k === 0) { E.playKnight(s, me); closeSheet(); tick(); }
-    else if (k === 2) { E.playRoadBuilding(s, me); closeSheet(); tick(); }
-    else if (k === 3) pickSheet('Year of Plenty', 'Pick any 2 resources from the bank.', Math.min(2, sum(s.bank)), (rs) => { E.playYearOfPlenty(s, me, ...rs); toast(rs.map((r) => ricon(r, 20)).join(''), 'Taken from the bank'); Snd.gain(); tick(); });
-    else if (k === 4) pickSheet('Monopoly', 'Everyone hands you all of this resource.', 1, (rs) => { E.playMonopoly(s, me, rs[0]); Snd.gain(); tick(); });
+    if (k === 0) act(me, 'knight', [], () => { closeSheet(); tick(); });
+    else if (k === 2) act(me, 'roads', [], () => { closeSheet(); tick(); });
+    else if (k === 3) pickSheet('Year of Plenty', 'Pick any 2 resources from the bank.', Math.min(2, sum(s.bank)), (rs) => act(me, 'plenty', rs, () => { toast(rs.map((r) => ricon(r, 20)).join(''), 'Taken from the bank'); Snd.gain(); tick(); }));
+    else if (k === 4) pickSheet('Monopoly', 'Everyone hands you all of this resource.', 1, (rs) => act(me, 'mono', [rs[0]], () => { Snd.gain(); tick(); }));
   });
 }
 function pickSheet(title, sub, n, cb) {
@@ -1974,8 +1993,10 @@ function tradeSheet(tab = 'bank', keep) {
     qa('button[data-w]').forEach((b) => b.onclick = () => { Snd.tap(); st.w = +b.dataset.w; st.msg = ''; tradeSheet('bank', st); });
     const ok = $('bOk'); if (ok) ok.onclick = () => {
       const g = st.g, w = st.w, rr = ratios[g];
-      E.bankTrade(s, me, g, w); save(); Snd.place(); render();
-      tradeSheet('bank', { g: P.hand[g] >= rr ? g : -1, w: -1, give: [0, 0, 0, 0, 0], get: [0, 0, 0, 0, 0], msg: `Traded ${rr} ${RNAME[g].toLowerCase()} for 1 ${RNAME[w].toLowerCase()}`, ok: true });
+      act(me, 'bank', [g, w], () => {
+        save(); if (net && net.host) net.link.push(); Snd.place(); render();
+        tradeSheet('bank', { g: s.players[me].hand[g] >= rr ? g : -1, w: -1, give: [0, 0, 0, 0, 0], get: [0, 0, 0, 0, 0], msg: `Traded ${rr} ${RNAME[g].toLowerCase()} for 1 ${RNAME[w].toLowerCase()}`, ok: true });
+      });
     };
   } else {
     bindSteppers('g', st.give, P.hand); bindSteppers('w', st.get, null);
@@ -1986,11 +2007,15 @@ function tradeSheet(tab = 'bank', keep) {
       if (st.give.some((n, i) => n && st.get[i])) { Snd.bad(); setMsg("You can't give and get the same resource.", null); return; }
       const g = st.give.slice(), w = st.get.slice();
       if (Q.isBot) {
-        if (!E.canAfford(Q.hand, w)) { Snd.bad(); setMsg(`${crest(Q)}${esc(Q.name)} declined`, false); return; }
-        if (AI.respondTrade(s, qi, me, g, w)) { E.playerTrade(s, me, qi, g, w); save(); Snd.gain(); render(); tradeSheet('players', { give: [0, 0, 0, 0, 0], get: [0, 0, 0, 0, 0], msg: `${crest(Q)}${esc(Q.name)} accepted`, ok: true }); }
-        else { Snd.bad(); setMsg(`${crest(Q)}${esc(Q.name)} declined`, false); }
+        act(me, 'ask', [qi, g, w], (yes) => {
+          if (yes) { save(); if (net && net.host) net.link.push(); Snd.gain(); render(); tradeSheet('players', { give: [0, 0, 0, 0, 0], get: [0, 0, 0, 0, 0], msg: `${crest(Q)}${esc(Q.name)} accepted`, ok: true }); }
+          else if ($('reply')) { Snd.bad(); setMsg(`${crest(Q)}${esc(Q.name)} declined`, false); }
+        });
+      } else if (net) {
+        Snd.tap(); net.deal = { give: g, get: w };
+        act(me, 'offer', [qi, g, w], () => tick());
       } else {
-        const offer = `<span class="ics" style="display:flex">${g.map((n, i) => n ? ricon(i, 22).repeat(n) : '').join('')}</span><span style="opacity:.6;font-weight:600">for</span><span style="display:flex">${w.map((n, i) => n ? ricon(i, 22).repeat(n) : '').join('')}</span>`;
+        const offer = dealHTML(g, w);
         sheet(`<div style="text-align:center">${crest(Q, 'width:56px;height:56px;margin:4px auto 12px;font-size:22px')}<h2>${esc(Q.name)}, accept?</h2>
           <p class="sub">${esc(P.name)} offers</p><div style="display:flex;justify-content:center;align-items:center;gap:8px;margin:16px 0 4px">${offer}</div></div>
           <div class="btns"><button class="btn" id="na">Decline</button><button class="btn cta" id="ya">Accept</button></div>`, { dismiss: false });
@@ -2034,14 +2059,15 @@ function rulesSheet() {
 function saveCfg() { const c = store.get(CFG) || {}; c.speed = ui.speed; c.sound = ui.sound; store.set(CFG, c); }
 function menuSheet() {
   sheet(`<div class="shd"><h2 class="grow">Menu</h2><button class="pill" id="mx">Close</button></div>
-    <h3>BOT SPEED</h3><div class="seg">${['Relaxed', 'Normal', 'Quick'].map((t, i) => `<button data-sp="${i}" class="${ui.speed === i ? 'on' : ''}">${t}</button>`).join('')}</div>
+    ${net && !net.host ? '' : `<h3>BOT SPEED</h3><div class="seg">${['Relaxed', 'Normal', 'Quick'].map((t, i) => `<button data-sp="${i}" class="${ui.speed === i ? 'on' : ''}">${t}</button>`).join('')}</div>`}
     <h3>SOUND</h3><div class="seg"><button data-sn="1" class="${ui.sound ? 'on' : ''}">On</button><button data-sn="0" class="${ui.sound ? '' : 'on'}">Off</button></div>
-    <div class="btns col"><button class="btn" id="mRules">How to play</button><button class="btn" id="mLog">Game log</button><button class="btn" id="mNew" style="color:var(--bad)">Quit to title</button></div>`);
+    <div class="btns col"><button class="btn" id="mRules">How to play</button><button class="btn" id="mLog">Game log</button><button class="btn" id="mNew" style="color:var(--bad)">${net ? 'Leave game' : 'Quit to title'}</button></div>`);
   $('mx').onclick = () => closeSheet();
   qa('[data-sp]').forEach((b) => b.onclick = () => { ui.speed = +b.dataset.sp; saveCfg(); Snd.tap(); menuSheet(); });
   qa('[data-sn]').forEach((b) => b.onclick = () => { ui.sound = b.dataset.sn === '1'; saveCfg(); Snd.init(); Snd.tap(); menuSheet(); });
   $('mRules').onclick = rulesSheet; $('mLog').onclick = logSheet;
   $('mNew').onclick = () => {
+    if (net) return leaveSheet();
     sheet(`<h2>Quit this game?</h2><p class="sub">This game will be lost.</p><div class="btns"><button class="btn" id="qn">Keep playing</button><button class="btn cta" id="qy">Quit</button></div>`);
     $('qn').onclick = () => closeSheet();
     $('qy').onclick = () => { clearTimeout(ui.timer); ui.game++; ui.fly++; ui.rolling = false; ui.held = null; store.del(SAVE); s = null; closeSheet(true); titleScreen(); };
@@ -2053,14 +2079,14 @@ function winScreen() {
   if (!s || $('full')) return;
   closeSheet(true);
   const W = s.players[s.winner], order = s.players.map((P, i) => i).sort((a, b) => E.vp(s, b) - E.vp(s, a));
-  const youWon = !W.isBot && humans().length === 1;
+  const youWon = net ? s.winner === net.seat : !W.isBot && humans().length === 1;
   Snd.win();
   full(`<canvas id="cf"></canvas><div class="trophy">${icon('trophy', 104)}</div>
-    <h1>${youWon || (W.name === 'You' && !W.isBot) ? 'You win!' : esc(W.name) + ' wins'}</h1><div class="sub">${plural(Math.ceil(s.turn / s.players.length), 'round')} · ${W.isBot ? 'better luck next time' : 'well played'}</div>
+    <h1>${youWon || (W.name === 'You' && !W.isBot) ? 'You win!' : esc(W.name) + ' wins'}</h1><div class="sub">${plural(Math.ceil(s.turn / s.players.length), 'round')} · ${W.isBot || (net && !youWon) ? 'better luck next time' : 'well played'}</div>
     <div class="rank">${order.map((i) => { const P = s.players[i], v = E.vp(s, i); return `<div class="r ${i === s.winner ? 'w' : ''}" style="--pc:${P.color}">${crest(P)}<b>${esc(P.name)}</b><div class="bar"><i style="width:${Math.min(100, (v / E.rulesOf(s).target) * 100)}%"></i></div><span class="v">${v} pt</span></div>`; }).join('')}</div>
-    <div class="btns"><button class="btn" id="wBoard">View board</button><button class="btn cta" id="wNew">Play again</button></div>`, 'win', W.color);
-  $('wBoard').onclick = () => { Snd.tap(); closeFull(); $('hint').innerHTML = hintHTML() + '<button class="x" id="again">New game</button>'; $('again').onclick = () => { s = null; titleScreen(); }; };
-  $('wNew').onclick = () => { Snd.tap(); s = null; closeFull(); titleScreen(); };
+    <div class="btns"><button class="btn" id="wBoard">View board</button><button class="btn cta" id="wNew">${net && !net.host ? 'Leave' : 'Play again'}</button></div>${net && !net.host ? `<p class="fine">${esc(net.hostName)} can start another game. You\'ll join it automatically.</p>` : ''}`, 'win', W.color);
+  $('wBoard').onclick = () => { Snd.tap(); closeFull(); $('hint').innerHTML = hintHTML() + `<button class="x" id="again">${net && !net.host ? 'Leave' : 'New game'}</button>`; $('again').onclick = () => { if (net) return netAgain(); s = null; titleScreen(); }; };
+  $('wNew').onclick = () => { Snd.tap(); if (net) return netAgain(); s = null; closeFull(); titleScreen(); };
   confetti($('cf'), W.color);
 }
 function confetti(cv, color) {
@@ -2079,7 +2105,7 @@ function confetti(cv, color) {
 }
 
 // ---------- updates ----------
-const VERSION = 'v18';
+const VERSION = 'v19';
 async function checkUpdate(manual) {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -2129,7 +2155,9 @@ function titleScreen() {
   const kind = () => (n === 2 ? 'duel' : 'group'), base = () => (n === 2 ? E.RULES_DUEL : E.RULES);
   const tiles = () => { const r = mapRows(map, custom); return r ? E.parseRows(r).length : 19; };
   const rules = () => { const u = { ...base(), ...mine[kind()] }; u.target = Math.min(u.target, Math.max(...E.targetsFor(n, tiles()))); return u; };
-  const keep = () => { const c = store.get(CFG) || {}; Object.assign(c, { seats, n, level, map, custom, rules: mine }); store.set(CFG, c); };
+  let where = net || cfg.where === 'own' ? 'own' : 'one', me = cfg.me || '';
+  if (net && net.host) n = net.n;
+  const keep = () => { const c = store.get(CFG) || {}; Object.assign(c, net ? { level, map, custom, rules: mine } : { seats, n, level, map, custom, rules: mine, where, me }); store.set(CFG, c); };
   const saved = (() => { const x = store.get(SAVE); return x && x.s && x.s.hexes && x.s.players ? x : null; })(); // ignore leftovers from the old sound version
   const demo = E.newGame({ seed: 4242, players: [{ name: 'a' }, { name: 'b' }, { name: 'c' }] });
   const el = document.createElement('div'); el.id = 'title';
@@ -2215,41 +2243,49 @@ function titleScreen() {
     });
   };
   const draw = () => {
-    const u = rules(), M = E.MAPS.find((m) => m.id === map), bots = seats.slice(0, n).some((x) => x.bot);
+    if (net && net.host) { n = net.n = Math.max(net.n, net.mem.length, 2); if (map !== 'custom' && !E.MAPS.some((m) => m.id === map)) map = 'classic'; }
+    const u = rules(), M = E.MAPS.find((m) => m.id === map), bots = net ? n > net.mem.length : seats.slice(0, n).some((x) => x.bot);
+    if (net && net.host) { net.setup = { map, rows: custom, rules: u, level }; net.info = { map: M ? M.name : 'My map', rules: rulesLine(u) }; net.link.push(); }
+    const mapRules = `<h3 style="margin-top:16px">MAP AND RULES</h3>
+        <button class="pickrow" id="tm">${mapThumb(mapRows(map, custom), map === 'custom')}<span class="g"><b>${M ? M.name : 'My map'}</b><small>${M ? M.note : 'Your own map'}</small></span><span class="go">Change</span></button>
+        <button class="pickrow txt" id="tr"><span class="g"><b>${n === 2 ? '1 v 1 rules' : 'Rules'}</b><small>${rulesLine(u)}</small></span><span class="go">Customize</span></button>`;
+    const botPick = bots ? `<h3 style="margin-top:16px">BOT DIFFICULTY</h3>${seg('data-l', [['casual', 'Casual'], ['strong', 'Strong']], level)}` : '';
+    const wherePick = `${seg('data-w', [['one', 'One phone'], ['own', 'Everyone\'s phone']], where)}<div style="height:14px"></div>`;
     $('tw').innerHTML = `
-      <a href="../games/" style="position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:12px;color:#eef4fa;font-weight:600;font-size:14px;text-decoration:none;padding:7px 13px;border-radius:999px;background:rgba(12,24,40,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:2">‹ Games</a>
+      <a href="../games/" ${net ? 'hidden' : ''} style="position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:12px;color:#eef4fa;font-weight:600;font-size:14px;text-decoration:none;padding:7px 13px;border-radius:999px;background:rgba(12,24,40,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:2">‹ Games</a>
       <div class="logo"><svg class="mk" viewBox="-30 -30 60 60">${[[0, 0, 3], [17, 0, 4], [8.5, 14.7, 2], [-8.5, 14.7, 1], [-17, 0, 3], [-8.5, -14.7, 0], [8.5, -14.7, 0]].map(([x, y, k]) => `<polygon points="${hexPts(x, y, 9.4)}" fill="${TER[k].a}" stroke="#f3e6c2" stroke-width="1.4"/>`).join('')}</svg>
         <h1>Catan Dupe</h1><p>Settle. Trade. Build. Anywhere.</p></div>
       <div id="upd"></div>
-      ${saved ? `<button class="btn cta resume" id="res">${icon('play', 20)}Resume game</button>` : ''}
+      ${saved && where === 'one' ? `<button class="btn cta resume" id="res">${icon('play', 20)}Resume game</button>` : ''}
       <div class="panel">
+        ${net ? lobbyHTML(n, botPick, mapRules, seg) : where === 'own' ? wherePick + ownHTML(me) : wherePick + `
         <h3>PLAYERS</h3>
         ${seg('data-n', [[2, '1 v 1'], [3, '3 players'], [4, '4 players']], n)}
         ${seats.slice(0, n).map((st, i) => `<div class="seat"><button class="crest" data-cr="${i}" aria-label="Change color" style="--pc:${COLORS[st.color]}">${st.bot ? icon('bot', 17, 'style="color:rgba(0,0,0,.55)"') : esc(((st.name || CNAMES[st.color])[0]).toUpperCase())}</button>
           <input id="nm${i}" value="${esc(st.name)}" maxlength="12" autocomplete="off" spellcheck="false" placeholder="${CNAMES[st.color]}">
           <div class="seg"><button data-h="${i}" class="${st.bot ? '' : 'on'}">Human</button><button data-b="${i}" class="${st.bot ? 'on' : ''}">Bot</button></div></div>`).join('')}
-        ${bots ? `<h3 style="margin-top:16px">BOT DIFFICULTY</h3>${seg('data-l', [['casual', 'Casual'], ['strong', 'Strong']], level)}` : ''}
-        <h3 style="margin-top:16px">MAP AND RULES</h3>
-        <button class="pickrow" id="tm">${mapThumb(mapRows(map, custom), map === 'custom')}<span class="g"><b>${M ? M.name : 'My map'}</b><small>${M ? M.note : 'Your own map'}</small></span><span class="go">Change</span></button>
-        <button class="pickrow txt" id="tr"><span class="g"><b>${n === 2 ? '1 v 1 rules' : 'Rules'}</b><small>${rulesLine(u)}</small></span><span class="go">Customize</span></button>
+        ${botPick}${mapRules}
         <div class="btns start"><button class="btn cta" id="go">Start game</button></div>
-        <p class="fine">Tap a crest to change its color. With two or more humans, pass the phone around and hands stay hidden between turns.</p>
+        <p class="fine">Tap a crest to change its color. With two or more humans, pass the phone around and hands stay hidden between turns. To each use your own phone, switch to Everyone's phone above.</p>
+`}
       </div>
       <div style="flex:1"></div>
       <p class="fine" style="text-align:center;margin-top:22px">Works offline from your Home Screen · ${VERSION} · <a href="#" id="chk" style="color:var(--ink2)">Check for updates</a></p>`;
     $('chk').onclick = (e) => { e.preventDefault(); checkUpdate(true); };
-    if (ui.newVersion) showUpdate();
+    if (ui.newVersion && !net) showUpdate();
+    const on = (attr, fn) => el.querySelectorAll(`[data-${attr}]`).forEach((b) => b.onclick = () => { Snd.tap(); fn(b.dataset[attr]); });
+    const set = (attr, fn) => on(attr, (v) => { fn(v); keep(); draw(); });
+    set('w', (v) => { where = v; }); set('l', (v) => { level = v; });
+    if ($('tm')) { $('tm').onclick = () => { Snd.tap(); mapPick(); }; $('tr').onclick = () => { Snd.tap(); rulesPick(); }; }
+    if (net) { set('n', (v) => { net.n = n = +v; }); bindLobby(); return; }
+    if (where === 'own') { bindOwn((v) => { me = v; keep(); }); return; }
     seats.slice(0, n).forEach((st, i) => { $('nm' + i).oninput = (e) => { st.name = e.target.value.replace(/[<>"'&`]/g, '').trim(); keep(); }; });
-    if (saved) $('res').onclick = () => {
+    if ($('res')) $('res').onclick = () => {
       Snd.turn(); s = saved.s;
       try { startPlay(); el.remove(); tick(); } catch (e) { console.error(e); s = null; store.del(SAVE); titleScreen(); toast('', "That saved game couldn't be opened"); }
     };
-    const on = (attr, fn) => el.querySelectorAll(`[data-${attr}]`).forEach((b) => b.onclick = () => { Snd.tap(); fn(b.dataset[attr]); });
-    const set = (attr, fn) => on(attr, (v) => { fn(v); keep(); draw(); });
-    set('n', (v) => { n = +v; }); set('h', (v) => { seats[v].bot = false; }); set('b', (v) => { seats[v].bot = true; }); set('l', (v) => { level = v; });
+    set('n', (v) => { n = +v; }); set('h', (v) => { seats[v].bot = false; }); set('b', (v) => { seats[v].bot = true; });
     on('cr', (v) => colourPick(+v));
-    $('tm').onclick = () => { Snd.tap(); mapPick(); };
-    $('tr').onclick = () => { Snd.tap(); rulesPick(); };
     $('go').onclick = () => {
       Snd.turn(); keep();
       const names = [];
@@ -2258,6 +2294,7 @@ function titleScreen() {
       startPlay(); el.remove(); tick();
     };
   };
+  ui.lobby = () => { if (el.isConnected) draw(); };
   draw();
 }
 function startPlay() {
@@ -2268,6 +2305,339 @@ function startPlay() {
   $('toasts').innerHTML = ''; $('dice').dataset.k = '';
 }
 
+
+// =============== NET: everyone on their own phone ===============
+// The host's phone runs the real game (s). Every other phone gets a copy with the other hands blanked out, and asks the
+// host to make its moves. All moves on every phone go through act(), so one-phone games and room games share the same UI.
+const NSAVE = 'hexlands-net-v1', PID = 'hexlands-pid';
+const pid = () => { let p = store.get(PID); if (typeof p !== 'string') { p = Math.random().toString(36).slice(2, 12); store.set(PID, p); } return p; };
+const cleanName = (t) => String(t || '').replace(/[<>"'&`\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+const busy = () => !!(net && net.link.pend);
+const dealHTML = (g, w) => `<span class="ics" style="display:flex">${g.map((n, i) => n ? ricon(i, 22).repeat(n) : '').join('')}</span><span style="opacity:.6;font-weight:600">for</span><span style="display:flex">${w.map((n, i) => n ? ricon(i, 22).repeat(n) : '').join('')}</span>`;
+
+const five = (a) => { if (!Array.isArray(a) || a.length !== 5 || a.some((n) => !Number.isInteger(n) || n < 0 || n > 19)) throw new Error('bad cards'); return a; };
+const res = (r) => { if (!(Number.isInteger(r) && r >= 0 && r < 5)) throw new Error('bad resource'); return r; };
+const at = (list, i) => { if (!Number.isInteger(i) || !list[i]) throw new Error('bad place'); return i; };
+// Make a move for player p on the real game. Throws if it isn't allowed; the engine checks before it changes anything.
+function doAct(p, a, x) {
+  const turn = () => { if (s.cur !== p || s.phase !== 'main') throw new Error('not your turn'); };
+  switch (a) {
+    case 'settle': return E.placeSettlement(s, p, at(s.verts, x[0]));
+    case 'city': return E.buildCity(s, p, at(s.verts, x[0]));
+    case 'road': return E.placeRoad(s, p, at(s.edges, x[0]));
+    case 'buy': return E.buyDev(s, p);
+    case 'roll': return E.roll(s, p);
+    case 'end': turn(); if (net) net.offer = null; return E.endTurn(s);
+    case 'discard': return E.discard(s, p, five(x[0]));
+    case 'robber': return E.moveRobber(s, p, at(s.hexes, x[0]), x[1]);
+    case 'knight': return E.playKnight(s, p);
+    case 'roads': return E.playRoadBuilding(s, p);
+    case 'plenty': return E.playYearOfPlenty(s, p, ...x.map(res));
+    case 'mono': return E.playMonopoly(s, p, res(x[0]));
+    case 'bank': return E.bankTrade(s, p, res(x[0]), res(x[1]));
+    case 'ask': { turn(); const q = at(s.players, x[0]), g = five(x[1]), w = five(x[2]); if (!s.players[q].isBot || !AI.respondTrade(s, q, p, g, w)) return false; E.playerTrade(s, p, q, g, w); return true; }
+    case 'offer': {
+      turn(); const q = at(s.players, x[0]), g = five(x[1]), w = five(x[2]);
+      if (q === p || s.players[q].isBot || !sum(g) || !sum(w) || !E.canAfford(s.players[p].hand, g) || g.some((n, i) => n && w[i])) throw new Error('bad offer');
+      net.offer = { id: Math.random().toString(36).slice(2, 9), from: p, to: q, g, w }; net.reply = null; return true;
+    }
+    case 'cancel': if (net.offer && net.offer.from === p) net.offer = null; return true;
+    case 'answer': {
+      const o = net.offer; if (!o || o.id !== x[0] || o.to !== p) throw new Error('offer gone');
+      net.offer = null; let r = 'no';
+      if (x[1]) try { E.playerTrade(s, o.from, p, o.g, o.w); r = 'yes'; } catch (e) { r = 'cant'; }
+      net.reply = { id: o.id, r, by: p }; return r;
+    }
+  }
+  throw new Error('unknown move');
+}
+function act(p, a, x, then) {
+  if (net && !net.host) {
+    const sent = net.link.act(a, x, (ok, r) => { if (ok) then(r); else { Snd.bad(); ui.mode = null; closeSheet(); toast('', "That move isn't possible any more"); } });
+    if (sent) setTimeout(() => { if (busy() && s) renderDock(); }, 450);
+    return;
+  }
+  then(doAct(p, a, x));
+}
+
+// ---- what each phone gets to see ----
+const PRIVATE = ['hexes', 'verts', 'edges', 'ports', 'devDeck', 'diceDeck', 'rngState', 'aiSeed', '_tried', '_steps', 'notices', 'seenEvt', 'events', 'log', 'players', 'seed'];
+function viewFor(seat) {
+  const g = {}, over = s.phase === 'over';
+  Object.keys(s).forEach((k) => { if (!PRIVATE.includes(k)) g[k] = s[k]; });
+  g.players = s.players.map((P, i) => (i === seat || over ? P : { ...P, hand: [sum(P.hand), 0, 0, 0, 0], devs: P.devs.map(() => ({ type: -1, turn: 0 })) }));
+  g.events = (s.events || []).slice(-8).map((e) => (e.type === 'steal' && e.p !== seat && e.victim !== seat ? { ...e, res: 0 } : e));
+  return { ...g, log: s.log.slice(-60), deck: s.devDeck.length, vo: s.verts.map((v) => (v.owner < 0 ? 0 : v.owner * 2 + v.type)), eo: s.edges.map((e) => e.owner) };
+}
+const boardPart = () => ({ hexes: s.hexes, ports: s.ports, verts: s.verts.map((v) => ({ ...v, owner: -1, type: 0 })), edges: s.edges.map((e) => ({ ...e, owner: -1 })) });
+function fromView(g, board) {
+  const { deck, vo, eo, ...rest } = g;
+  board.verts.forEach((v, i) => { v.owner = vo[i] ? (vo[i] - 1) >> 1 : -1; v.type = vo[i] ? ((vo[i] - 1) & 1) + 1 : 0; });
+  board.edges.forEach((e, i) => { e.owner = eo[i]; });
+  return { ...rest, ...board, seed: net.art, devDeck: Array(deck).fill(0) };
+}
+const seatOf = (id) => (net.seats || []).findIndex((x) => x && x.pid === id);
+const isOn = (id) => id === net.pid || net.link.isOn(id);
+const roster = () => net.mem.map((m) => ({ id: m.pid, name: m.name, color: m.color, on: isOn(m.pid) }));
+function bodyFor(id) {
+  if (s && net.seats) {
+    const seat = seatOf(id); if (seat < 0) return null;
+    return { gid: net.gid, art: net.art, seat, g: viewFor(seat), on: net.seats.map((x) => (!x || isOn(x.pid) ? 1 : 0)), offer: net.offer && (net.offer.to === seat || net.offer.from === seat) ? net.offer : null, reply: net.reply, hn: net.mem[0].name };
+  }
+  return { lobby: roster(), n: net.n, info: net.info, hn: net.mem[0].name };
+}
+
+// ---- opening, joining, leaving ----
+function netSave() {
+  if (!net) return;
+  store.set(NSAVE, net.host ? { role: 'host', code: net.code, t: Date.now(), mem: net.mem, n: net.n, ...(s && net.seats ? { s, seats: net.seats, gid: net.gid, art: net.art } : {}) } : { role: 'guest', code: net.code, t: Date.now(), hn: net.hostName, playing: !!s });
+}
+const lastRoom = () => { const x = store.get(NSAVE); return x && x.code && Date.now() - x.t < 18 * 3600e3 ? x : null; };
+const freeColor = (want) => { const used = net.mem.map((m) => m.color); return used.includes(want) || !COLORS[want] ? COLORS.findIndex((c, i) => !used.includes(i)) : want; };
+function uniqueName(name, id) { let nm = name, k = 2; while (net.mem.some((m) => m.pid !== id && m.name.toLowerCase() === nm.toLowerCase())) nm = `${name.slice(0, 10)} ${k++}`; return nm; }
+function hostRoom(name, back) {
+  net = { host: true, code: back ? back.code : GameLink.newCode(), pid: pid(), seat: 0, n: back ? back.n : 2, mem: back ? back.mem : [{ pid: pid(), name, color: 0 }], q: [], seats: null, offer: null, reply: null, banned: [], info: {}, pc: 0 };
+  net.link = GameLink.open({ app: 'catan', ver: VERSION, code: net.code, pid: net.pid, host: true, info: () => ({}), body: bodyFor, big: boardPart, onStatus: netStatus,
+    onHello(id, info, v, isNew) {
+      if (v !== VERSION) return 'ver';
+      if (net.banned.includes(id)) return 'kick';
+      const nm = cleanName(info.name) || 'Player';
+      if (s && net.seats) {
+        let k = seatOf(id);
+        if (k < 0) { // same friend, different browser (say the invite link first, then the Home Screen app)
+          k = net.seats.findIndex((x) => x && x.pid !== net.pid && !net.link.isOn(x.pid) && x.asked.toLowerCase() === nm.toLowerCase());
+          if (k < 0) return 'started';
+          const old = net.seats[k].pid; net.seats[k].pid = id; const m = net.mem.find((y) => y.pid === old); if (m) m.pid = id;
+        }
+        if (net.seats[k].sub) { net.seats[k].sub = false; s.players[k].isBot = false; toast('', `${esc(s.players[k].name)} is back`); setTimeout(tick, 0); }
+        return true;
+      }
+      const m = net.mem.find((y) => y.pid === id);
+      if (m) { if (isNew) setTimeout(netStatus, 0); return true; }
+      if (net.mem.length >= 4) return 'full';
+      net.mem.push({ pid: id, name: uniqueName(nm, id), asked: nm, color: freeColor(info.color) }); Snd.turn(); setTimeout(netStatus, 0);
+      return true;
+    },
+    onAct(id, a, x, k) { net.q.push({ id, a, x, k }); if (!s || !net.seats) netLobbyActs(); else if (!ui.rolling) drain(); },
+    onBye(id, quit) { if (!s && quit) { net.mem = net.mem.filter((m) => m.pid !== id); } netStatus(); },
+  });
+  if (back && back.s) { s = back.s; net.seats = back.seats; net.gid = back.gid; net.art = back.art; net.pc = pieceCount(); net.cue = cueKey(); enterGame(); } else { netSave(); titleScreen(); }
+}
+function joinRoom(name, code) {
+  net = { host: false, code, pid: pid(), seat: -1, mem: [], q: [], hostName: 'the host', board: null, joinedAt: Date.now(), name, color: (store.get(CFG) || {}).color ?? -1, pc: 0 };
+  net.link = GameLink.open({ app: 'catan', ver: VERSION, code, pid: net.pid, host: false, info: () => ({ name, color: net.color }), onStatus: netStatus,
+    onState(b, big, ack) { net.q.push({ b, big, ack }); if (net.q.length > 6 || document.hidden) net.skip = true; if (!ui.rolling) pull(); },
+    onNo(why, d) {
+      const inGame = !!s, hn = esc(net.hostName);
+      endNet(why === 'closed' || why === 'kick' || why === 'started' || why === 'full');
+      toast('', { full: 'That room is full (4 players)', started: `Room ${code} already started a game`, kick: 'The host removed you from the room', closed: `${hn} closed the room`,
+        ver: `Your version (${VERSION}) and the host's (${esc(d.v)}) don't match. Close and reopen the game on both phones` }[why] || "Couldn't join that room", 5200);
+      if (why === 'ver') checkUpdate(false);
+    } });
+  netSave(); titleScreen();
+}
+function endNet(forget, msg) {
+  if (!net) return;
+  clearTimeout(ui.timer); ui.game++; ui.fly++; ui.rolling = false; ui.held = null; ui.mode = null;
+  const l = net.link; net = null; s = null; l.close(msg); if (forget) store.del(NSAVE);
+  $('net').hidden = true; closeSheet(true); closeFull(); titleScreen();
+}
+function enterGame() { closeSheet(true); closeFull(); startPlay(); const el = $('title'); if (el) el.remove(); tick(); }
+function startRoom() {
+  const c = net.setup, seats = net.mem.map((m) => ({ name: m.name, color: COLORS[m.color], isBot: false })), used = net.mem.map((m) => m.color);
+  const names = ['Ada', 'Bjorn', 'Cleo', 'Dagny', 'Egil', 'Freya'].filter((x) => !net.mem.some((m) => m.name.toLowerCase() === x.toLowerCase()));
+  while (seats.length < net.n) { const k = COLORS.findIndex((x, i) => !used.includes(i)); used.push(k); seats.push({ name: names.shift(), color: COLORS[k], isBot: true }); }
+  s = E.newGame({ map: c.map, rows: c.rows, rules: c.rules, players: seats.map((x) => ({ ...x, level: c.level })) });
+  net.seats = seats.map((x, i) => (net.mem[i] ? { pid: net.mem[i].pid, asked: net.mem[i].asked || net.mem[i].name, sub: false } : null));
+  net.gid = Math.random().toString(36).slice(2, 10); net.art = Math.floor(Math.random() * 1e9); net.offer = net.reply = null; net.q = []; net.pc = 0; net.cue = '';
+  Snd.turn(); enterGame();
+}
+function netAgain() {
+  if (!net.host) return endNet(true, { k: 'bye', quit: 1 });
+  clearTimeout(ui.timer); ui.game++; ui.fly++; ui.rolling = false; ui.held = null; s = null; net.seats = null; net.offer = net.reply = null; net.q = [];
+  $('net').hidden = true; closeSheet(true); closeFull(); netSave(); titleScreen();
+}
+
+// ---- moving things along ----
+function netLobbyActs() {
+  net.q.splice(0).forEach(({ id, a, x, k }) => {
+    const m = net.mem.find((y) => y.pid === id); let ok = false;
+    if (m && a === 'color' && COLORS[x[0]] && !net.mem.some((y) => y.color === x[0])) { m.color = x[0]; ok = true; }
+    net.link.ack(id, k, ok);
+  });
+  net.link.push(); netStatus();
+}
+function drain() { // host: friends' moves, one at a time
+  while (net && s && net.q.length && !ui.rolling) {
+    const { id, a, x, k } = net.q.shift(), seat = seatOf(id); let ok = false, r;
+    if (seat >= 0) try { r = doAct(seat, a, x); ok = true; } catch (e) { console.warn('refused', a, e.message); }
+    net.link.ack(id, k, ok, r); tick();
+  }
+}
+function pull() { // guest: show the host's updates in order, so every roll gets its animation
+  if (net.skip) { const last = net.q.pop(), big = net.q.map((m) => m.big).filter(Boolean).pop(); if (last) { if (!last.big) last.big = big; net.q = [last]; } }
+  while (net && net.q.length && !ui.rolling) {
+    const m = net.q.shift(), done = net.link.settle(m.ack), skip = net.skip; net.skip = false; net.hostName = m.b.hn || net.hostName;
+    if (m.b.lobby) {
+      Object.assign(net, { mem: m.b.lobby, n: m.b.n, info: m.b.info || {}, gid: null });
+      if (s) { clearTimeout(ui.timer); ui.game++; ui.fly++; ui.held = null; s = null; $('net').hidden = true; closeSheet(true); closeFull(); titleScreen(); } else ui.lobby && ui.lobby();
+      if (done) done(); netSave(); continue;
+    }
+    if (m.big) net.board = JSON.parse(JSON.stringify(m.big));
+    if (!net.board) continue;
+    const fresh = net.gid !== m.b.gid || !s, old = s;
+    net.gid = m.b.gid; net.art = m.b.art; net.seat = m.b.seat; net.on = m.b.on; net.offer = m.b.offer; net.reply = m.b.reply;
+    s = fromView(m.b.g, net.board);
+    const top = Math.max(0, ...(s.events || []).map((e) => e.id));
+    s.seenEvt = fresh ? top : old.seenEvt; s.notices = fresh ? {} : old.notices;
+    if (fresh) { net.pc = pieceCount(); net.cue = s.turn ? cueKey() : ''; if (s.phase !== 'over') net.won = null; enterGame(); }
+    else { if (skip) ui.lastRollAnim = Math.max(ui.lastRollAnim, top); if (done) done(); tick(); }
+    if (fresh && done) done();
+  }
+}
+const cueKey = () => s.turn + ':' + s.cur + ':' + s.setupIdx;
+function netTick() {
+  if (net.host && s.phase === 'discard' && s.pendingDiscard.some((i) => s.players[i].isBot)) { AI.step(s); return tick(); }
+  if (s.phase !== 'main' || !myTurn()) ui.mode = null;
+  const pc = pieceCount(); if (pc > net.pc && s.last && s.last.p !== net.seat) Snd.place(); net.pc = pc;
+  render();
+  const key = () => ($('scrim') ? $('scrim').dataset.key || '' : '');
+  if (s.phase === 'discard' && s.pendingDiscard.includes(net.seat)) { if (key() !== 'discard') { Snd.steal(); discardSheet(net.seat); } } else if (key() === 'discard') closeSheet();
+  if (!myTurn() && key().startsWith('trade-')) closeSheet();
+  offerUI(key());
+  const c = cueKey(); if (c !== net.cue) { net.cue = c; if (myTurn()) { Snd.turn(); try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} toast(icon('star', 18, 'style="color:var(--gold)"'), "It's your turn"); } }
+  if (net.host) {
+    if (net.q.length) { ui.timer = setTimeout(drain, 0); return; }
+    if (s.players[s.cur].isBot && s.phase !== 'discard') ui.timer = setTimeout(() => { if (!s || !net) return; try { AI.step(s); } catch (e) { console.error(e); fallback(); } tick(); }, [950, 520, 170][ui.speed]);
+  } else if (net.q.length) ui.timer = setTimeout(pull, 0);
+}
+function offerUI(k) {
+  const o = net.offer, P = o && s.players[o.from], T = o && s.players[o.to];
+  const head = (Q, h, sub) => `<div style="text-align:center">${crest(Q, 'width:56px;height:56px;margin:4px auto 12px;font-size:22px')}<h2>${h}</h2><p class="sub">${sub}</p><div style="display:flex;justify-content:center;align-items:center;gap:8px;margin:16px 0 4px">${dealHTML(...(o.to === net.seat ? [o.g, o.w] : [o.g, o.w]))}</div></div>`;
+  if (o && o.to === net.seat) {
+    if (k === 'offer-' + o.id || net.answered === o.id) return;
+    const can = E.canAfford(s.players[net.seat].hand, o.w); Snd.card();
+    sheet(`${head(P, `${esc(P.name)} offers a trade`, 'You get the cards on the left and give the ones on the right.')}
+      <div class="btns"><button class="btn" id="na">Decline</button><button class="btn cta" id="ya" ${can ? '' : 'disabled'}>${can ? 'Accept' : "You can't pay this"}</button></div>`, { dismiss: false, key: 'offer-' + o.id });
+    const say = (yes) => { if (busy()) return; net.answered = o.id; closeSheet(); act(net.seat, 'answer', [o.id, yes], (r) => { if (r === 'yes') { Snd.gain(); toast('', `Traded with ${esc(P.name)}`); } tick(); }); };
+    $('na').onclick = () => { Snd.tap(); say(0); }; $('ya').onclick = () => say(1);
+  } else if (o && o.from === net.seat) {
+    if (k === 'wait-' + o.id) return;
+    sheet(`${head(T, `Waiting for ${esc(T.name)}…`, 'Your offer is on their screen.')}<div class="btns"><button class="btn" id="oc">Cancel offer</button></div>`, { dismiss: false, key: 'wait-' + o.id });
+    $('oc').onclick = () => { Snd.tap(); act(net.seat, 'cancel', [], () => tick()); };
+  } else if (k.startsWith('offer-')) { closeSheet(); if (net.answered !== k.slice(6)) toast('', 'The offer was withdrawn'); }
+  else if (k.startsWith('wait-')) {
+    const r = net.reply && net.reply.id === k.slice(5) ? net.reply : null, zero = { give: [0, 0, 0, 0, 0], get: [0, 0, 0, 0, 0] };
+    if (!myTurn() || s.phase !== 'main') { closeSheet(); return; }
+    const nm = r ? esc(s.players[r.by].name) : ''; if (r) { if (r.r === 'yes') Snd.gain(); else Snd.bad(); }
+    tradeSheet('players', { g: -1, w: -1, ...(r && r.r === 'yes' ? zero : net.deal || zero), msg: !r ? 'Offer cancelled' : r.r === 'yes' ? `${nm} accepted` : r.r === 'cant' ? `${nm} doesn't have those cards` : `${nm} declined`, ok: r ? r.r === 'yes' : null });
+  }
+}
+function netHint() {
+  const nm = (i) => `<b>${esc(s.players[i].name)}</b>`;
+  if (busy() && net.link.pend.at < Date.now() - 400) return net.link.isOn() ? 'Sending…' : `Reconnecting to <b>${esc(net.hostName)}</b>…`;
+  if (s.phase === 'discard') return s.pendingDiscard.includes(net.seat) ? 'Choose cards to <b>discard</b>' : `Waiting for ${s.pendingDiscard.map(nm).join(', ')} to discard`;
+  if (myTurn() || s.players[s.cur].isBot) return '';
+  const away = net.host ? !isOn(net.seats[s.cur].pid) : net.on && !net.on[s.cur];
+  if (away) return `Waiting for ${nm(s.cur)} to reconnect…`;
+  return `${nm(s.cur)} ${{ setupSettlement: 'is placing a settlement', setupRoad: 'is placing a road', roll: 'is about to roll', robber: 'is moving the robber', roadBuilding: 'is placing free roads' }[s.phase] || 'is taking their turn'}…`;
+}
+
+// ---- status ----
+function netStatus() {
+  if (!net || !net.link) return;
+  if (s) { if (net.host) net.link.push(); renderDock(); netPill(); const k = $('scrim'); if (k && k.dataset.key === 'room') roomSheet(); } else if (ui.lobby) ui.lobby();
+}
+function netState() { // [dot, words]
+  if (!net.host && !net.link.isOn()) return ['off', net.link.online() ? `Looking for ${esc(net.hostName)}…` : 'Reconnecting…'];
+  const off = net.host ? net.seats.map((x, i) => (x && !x.sub && !isOn(x.pid) ? i : -1)).filter((i) => i >= 0) : (net.on || []).map((x, i) => (x || i === net.seat || s.players[i].isBot ? -1 : i)).filter((i) => i >= 0);
+  return off.length ? ['mid', off.length > 1 ? `${off.length} players away` : `${esc(s.players[off[0]].name)} is away`] : ['', `Room ${net.code}`];
+}
+function netPill() { const el = $('net'); el.hidden = !net || !s; if (el.hidden) return; const [d, w] = netState(); setHTML(el, `<i class="dot ${d}"></i><span>${w}</span>`); }
+function roomSheet() {
+  const how = (i) => {
+    if (i === net.seat) return 'You';
+    if (s.players[i].isBot) return net.host && net.seats[i] ? 'Bot is filling in' : 'Bot';
+    if (net.host) { const id = net.seats[i].pid; return !isOn(id) ? 'Away' : net.link.isDirect(id) ? 'Direct link' : 'Over the internet'; }
+    return i === 0 ? (!net.link.isOn() ? 'Away' : net.link.isDirect() ? 'Host · direct link' : 'Host · over the internet') : net.on && !net.on[i] ? 'Away' : 'Connected';
+  };
+  sheet(`<div class="shd"><div class="grow"><h2>Room ${net.code}</h2><p class="sub">If someone drops out, they can reopen the game and tap Rejoin.</p></div><button class="pill" id="nx">Close</button></div><div style="margin-top:14px">
+    ${s.players.map((P, i) => { const h = how(i), away = h === 'Away'; return `<div class="mem">${crest(P)}<span class="g">${esc(P.name)}</span>${away && net.host ? `<button class="pill" data-sub="${i}" style="height:32px">Let a bot play</button>` : `<small><i class="dot ${away ? 'off' : /internet/.test(h) ? 'mid' : ''}"></i>${h}</small>`}</div>`; }).join('')}</div>
+    <p class="fine">${net.host ? 'Your phone runs the game, so keep it open. A bot that fills in hands the seat back when that player returns.' : `The game runs on ${esc(net.hostName)}'s phone.`} "Direct link" means the phones talk straight to each other and no longer need the internet.</p>`, { key: 'room' });
+  $('nx').onclick = () => closeSheet();
+  qa('[data-sub]').forEach((b) => b.onclick = () => { const i = +b.dataset.sub; if (isOn(net.seats[i].pid)) return roomSheet(); Snd.tap(); net.seats[i].sub = true; s.players[i].isBot = true; if (net.offer && (net.offer.to === i || net.offer.from === i)) net.offer = null; closeSheet(); tick(); });
+}
+function leaveSheet() {
+  sheet(`<h2>Leave this game?</h2><p class="sub">${net.host ? "It pauses for everyone, because it runs on your phone. You can reopen the room from the title screen." : `You can rejoin room ${net.code} from the title screen.`}</p><div class="btns"><button class="btn" id="qn">Keep playing</button><button class="btn cta" id="qy">Leave</button></div>`);
+  $('qn').onclick = () => closeSheet(); $('qy').onclick = () => endNet(false);
+}
+
+// ---- title screen parts ----
+function ownHTML(me) {
+  const x = lastRoom();
+  return `${x ? `<div class="joinrow" style="margin-bottom:16px"><button class="btn cta" id="nr" style="flex:1;width:auto">${x.role === 'host' ? 'Reopen' : 'Rejoin'} room ${esc(x.code)}</button><button class="btn" id="nf">Forget</button></div>` : ''}
+    <h3>YOUR NAME</h3><input class="field" id="nme" value="${esc(me)}" maxlength="12" autocomplete="off" spellcheck="false" placeholder="So friends know it's you">
+    <div class="btns"><button class="btn ${x ? '' : 'cta'}" id="nh">Host a game</button></div>
+    <h3 style="margin-top:18px">JOIN A FRIEND</h3><div class="joinrow"><input class="field" id="ncd" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="CODE" value="${esc(ui.invite || '')}"><button class="btn ${ui.invite ? 'cta' : ''}" id="nj">Join</button></div>
+    <p class="fine">Best on the same Wi-Fi or hotspot: the phones link straight to each other. You need internet for a moment to join.</p>`;
+}
+function bindOwn(setName) {
+  const nm = () => { const v = cleanName($('nme').value); if (!v || /^you$/i.test(v)) { Snd.bad(); toast('', v ? 'Use your own name, so friends know who you are' : 'Type your name first'); $('nme').focus(); return ''; } setName(v); return v; };
+  $('nme').oninput = () => setName(cleanName($('nme').value));
+  $('ncd').oninput = () => { $('ncd').value = GameLink.cleanCode($('ncd').value); };
+  const ready = () => { if (window.GameLink) return true; toast('', "Room play didn't load. Reopen the game while you're online"); return false; };
+  const join = () => { if (!ready()) return; const c = GameLink.cleanCode($('ncd').value), v = nm(); if (!v) return; if (c.length < 4) { Snd.bad(); toast('', "Type the 4 letters on your friend's screen"); $('ncd').focus(); return; } Snd.turn(); ui.invite = ''; joinRoom(v, c); };
+  $('nj').onclick = join; $('ncd').onkeydown = (e) => { if (e.key === 'Enter') join(); }; $('nme').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
+  $('nh').onclick = () => { if (!ready()) return; const v = nm(); if (!v) return; Snd.turn(); hostRoom(v); };
+  if ($('nr')) {
+    $('nr').onclick = () => { if (!ready()) return; const x = lastRoom(); if (!x) return titleScreen(); if (x.role === 'host') { Snd.turn(); hostRoom('', x); } else { const v = nm(); if (v) { Snd.turn(); joinRoom(v, x.code); } } };
+    $('nf').onclick = () => { Snd.tap(); store.del(NSAVE); titleScreen(); };
+  }
+}
+function lobbyHTML(n, botPick, mapRules, seg) {
+  const mems = net.host ? roster() : net.mem;
+  const row = (m, i) => { const mine = m.id === net.pid, away = !m.on && !mine; return `<div class="mem"><button class="crest" ${mine ? 'id="mc" aria-label="Change color"' : 'disabled'} style="--pc:${COLORS[m.color]}">${esc((m.name[0] || '?').toUpperCase())}</button><span class="g">${esc(m.name)}</span><small>${mine ? (i ? 'You' : 'You · host') : away ? '<i class="dot off"></i>Away' : `<i class="dot"></i>${i ? 'Joined' : 'Host'}`}</small>${net.host && i ? `<button class="rm" data-rm="${esc(m.id)}" aria-label="Remove ${esc(m.name)}">×</button>` : ''}</div>`; };
+  if (!net.host && !mems.length) {
+    const slow = Date.now() - net.joinedAt > 9000; clearTimeout(ui.slow); if (!slow) ui.slow = setTimeout(() => { if (net && !net.host && !net.mem.length && !s && ui.lobby) ui.lobby(); }, 9500);
+    return `<div class="code">${net.code}</div><p class="lead">${!net.link.online() ? (slow ? "Can't get online. You need internet for a moment to join." : 'Connecting…') : slow ? "No answer yet. Check the code, and that your friend's phone still shows the room." : 'Looking for the room…'}</p><div class="btns"><button class="btn" id="nl">Cancel</button></div>`;
+  }
+  const empty = Array.from({ length: Math.max(0, (net.host ? n : net.n) - mems.length) }, () => `<div class="mem empty"><span class="crest" style="--pc:#5d7186">${icon('bot', 17, 'style="color:rgba(0,0,0,.55)"')}</span><span class="g">${mems.length < 2 ? 'Waiting for a friend…' : 'Bot, unless a friend joins'}</span></div>`).join('');
+  const list = mems.map(row).join('') + empty;
+  if (!net.host) return `<div class="code">${net.code}</div><p class="lead">${net.link.isOn() ? `Waiting for <b>${esc(net.hostName)}</b> to start` : `Reconnecting to ${esc(net.hostName)}…`}</p>${list}
+    <p class="fine"><b style="color:var(--ink2)">${esc(net.info.map || '')}</b>: ${esc(net.info.rules || '')}. Tap your crest to change color.</p><div class="btns"><button class="btn" id="nl">Leave room</button></div>`;
+  return `<div class="code">${net.code}</div><p class="lead">${net.link.online() ? "Friends tap Everyone's phone and type this code" : 'Connecting. Friends can join once you\'re online'}</p>
+    <div class="btns" style="margin:0 0 14px"><button class="btn" id="ni">Invite friends</button></div>
+    ${seg('data-n', [[2, '1 v 1'], [3, '3 players'], [4, '4 players']], n)}${list}${botPick}${mapRules}
+    <div class="btns start"><button class="btn" id="nl" style="flex:.5;background:#1b3d5c">Close</button><button class="btn cta" id="ns" ${mems.length > 1 ? '' : 'disabled'}>${mems.length > 1 ? 'Start game' : 'Waiting for friends…'}</button></div>`;
+}
+function bindLobby() {
+  $('nl').onclick = () => { Snd.tap(); endNet(true, net.host ? { k: 'no', why: 'closed' } : { k: 'bye', quit: 1 }); };
+  if ($('ni')) $('ni').onclick = async () => {
+    Snd.tap(); const url = location.origin + location.pathname + '?r=' + net.code, text = `Join my Catan Dupe game, room ${net.code}`;
+    if (navigator.share) { try { await navigator.share({ title: 'Catan Dupe', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); toast('', 'Invite link copied'); } catch (e) { toast('', `Tell friends the code: ${net.code}`); }
+  };
+  if ($('ns')) $('ns').onclick = () => { if (net.mem.length > 1) startRoom(); };
+  document.querySelectorAll('#tw [data-rm]').forEach((b) => b.onclick = () => { Snd.tap(); const id = b.dataset.rm; net.banned.push(id); net.mem = net.mem.filter((m) => m.pid !== id); net.link.refuse(id, 'kick'); netStatus(); });
+  if ($('mc')) $('mc').onclick = () => {
+    Snd.tap(); const taken = (k) => net.mem.find((m) => m.color === k && (m.pid || m.id) !== net.pid), mine = net.mem.find((m) => (m.pid || m.id) === net.pid);
+    sheet(`<div class="shd"><h2 class="grow">Your color</h2><button class="pill" id="cd">Done</button></div><div class="cols">${COLORS.map((c, k) => `<button data-col="${k}" style="--pc:${c};${taken(k) ? 'opacity:.3' : ''}" ${taken(k) ? 'disabled' : ''} class="${mine.color === k ? 'on' : ''}">${CNAMES[k]}</button>`).join('')}</div>`);
+    $('cd').onclick = () => { Snd.tap(); closeSheet(); };
+    qa('[data-col]').forEach((b) => b.onclick = () => {
+      const k = +b.dataset.col; Snd.tap(); closeSheet(); if (taken(k) || k === mine.color) return;
+      const c = store.get(CFG) || {}; c.color = k; store.set(CFG, c);
+      if (net.host) { mine.color = k; netStatus(); } else { net.color = k; net.link.act('color', [k], (ok) => { if (!ok) toast('', 'Someone just took that color'); }); }
+    });
+  };
+}
+// Opened from an invite link: ask only for a name, or join straight away if we already know it.
+function invited() {
+  const c = window.GameLink ? GameLink.cleanCode(new URLSearchParams(location.search).get('r')) : ''; if (c.length !== 4) return;
+  try { const u = new URL(location.href); u.searchParams.delete('r'); history.replaceState(null, '', u); } catch (e) {}
+  const cfg = store.get(CFG) || {}, mine = lastRoom(); cfg.where = 'own'; store.set(CFG, cfg);
+  if (mine && mine.role === 'host' && mine.code === c) { titleScreen(); return; }
+  if (cleanName(cfg.me)) joinRoom(cleanName(cfg.me), c); else { ui.invite = c; titleScreen(); toast('', `Type your name to join room ${c}`); }
+}
 
 // =============== LOOP ===============
 function fallback() {
@@ -2285,7 +2655,9 @@ const pieceCount = () => s.verts.reduce((a, v) => a + (v.owner >= 0 ? v.type : 0
 function tick() {
   clearTimeout(ui.timer);
   if (!s) return;
+  if (net && ui.rolling) return; // the roll's own timer carries on from here
   save();
+  if (net && net.host) net.link.push();
   const ev = (s.events || []).find((e) => e.type === 'roll' && e.id > ui.lastRollAnim);
   if (ev) {
     const game = ui.game;
@@ -2302,7 +2674,12 @@ function tick() {
     });
     return;
   }
-  if (s.phase === 'over') { ui.viewer = -1; render(); ui.timer = setTimeout(winScreen, 700); return; }
+  if (s.phase === 'over') {
+    ui.viewer = -1; render();
+    if (net) { if (net.won === net.gid) return; net.won = net.gid; closeSheet(); }
+    ui.timer = setTimeout(winScreen, 700); return;
+  }
+  if (net) return netTick();
   if (s.phase !== 'main') ui.mode = null;
   if (s.phase === 'discard' && s.pendingDiscard.some((i) => s.players[i].isBot)) { AI.step(s); return tick(); }
   const need = needsViewer();
@@ -2329,41 +2706,43 @@ function tick() {
 }
 
 // =============== INPUT ===============
+const built = () => { ui.mode = null; Snd.place(); tick(); };
 $('board').addEventListener('click', (ev) => {
-  if (!s || !humanActing() || ui.rolling) return;
+  if (!s || !humanActing() || ui.rolling || busy()) return;
   const t = ev.target, me = s.cur;
   try {
     if (t.dataset.v !== undefined) {
       const v = +t.dataset.v;
-      if (s.phase === 'setupSettlement' || ui.mode === 'settlement') { E.placeSettlement(s, me, v); ui.mode = null; Snd.place(); }
-      else if (ui.mode === 'city') { E.buildCity(s, me, v); ui.mode = null; Snd.place(); }
-      tick();
-    } else if (t.dataset.e !== undefined) { E.placeRoad(s, me, +t.dataset.e); if (s.phase === 'main') ui.mode = null; Snd.place(); tick(); }
+      if (s.phase === 'setupSettlement' || ui.mode === 'settlement') act(me, 'settle', [v], built);
+      else if (ui.mode === 'city') act(me, 'city', [v], built);
+    } else if (t.dataset.e !== undefined) act(me, 'road', [+t.dataset.e], built);
     else if (t.dataset.h !== undefined) victimSheet(+t.dataset.h);
   } catch (e) { console.warn(e); Snd.bad(); render(); }
 });
 $('build').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button'); if (!b || b.disabled || !s || ui.rolling) return;
+  const b = ev.target.closest('button'); if (!b || b.disabled || !s || ui.rolling || busy()) return;
   const toggle = (m) => { Snd.tap(); ui.mode = ui.mode === m ? null : m; render(); };
   if (b.id === 'bRoad') toggle('road');
   else if (b.id === 'bSett') toggle('settlement');
   else if (b.id === 'bCity') toggle('city');
-  else if (b.id === 'bDev') { ui.mode = null; const t = E.buyDev(s, s.cur); tick(); if (s.phase !== 'over') revealCard(t); }
+  else if (b.id === 'bDev') { ui.mode = null; act(s.cur, 'buy', [], (t) => { tick(); if (s && s.phase !== 'over') revealCard(t); }); }
 });
 $('acts').addEventListener('click', (ev) => {
-  const b = ev.target.closest('button'); if (!b || b.disabled || !s || ui.rolling) return;
-  if (b.id === 'aRoll') { ui.mode = null; E.roll(s, s.cur); tick(); }
-  else if (b.id === 'aEnd') { ui.mode = null; Snd.tap(); E.endTurn(s); tick(); }
+  const b = ev.target.closest('button'); if (!b || b.disabled || !s || ui.rolling || busy()) return;
+  if (b.id === 'aRoll') { ui.mode = null; act(s.cur, 'roll', [], () => tick()); }
+  else if (b.id === 'aEnd') { ui.mode = null; Snd.tap(); act(s.cur, 'end', [], () => tick()); }
   else if (b.id === 'aTrade') { ui.mode = null; Snd.tap(); render(); tradeSheet('bank'); }
   else if (b.id === 'aCards') { Snd.tap(); devSheet(); }
 });
 $('menuBtn').onclick = () => { if (s) { Snd.tap(); menuSheet(); } };
 $('feed').onclick = () => s && logSheet();
+$('net').onclick = () => { if (s && net) { Snd.tap(); roomSheet(); } };
 $('bank').onclick = () => { if (s) { Snd.tap(); bankSheet(); } };
 
-window.__hx = { get s() { return s; }, tick: () => tick() };
+window.__hx = { get s() { return s; }, get net() { return net; }, ui, tick: () => tick() };
 { const c = store.get(CFG) || {}; ui.speed = c.speed ?? 1; ui.sound = c.sound ?? true; }
 titleScreen();
+invited();
 if (location.protocol === 'https:' || location.hostname === 'localhost') { setTimeout(() => checkUpdate(false), 1200); setInterval(() => { if (!document.hidden) checkUpdate(false); }, 5 * 60 * 1000); }
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.host)) {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
